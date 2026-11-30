@@ -1,0 +1,87 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Curious Hebrew-speaking adults who want to learn a topic for its own sake, at their own pace. They are members of the public who find the app and start on their own, with nobody to set it up for them. Most use it on a phone in short sessions, and many have never created an API key before.
+
+Their job: "I want to actually learn X properly, not just ask a chatbot one question and forget it."
+
+## Product Purpose
+
+SmartLearn turns a topic the learner names into a personal course. The learner sets their current level, the level they want to reach, the number of lessons and a learning style. Gemini drafts a syllabus, the learner reviews it, can ask for changes, and approves it. The lessons are then written for them one by one, in order.
+
+Success means learners keep coming back to a course and work through it. A course that gets abandoned after the first lesson is a failure, however good that lesson was.
+
+## Positioning
+
+**A course with continuity, not a chat.**
+
+- **Structured course:** an approved syllabus, lessons in order, visible progress and an optional quiz. A general chatbot gives answers with no shape. SmartLearn gives a path with a beginning and an end.
+- **Resume instantly:** opening the app returns the learner to where they stopped, and the next lesson has already been written in the background.
+- **The course remembers the learner:** level, learning style and the learner's course notes (הערות להמשך הקורס) feed into every lesson written after them. Later lessons build on earlier ones, so the course reads like one teacher rather than a series of separate chats.
+
+## Operating Context
+
+- Usually an installed PWA on a phone. Sessions are short and often happen on the go.
+- Generation takes seconds to minutes. Learners leave the app while it runs, and a "ready" notification calls them back if the browser keeps the app alive.
+- Failed or slow API requests are part of normal use. Requests are kept and can be retried, and the learner sees what each attempt did.
+- Lessons that have already been written can be read offline.
+- Study reminders go into the phone's own calendar: a recurring Google Calendar event or an .ics file for Samsung, Apple or Outlook calendars. There is one general reminder plus an optional reminder per course, and the event's link opens that course directly.
+- A course or a single lesson can be exported as a file to use as a source in NotebookLM.
+- Backup and restore use a JSON file. The API key is deliberately left out of it.
+
+## Capabilities and Constraints
+
+**Binding constraints (confirmed):**
+
+- **Hebrew first, right-to-left.** The interface and lessons are in Hebrew. Code blocks stay left-to-right.
+- **Each learner uses their own Gemini API key.** It comes from Google AI Studio, is stored only on the learner's device, and is never included in backups. No server holds keys or calls the API on the learner's behalf.
+- **Data lives only on the device.** Courses are stored in the browser. Moving to another device, or clearing browser data, means using a backup file.
+
+**Current implementation (may change):** a single-file PWA (`index.html` + `sw.js`) using Tailwind from a CDN, Heebo and Font Awesome. It has no backend and no build step, and is hosted as static files. CLAUDE.md requires the version to be bumped in two places on every change.
+
+**Features today:**
+
+- Create a course: topic, current level, target level, 1–30 lessons, learning style.
+- Review the syllabus and ask for revisions in free text before the course is created.
+- Lessons stream in as they are written, and the next lesson is written ahead of time.
+- All lessons are unlocked, and lessons can be marked done from the syllabus.
+- Optional quiz per lesson that does not affect progress.
+- Personal tutor chat (מורה פרטי אישי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
+- Course notes that steer every lesson written afterwards.
+- Courses can be reordered on the dashboard.
+- Settings hold defaults for new courses.
+
+**Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), מורה פרטי אישי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
+
+**Known tension (open):** the app is aimed at the general public, but every learner must create a Gemini API key before anything works. For a curious, non-technical adult this is the biggest barrier to a first lesson. Future work has to treat getting the key as part of the product, not as a settings detail.
+
+**Undecided:**
+
+- **Public product name.** The interface and manifest say "SmartLearn", but the CLAUDE.md heading reads "LearNew (SmartLearn)". Until this is confirmed, keep using SmartLearn.
+
+## Brand Commitments
+
+- Hebrew-first, right-to-left interface and content (binding).
+- The name is SmartLearn for now (see Undecided above).
+- Existing assets: the app icons `icon-192.png` and `icon-512.png`.
+
+## Evidence on Hand
+
+- The working app itself, with real flows for creating a course, reviewing the syllabus, reading lessons, quizzes, tutor chat, notes, reminders, backup and NotebookLM export.
+- No user numbers, testimonials, reviews, press or usage data exist. Future work must not invent any of these.
+- The only pricing fact the app states is that a Gemini key can be created for free in Google AI Studio. No price or plan has been set for SmartLearn itself, so none should be claimed.
+
+## Product Principles
+
+1. **A course, not a chat.** The structure is the product: an approved syllabus, lessons in order, visible progress. The tutor serves the lesson and never replaces the course.
+2. **Never lose the learner's place.** Opening the app should bring the learner back into their course with the next lesson ready. Anything that breaks resuming, or loses a pending request, is a regression.
+3. **The course remembers.** Level, style and notes carry into every later lesson, so the learner never has to repeat themselves.
+4. **Built for a phone in a spare few minutes.** Every flow must work on a phone in a short session, including waiting for generation and recovering from failures.
+5. **A stranger can start alone, and their data stays theirs.** A curious adult must get from nothing to a first lesson without help, including creating the key. Be plain and honest about what on-device storage means for them, such as backups and moving to another device.
