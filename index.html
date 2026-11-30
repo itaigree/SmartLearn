@@ -87,7 +87,7 @@
                 <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v35</span></h1>
+                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v36</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -120,6 +120,8 @@
                         <i class="fa-solid fa-plus"></i> צור קורס חדש
                     </button>
                 </div>
+
+                <div id="course-request-card" class="hidden mb-6"></div>
 
                 <div id="continue-card" class="hidden mb-6"></div>
 
@@ -214,7 +216,8 @@
                         <div id="lesson-loading-icon" class="text-red-500 text-4xl mb-4 hidden"><i class="fa-solid fa-circle-exclamation"></i></div>
                         <h3 id="lesson-loading-title" class="text-xl font-bold text-slate-700">הבינה המלאכותית כותבת את השיעור...</h3>
                         <p id="lesson-loading-text" class="text-slate-500 text-sm mt-2 text-center max-w-sm">מתאים את התוכן לסגנון הלמידה שלך, בונה שאלות בחן ומייצר תזכורות משיעורים קודמים.</p>
-                        <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg shadow-sm transition-colors text-sm font-medium">נסה שוב</button>
+                        <p id="lesson-retry-note" class="hidden text-brand-700 text-sm mt-3 text-center max-w-sm"></p>
+                        <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg shadow-sm transition-colors text-sm font-medium">נסה עכשיו</button>
                     </div>
 
                     <div id="lesson-content" class="lesson-content max-w-3xl mx-auto">
@@ -415,7 +418,12 @@
                 <div id="modal-error-icon" class="text-red-500 text-4xl mb-4 hidden"><i class="fa-solid fa-circle-exclamation"></i></div>
                 <h4 id="modal-title" class="font-bold text-slate-800">הבינה המלאכותית מתכננת את הקורס...</h4>
                 <p id="modal-subtitle" class="text-sm text-slate-500 text-center mt-2">אנו בונים סילבוס מותאם אישית לפי הדרישות שלך. זה ייקח מספר שניות.</p>
-                <button id="modal-close-btn" onclick="app.hideModalLoading()" class="hidden mt-6 bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-medium transition-colors">חזור</button>
+                <p id="modal-retry-note" class="hidden text-sm text-brand-700 text-center mt-3"></p>
+                <div class="mt-6 flex flex-wrap justify-center gap-2">
+                    <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-lg font-medium shadow-sm transition-colors">נסה עכשיו</button>
+                    <button onclick="app.closeCreateModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-medium transition-colors">סגור</button>
+                    <button onclick="app.cancelCourseRequest()" class="text-slate-500 hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg font-medium transition-colors">בטל את הבקשה</button>
+                </div>
             </div>
         </div>
     </div>
@@ -593,7 +601,6 @@
                 courses: [],
                 currentCourseId: null,
                 currentLessonIndex: null,
-                isGeneratingContent: false,
                 pendingCourse: null,
                 reorderMode: false,
                 chatHistory: [],
@@ -606,10 +613,11 @@
                 document.getElementById('settings-persona').innerHTML = document.getElementById('input-persona').innerHTML;
                 window.app.applyCourseDefaults();
                 window.app.loadCoursesFromStorage();
-                window.app.renderDashboard();
 
-                // A syllabus waiting for approval survives the app being closed
+                // A syllabus waiting for approval, and a syllabus request that hasn't succeeded yet, survive the app being closed
                 try { window.app.state.pendingCourse = JSON.parse(localStorage.getItem('smartlearn_pending_course')); } catch (e) {}
+                try { window.app.courseRequest = JSON.parse(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
+                window.app.renderDashboard();
 
                 // Opened from a notification while the app was closed (see sw.js)
                 const open = new URLSearchParams(location.search).get('open');
@@ -628,12 +636,102 @@
                         if (e.data && e.data.type === 'notification-click') window.app.handleOpenTarget(e.data.open);
                     });
                 }
+
+                // Requests that were still waiting when the app was closed are sent again now
+                window.app.resumePending();
+                window.addEventListener('online', () => window.app.resumePending());
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') window.app.resumePending(60000);
+                });
             },
 
             setPendingCourse: (pending) => {
                 window.app.state.pendingCourse = pending;
                 if (pending) localStorage.setItem('smartlearn_pending_course', JSON.stringify(pending));
                 else localStorage.removeItem('smartlearn_pending_course');
+            },
+
+            // --- Requests that must not get lost: a syllabus (or a change to it) and lessons the user asked for ---
+            // Each one is saved before it is sent and stays saved until it succeeds (a lesson carries
+            // `requested: true`, the syllabus lives in smartlearn_course_request). A failed one is tried
+            // again by itself - at once when the connection comes back - and whatever was still waiting
+            // when the app was closed is sent again the next time it opens.
+            retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'manual', at, last, timer }
+            retryDelays: [15, 30, 60, 120, 300, 300], // seconds; after these it waits for the app to open again, or a tap
+
+            scheduleRetry: (key, error, run) => {
+                const r = window.app.retries[key] || (window.app.retries[key] = { fails: 0 });
+                clearTimeout(r.timer);
+                r.fails++;
+                r.last = Date.now();
+                const keyProblem = !window.app.getApiKey() || [401, 403].includes(error.status) || /api key|מפתח ה-API/i.test(error.message || '');
+                if (keyProblem) r.wait = 'key';
+                else if (!navigator.onLine) r.wait = 'online';
+                else if (error.status === 400 || r.fails > window.app.retryDelays.length) r.wait = 'manual'; // the same request would fail the same way
+                else {
+                    const delay = window.app.retryDelays[r.fails - 1] * 1000;
+                    r.wait = 'time';
+                    r.at = Date.now() + delay;
+                    r.timer = setTimeout(run, delay);
+                }
+            },
+
+            clearRetry: (key) => {
+                clearTimeout(window.app.retries[key]?.timer);
+                delete window.app.retries[key];
+            },
+
+            retryNote: (key) => {
+                const r = window.app.retries[key];
+                if (!r) return 'הבקשה שמורה ותישלח שוב.';
+                if (r.wait === 'online') return 'הבקשה שמורה - ננסה שוב לבד ברגע שהחיבור לאינטרנט יחזור.';
+                if (r.wait === 'key') return 'הבקשה שמורה - ננסה שוב לבד אחרי שתשמור מפתח API תקין בהגדרות.';
+                if (r.wait === 'time') {
+                    const s = Math.max(1, Math.round((r.at - Date.now()) / 1000));
+                    return `הבקשה שמורה - ננסה שוב לבד בעוד ${s < 60 ? `${s} שניות` : s < 90 ? 'דקה' : `${Math.round(s / 60)} דקות`}.`;
+                }
+                return 'הבקשה שמורה - ננסה שוב בפעם הבאה שתפתח את האפליקציה, או עכשיו בלחיצה על "נסה עכשיו".';
+            },
+
+            // Send again everything that is still waiting. minIdle: skip a request that was tried less than minIdle ms ago
+            resumePending: (minIdle = 0) => {
+                if (!window.app.getApiKey()) return;
+                const now = Date.now();
+                const recent = (key) => now - (window.app.retries[key]?.last || 0) < minIdle;
+                const req = window.app.courseRequest;
+                if (req && !req.running && !recent('course')) window.app.runCourseRequest();
+                window.app.state.courses.forEach(course => course.syllabus.forEach((lesson, i) => {
+                    if (lesson.requested) window.app.retryLesson(course.id, i, recent(window.app.lessonKey(course.id, i)));
+                }));
+            },
+
+            retryLesson: (courseId, index, skip = false) => {
+                const key = window.app.lessonKey(courseId, index);
+                const course = window.app.state.courses.find(c => c.id === courseId);
+                const lesson = course && course.syllabus[index];
+                if (!lesson || !lesson.requested || lesson.contentData) {
+                    // Course deleted, or the lesson was written meanwhile
+                    window.app.clearRetry(key);
+                    return;
+                }
+                const gen = window.app.generations[key];
+                if (skip || (gen && !gen.stale)) return; // tried a moment ago, or being written right now
+                window.app.generateLesson(index, course);
+            },
+
+            // The syllabus request: { type: 'create', topic, currentLevel, targetLevel, numLessons, persona } or { type: 'revise', feedback }
+            // (a revision applies to state.pendingCourse). `running` / `error` only live in memory.
+            courseRequest: null,
+
+            setCourseRequest: (req) => {
+                window.app.courseRequest = req;
+                window.app.clearRetry('course');
+                if (req) {
+                    const { running, error, ...saved } = req;
+                    localStorage.setItem('smartlearn_course_request', JSON.stringify(saved));
+                } else {
+                    localStorage.removeItem('smartlearn_course_request');
+                }
             },
 
             // --- Storage & Sync (No Firebase) ---
@@ -739,6 +837,7 @@
                     window.app.applyCourseDefaults();
                     window.app.showToast('ההגדרות נשמרו בהצלחה!');
                     window.app.closeSettingsModal();
+                    window.app.resumePending(); // maybe the key was what they were waiting for
                 }
             },
 
@@ -1225,14 +1324,16 @@
                 m.classList.remove('opacity-0');
                 c.classList.remove('scale-95');
                 window.app.pushModalState();
-                
+
                 // A syllabus that was generated but not approved yet is kept until approved or discarded
-                window.app.hideModalLoading();
+                const req = window.app.courseRequest;
+                if (req && req.type === 'create') window.app.fillCourseForm(req); // what was asked, under the request's status
                 window.app.showCreateStep(window.app.state.pendingCourse ? 'review' : 'form');
+                window.app.renderCourseRequest();
             },
-            
+
+            // Closing doesn't stop a syllabus request - it carries on (and is retried) in the background
             closeCreateModal: (fromHistory = false) => {
-                if(window.app.state.isGeneratingContent) return;
                 const m = document.getElementById('create-modal');
                 if (m.classList.contains('opacity-0')) return; // already closed / closing
                 if (!fromHistory) window.app.popModalState();
@@ -1250,31 +1351,80 @@
                 if (isReview) window.app.renderSyllabusReview();
             },
 
-            showModalLoading: (title, subtitle) => {
-                window.app.state.isGeneratingContent = true;
-                document.getElementById('modal-loading').classList.remove('hidden');
-                document.getElementById('modal-spinner').classList.remove('hidden');
-                document.getElementById('modal-error-icon').classList.add('hidden');
-                document.getElementById('modal-title').textContent = title;
-                document.getElementById('modal-title').classList.remove('text-red-600');
-                document.getElementById('modal-subtitle').textContent = subtitle;
-                document.getElementById('modal-close-btn').classList.add('hidden');
+            fillCourseForm: (req) => {
+                document.getElementById('input-topic').value = req.topic;
+                document.getElementById('input-current-level').value = req.currentLevel;
+                document.getElementById('input-target-level').value = req.targetLevel;
+                document.getElementById('input-lessons').value = req.numLessons;
+                document.getElementById('input-persona').value = req.persona;
             },
 
-            // Error stays inside the modal so the form / syllabus underneath is preserved
-            showModalError: (error) => {
-                window.app.state.isGeneratingContent = false;
-                document.getElementById('modal-spinner').classList.add('hidden');
-                document.getElementById('modal-error-icon').classList.remove('hidden');
-                document.getElementById('modal-title').textContent = "שגיאת תקשורת עם Gemini";
-                document.getElementById('modal-title').classList.add('text-red-600');
-                document.getElementById('modal-subtitle').textContent = /נסה שוב/.test(error.message) ? error.message : `${error.message.replace(/[.\s]+$/, '')}. נסה שוב.`;
-                document.getElementById('modal-close-btn').classList.remove('hidden');
+            // The request's status covers the form / syllabus inside the dialog, so they stay as they were underneath
+            renderCourseRequest: () => {
+                window.app.renderCourseRequestCard();
+                const req = window.app.courseRequest;
+                document.getElementById('modal-loading').classList.toggle('hidden', !req);
+                if (!req) return;
+                const revise = req.type === 'revise';
+                const failed = !req.running;
+                const title = document.getElementById('modal-title');
+                const note = document.getElementById('modal-retry-note');
+                document.getElementById('modal-spinner').classList.toggle('hidden', failed);
+                document.getElementById('modal-error-icon').classList.toggle('hidden', !failed);
+                document.getElementById('modal-retry-btn').classList.toggle('hidden', !failed);
+                title.classList.toggle('text-red-600', failed);
+                note.classList.toggle('hidden', !failed);
+                if (failed) {
+                    title.textContent = revise ? 'עדכון הסילבוס עוד לא הצליח' : 'יצירת הסילבוס עוד לא הצליחה';
+                    document.getElementById('modal-subtitle').textContent = req.error ? req.error.message : '';
+                    note.textContent = window.app.retryNote('course');
+                } else {
+                    title.textContent = revise ? 'מעדכן את הסילבוס...' : 'הבינה המלאכותית מתכננת את הקורס...';
+                    document.getElementById('modal-subtitle').textContent = (revise ? 'הבינה המלאכותית מכניסה את השינויים שביקשת.' : 'אנו בונים סילבוס מותאם אישית לפי הדרישות שלך.')
+                        + ' אפשר לסגור את החלון או לצאת מהאפליקציה - הבקשה שמורה, ונשלח התראה כשהסילבוס מוכן.';
+                }
             },
 
-            hideModalLoading: () => {
-                window.app.state.isGeneratingContent = false;
-                document.getElementById('modal-loading').classList.add('hidden');
+            // On the dashboard: a syllabus being written, waiting to be sent again, or waiting for approval
+            renderCourseRequestCard: () => {
+                const box = document.getElementById('course-request-card');
+                const req = window.app.courseRequest;
+                const p = window.app.state.pendingCourse;
+                const topic = req && req.type === 'create' ? req.topic : p && p.topic;
+                if (!topic) {
+                    box.classList.add('hidden');
+                    return;
+                }
+                const esc = window.app.escapeHtml;
+                let icon, title, sub, cls;
+                if (req && req.running) {
+                    cls = 'bg-white border-brand-100 hover:bg-brand-50';
+                    icon = '<i class="fa-solid fa-circle-notch fa-spin text-brand-500"></i>';
+                    title = req.type === 'revise' ? `מעדכן את הסילבוס לקורס "${esc(topic)}"...` : `כותב סילבוס לקורס "${esc(topic)}"...`;
+                    sub = 'אפשר להמשיך בינתיים - נודיע כשהוא מוכן.';
+                } else if (req) {
+                    cls = 'bg-amber-50 border-amber-200 hover:bg-amber-100';
+                    icon = '<i class="fa-solid fa-clock-rotate-left text-amber-600"></i>';
+                    title = req.type === 'revise' ? `עדכון הסילבוס לקורס "${esc(topic)}" עוד לא הצליח` : `הסילבוס לקורס "${esc(topic)}" עוד לא נכתב`;
+                    sub = esc(window.app.retryNote('course'));
+                } else {
+                    cls = 'bg-white border-brand-100 hover:bg-brand-50';
+                    icon = '<i class="fa-solid fa-list-check text-brand-600"></i>';
+                    title = `הסילבוס לקורס "${esc(topic)}" מחכה לאישור שלך`;
+                    sub = 'לחץ כדי לעבור עליו ולאשר.';
+                }
+                box.innerHTML = `
+                    <button onclick="app.openCreateModal()" class="w-full text-right border rounded-xl shadow-sm p-4 flex items-center gap-4 transition-colors ${cls}">
+                        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 text-lg">${icon}</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-slate-800">${title}</div>
+                            <div class="text-sm text-slate-500">${sub}</div>
+                        </div>
+                        <i class="fa-solid fa-arrow-left text-slate-400 shrink-0"></i>
+                    </button>
+                `;
+                window.app.isolateLatin(box);
+                box.classList.remove('hidden');
             },
 
             cleanJsonResponse: (text) => {
@@ -1606,19 +1756,98 @@
                 required: ["lessons"]
             }),
 
-            generateCourse: async (e) => {
+            generateCourse: (e) => {
                 e.preventDefault();
-                
-                const topic = document.getElementById('input-topic').value;
-                const currentLevel = document.getElementById('input-current-level').value;
-                const targetLevel = document.getElementById('input-target-level').value;
-                const numLessons = parseInt(document.getElementById('input-lessons').value);
-                const persona = document.getElementById('input-persona').value;
-                
                 window.app.ensureNotifyPermission();
-                window.app.showModalLoading("הבינה המלאכותית מתכננת את הקורס...", "אנו בונים סילבוס מותאם אישית לפי הדרישות שלך. אפשר לצאת מהאפליקציה - נשלח התראה כשהוא מוכן.");
+                window.app.setCourseRequest({
+                    type: 'create',
+                    topic: document.getElementById('input-topic').value,
+                    currentLevel: document.getElementById('input-current-level').value,
+                    targetLevel: document.getElementById('input-target-level').value,
+                    numLessons: parseInt(document.getElementById('input-lessons').value),
+                    persona: document.getElementById('input-persona').value
+                });
+                window.app.runCourseRequest();
+            },
 
-                const prompt = `אתה מומחה פדגוגי מנוסה בבניית תוכניות לימוד מקיפות. עליך לבנות סילבוס מלא ומובנה לקורס בנושא '${topic}'.
+            reviseSyllabus: () => {
+                const feedbackEl = document.getElementById('review-feedback');
+                const feedback = feedbackEl.value.trim();
+                if (!feedback) {
+                    feedbackEl.focus();
+                    window.app.showToast('כתוב מה תרצה לשנות בסילבוס');
+                    return;
+                }
+                window.app.ensureNotifyPermission();
+                window.app.setCourseRequest({ type: 'revise', feedback });
+                window.app.runCourseRequest();
+            },
+
+            // Sends the saved syllabus request; on failure it stays saved and is tried again (see scheduleRetry)
+            runCourseRequest: async () => {
+                const req = window.app.courseRequest;
+                if (!req || req.running) return;
+                const p = window.app.state.pendingCourse;
+                if (req.type === 'revise' && !p) {
+                    // The syllabus it was meant to change is gone
+                    window.app.setCourseRequest(null);
+                    window.app.renderCourseRequest();
+                    return;
+                }
+                clearTimeout(window.app.retries.course?.timer);
+                req.running = true;
+                req.error = null;
+                window.app.renderCourseRequest();
+
+                try {
+                    const syllabusData = req.type === 'revise'
+                        ? await window.app.callGemini(window.app.revisionPrompt(p, req.feedback), { schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") })
+                        : await window.app.callGemini(window.app.syllabusPrompt(req), { schema: window.app.syllabusSchema(`רשימה של בדיוק ${req.numLessons} שיעורים נפרדים`) });
+                    if (!syllabusData.lessons || syllabusData.lessons.length === 0) {
+                        throw new Error("הסילבוס שהוחזר ריק");
+                    }
+                    if (window.app.courseRequest !== req) return; // cancelled while it was being written
+
+                    // Let the user review (and ask for changes) before the course is created
+                    const { topic, currentLevel, targetLevel, persona } = req.type === 'revise' ? p : req;
+                    window.app.setPendingCourse(req.type === 'revise'
+                        ? { ...p, lessons: syllabusData.lessons }
+                        : { topic, currentLevel, targetLevel, persona, lessons: syllabusData.lessons });
+                    window.app.setCourseRequest(null);
+                    window.app.renderCourseRequest();
+                    const dialogOpen = !document.getElementById('create-modal').classList.contains('opacity-0'); // 'hidden' lags 300ms behind closing
+                    if (req.type === 'revise') {
+                        document.getElementById('review-feedback').value = '';
+                        window.app.renderSyllabusReview();
+                        window.app.showToast('הסילבוס עודכן!');
+                        window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${topic}" עודכן ומחכה לאישור שלך.`, 'syllabus');
+                    } else {
+                        window.app.showCreateStep('review');
+                        if (!dialogOpen) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלך`, 4000);
+                        window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלך.`, 'syllabus');
+                    }
+                } catch (error) {
+                    if (window.app.courseRequest !== req) return;
+                    console.error("Syllabus request failed", error);
+                    req.running = false;
+                    req.error = error;
+                    window.app.scheduleRetry('course', error, window.app.runCourseRequest);
+                    window.app.renderCourseRequest();
+                }
+            },
+
+            // Drop the saved request and go back to what it was made from, so it can be changed and sent again
+            cancelCourseRequest: () => {
+                const req = window.app.courseRequest;
+                if (!req) return;
+                window.app.setCourseRequest(null);
+                if (req.type === 'create') window.app.fillCourseForm(req);
+                else document.getElementById('review-feedback').value = req.feedback;
+                window.app.showCreateStep(window.app.state.pendingCourse ? 'review' : 'form');
+                window.app.renderCourseRequest();
+            },
+
+            syllabusPrompt: ({ topic, currentLevel, targetLevel, persona, numLessons }) => `אתה מומחה פדגוגי מנוסה בבניית תוכניות לימוד מקיפות. עליך לבנות סילבוס מלא ומובנה לקורס בנושא '${topic}'.
 
 פרטי הקורס:
 - רמת פתיחה של הלומד: ${currentLevel}
@@ -1632,26 +1861,23 @@
 3. לכל שיעור יש לספק:
    - 'title': כותרת קצרה, ממוקדת וברורה של השיעור (עד 6 מילים).
    - 'summary': משפט אחד בלבד (עד 20 מילים) המסביר מה נלמד בשיעור.
-4. השיעורים צריכים להתקדם בסדר כרונולוגי הגיוני - מהבסיס והמבוא ועד לרמת היעד המבוקשת.`;
+4. השיעורים צריכים להתקדם בסדר כרונולוגי הגיוני - מהבסיס והמבוא ועד לרמת היעד המבוקשת.`,
 
-                try {
-                    const syllabusData = await window.app.callGemini(prompt, { schema: window.app.syllabusSchema(`רשימה של בדיוק ${numLessons} שיעורים נפרדים`) });
-                    
-                    if(!syllabusData.lessons || syllabusData.lessons.length === 0) {
-                        throw new Error("הסילבוס שהוחזר ריק");
-                    }
+            revisionPrompt: (p, feedback) => `אתה מומחה פדגוגי מנוסה. לפניך סילבוס לקורס בנושא '${p.topic}'.
+רמת פתיחה: ${p.currentLevel}. רמת יעד: ${p.targetLevel}. סגנון: ${p.persona}.
 
-                    // Let the user review (and ask for changes) before the course is created
-                    window.app.setPendingCourse({ topic, currentLevel, targetLevel, persona, lessons: syllabusData.lessons });
-                    window.app.hideModalLoading();
-                    window.app.showCreateStep('review');
-                    window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלך.`, 'syllabus');
+הסילבוס הנוכחי:
+${JSON.stringify(p.lessons)}
 
-                } catch(error) {
-                    console.error("Create course failed", error);
-                    window.app.showModalError(error);
-                }
-            },
+הלומד ביקש את השינויים הבאים:
+"${feedback}"
+
+עדכן את הסילבוס לפי הבקשה והחזר את הסילבוס המלא המעודכן.
+הנחיות:
+1. שמור על כל מה שהלומד לא ביקש לשנות.
+2. שמור על מספר השיעורים (${p.lessons.length}) אלא אם הבקשה מחייבת להוסיף או להוריד שיעורים.
+3. לכל שיעור: 'title' קצר (עד 6 מילים) ו-'summary' של משפט אחד (עד 20 מילים).
+4. השיעורים צריכים להתקדם בסדר הגיוני - מהבסיס ועד לרמת היעד.`,
 
             renderSyllabusReview: () => {
                 const p = window.app.state.pendingCourse;
@@ -1671,55 +1897,11 @@
                 list.scrollTop = 0;
             },
 
-            reviseSyllabus: async () => {
-                const feedbackEl = document.getElementById('review-feedback');
-                const feedback = feedbackEl.value.trim();
-                if (!feedback) {
-                    feedbackEl.focus();
-                    window.app.showToast('כתוב מה תרצה לשנות בסילבוס');
-                    return;
-                }
-                const p = window.app.state.pendingCourse;
-                window.app.ensureNotifyPermission();
-                window.app.showModalLoading("מעדכן את הסילבוס...", "הבינה המלאכותית מכניסה את השינויים שביקשת.");
-
-                const prompt = `אתה מומחה פדגוגי מנוסה. לפניך סילבוס לקורס בנושא '${p.topic}'.
-רמת פתיחה: ${p.currentLevel}. רמת יעד: ${p.targetLevel}. סגנון: ${p.persona}.
-
-הסילבוס הנוכחי:
-${JSON.stringify(p.lessons)}
-
-הלומד ביקש את השינויים הבאים:
-"${feedback}"
-
-עדכן את הסילבוס לפי הבקשה והחזר את הסילבוס המלא המעודכן.
-הנחיות:
-1. שמור על כל מה שהלומד לא ביקש לשנות.
-2. שמור על מספר השיעורים (${p.lessons.length}) אלא אם הבקשה מחייבת להוסיף או להוריד שיעורים.
-3. לכל שיעור: 'title' קצר (עד 6 מילים) ו-'summary' של משפט אחד (עד 20 מילים).
-4. השיעורים צריכים להתקדם בסדר הגיוני - מהבסיס ועד לרמת היעד.`;
-
-                try {
-                    const syllabusData = await window.app.callGemini(prompt, { schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") });
-                    if (!syllabusData.lessons || syllabusData.lessons.length === 0) {
-                        throw new Error("הסילבוס שהוחזר ריק");
-                    }
-                    window.app.setPendingCourse({ ...p, lessons: syllabusData.lessons });
-                    feedbackEl.value = '';
-                    window.app.hideModalLoading();
-                    window.app.renderSyllabusReview();
-                    window.app.showToast('הסילבוס עודכן!');
-                    window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${p.topic}" עודכן ומחכה לאישור שלך.`, 'syllabus');
-                } catch (error) {
-                    console.error("Revise syllabus failed", error);
-                    window.app.showModalError(error);
-                }
-            },
-
             backToCourseForm: () => {
                 window.app.setPendingCourse(null);
                 document.getElementById('review-feedback').value = '';
                 window.app.showCreateStep('form');
+                window.app.renderCourseRequestCard();
             },
 
             approveSyllabus: () => {
@@ -1758,6 +1940,7 @@ ${JSON.stringify(p.lessons)}
                 const courses = window.app.state.courses;
                 
                 Array.from(grid.children).forEach(c => { if(c.id !== 'no-courses-msg') c.remove(); });
+                window.app.renderCourseRequestCard();
                 window.app.renderContinueCard();
                 
                 const reorderBtn = document.getElementById('reorder-btn');
@@ -1914,26 +2097,47 @@ ${JSON.stringify(p.lessons)}
 
                 // Every lesson is open - it can be generated and read in any order
                 course.syllabus.forEach((lesson, index) => {
-                    const isGenerating = !!window.app.generations[window.app.lessonKey(course.id, index)];
+                    const isGenerating = !lesson.contentData && !!window.app.generations[window.app.lessonKey(course.id, index)];
+                    // Asked for, but the last try failed (or the app was closed) - it is sent again by itself
+                    const isWaiting = !lesson.contentData && !isGenerating && lesson.requested;
                     let icon, statusClasses, btnHtml;
 
+                    if (lesson.contentData) {
+                        btnHtml = lesson.completed
+                            ? '<span class="text-xs font-medium text-slate-500">חזור על השיעור</span>'
+                            : '<button class="text-xs font-bold bg-brand-600 text-white px-3 py-1 rounded-md">המשך לקרוא</button>';
+                    } else if (isGenerating) {
+                        btnHtml = '<span class="text-xs font-medium text-brand-600">נכתב עכשיו...</span>';
+                    } else if (isWaiting) {
+                        btnHtml = '<span class="text-xs font-medium text-amber-600">ממתין לניסיון חוזר</span>';
+                    } else {
+                        btnHtml = lesson.completed
+                            ? '<span class="text-xs font-medium text-slate-500">צור שיעור</span>'
+                            : '<button class="text-xs font-bold border border-brand-600 text-brand-600 px-3 py-1 rounded-md">צור שיעור</button>';
+                    }
+
+                    statusClasses = 'bg-white hover:bg-brand-50';
                     if (lesson.completed) {
                         icon = '<i class="fa-solid fa-circle-check text-green-500"></i>';
                         statusClasses = 'bg-slate-50 hover:bg-slate-100';
-                        btnHtml = '<span class="text-xs font-medium text-slate-500">חזור על השיעור</span>';
                     } else if (lesson.contentData) {
                         icon = '<i class="fa-solid fa-book-open text-brand-600"></i>';
-                        statusClasses = 'bg-white hover:bg-brand-50';
-                        btnHtml = '<button class="text-xs font-bold bg-brand-600 text-white px-3 py-1 rounded-md">המשך לקרוא</button>';
                     } else if (isGenerating) {
                         icon = '<i class="fa-solid fa-circle-notch fa-spin text-brand-500"></i>';
-                        statusClasses = 'bg-white hover:bg-brand-50';
-                        btnHtml = '<span class="text-xs font-medium text-brand-600">נכתב עכשיו...</span>';
+                    } else if (isWaiting) {
+                        icon = '<i class="fa-solid fa-clock-rotate-left text-amber-500"></i>';
                     } else {
                         icon = '<i class="fa-solid fa-wand-magic-sparkles text-slate-400"></i>';
-                        statusClasses = 'bg-white hover:bg-brand-50';
-                        btnHtml = '<button class="text-xs font-bold border border-brand-600 text-brand-600 px-3 py-1 rounded-md">צור שיעור</button>';
                     }
+
+                    // Mark as done (or undo) right here, without opening the lesson - also one that was never written
+                    const doneBtn = lesson.completed
+                        ? `<button type="button" onclick="event.stopPropagation(); app.toggleLessonCompleteAt(${index})" class="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-700">
+                               <i class="fa-solid fa-rotate-left"></i> בטל סימון
+                           </button>`
+                        : `<button type="button" onclick="event.stopPropagation(); app.toggleLessonCompleteAt(${index})" class="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-medium text-green-700 hover:text-green-800">
+                               <i class="fa-regular fa-circle-check"></i> סמן כהושלם
+                           </button>`;
 
                     const el = document.createElement('div');
                     el.className = `p-5 flex items-start gap-4 transition-colors cursor-pointer ${statusClasses}`;
@@ -1944,6 +2148,7 @@ ${JSON.stringify(p.lessons)}
                         <div class="flex-1">
                             <h4 class="font-bold text-slate-800 mb-1">שיעור ${index + 1}: ${window.app.escapeHtml(lesson.title)}</h4>
                             <p class="text-sm text-slate-600">${window.app.escapeHtml(lesson.summary)}</p>
+                            ${doneBtn}
                         </div>
                         <div class="shrink-0 flex items-center justify-center">
                             ${btnHtml}
@@ -2010,8 +2215,13 @@ ${JSON.stringify(p.lessons)}
                     // Already being written (e.g. user left and came back, or written ahead) - just re-attach to the stream
                     // (a stale one, written ahead before the latest note, is replaced by a new one instead)
                     gen.background = false; // the user is waiting for it now
+                    if (!lesson.requested) {
+                        lesson.requested = true; // and it is now theirs: kept and retried if it fails
+                        window.app.saveCoursesToStorage();
+                    }
                     if (gen.text) window.app.renderStreamingContent(gen.text);
                 } else {
+                    window.app.ensureNotifyPermission();
                     await window.app.generateLesson(lessonIndex, course);
                 }
             },
@@ -2023,10 +2233,11 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-loading-title').textContent = "הבינה המלאכותית כותבת את השיעור...";
                 document.getElementById('lesson-loading-title').classList.remove('text-red-600');
                 document.getElementById('lesson-loading-text').textContent = "השיעור יתחיל להופיע כאן תוך כמה שניות וימשיך להיכתב תוך כדי קריאה.";
+                document.getElementById('lesson-retry-note').classList.add('hidden');
                 document.getElementById('lesson-retry-btn').classList.add('hidden');
             },
 
-            showLessonError: (error) => {
+            showLessonError: (error, key) => {
                 document.getElementById('lesson-content').innerHTML = '';
                 document.getElementById('lesson-streaming').classList.add('hidden');
                 document.getElementById('lesson-loading').classList.remove('hidden');
@@ -2035,6 +2246,9 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-loading-title').textContent = "אירעה שגיאה ביצירת השיעור";
                 document.getElementById('lesson-loading-title').classList.add('text-red-600');
                 document.getElementById('lesson-loading-text').textContent = `פרטים: ${error.message}`;
+                const note = document.getElementById('lesson-retry-note');
+                note.textContent = window.app.retryNote(key);
+                note.classList.remove('hidden');
                 document.getElementById('lesson-retry-btn').classList.remove('hidden');
             },
 
@@ -2081,13 +2295,22 @@ ${JSON.stringify(p.lessons)}
             // background: written ahead while the user reads the previous lesson - no toast / notification
             generateLesson: async (lessonIndex, course, background = false) => {
                 const key = window.app.lessonKey(course.id, lessonIndex);
+                const currentLesson = course.syllabus[lessonIndex];
+                // A lesson the user asked for is saved as a request until it is written, so neither a failure
+                // nor closing the app loses it (see resumePending). Written ahead it stays a plain prefetch.
+                if (currentLesson.requested) background = false;
+                else if (!background) {
+                    currentLesson.requested = true;
+                    window.app.saveCoursesToStorage();
+                }
+                clearTimeout(window.app.retries[key]?.timer); // sent now - a scheduled retry is no longer needed
                 const gen = { text: '', background };
                 window.app.generations[key] = gen;
                 // False once a newer generation of the same lesson took over (see startLesson) - this one is then ignored
                 const isCurrent = () => window.app.generations[key] === gen;
-                if (!background) window.app.ensureNotifyPermission();
+                if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonLoading(); // e.g. a retry while its error is shown
+                else window.app.refreshSyllabusIfOpen(course);
 
-                const currentLesson = course.syllabus[lessonIndex];
                 const fullSyllabusJson = JSON.stringify(course.syllabus.map(s => ({title: s.title, summary: s.summary})));
                 const notes = window.app.notesForPrompt(course);
 
@@ -2130,6 +2353,8 @@ ${notes}` : ''}`;
                     if (!content) throw new Error("השיעור שהתקבל ריק");
 
                     currentLesson.contentData = { content, quiz: null };
+                    delete currentLesson.requested;
+                    window.app.clearRetry(key);
                     // Written ahead and not opened yet: a note added before it is opened has it written again
                     if (gen.background && !window.app.isViewingLesson(course.id, lessonIndex)) currentLesson.contentData.unread = true;
                     window.app.saveCoursesToStorage();
@@ -2139,16 +2364,24 @@ ${notes}` : ''}`;
                     if (window.app.isViewingLesson(course.id, lessonIndex)) {
                         window.app.renderLesson(course, lessonIndex);
                     } else {
-                        if (!gen.background) window.app.showToast(`שיעור ${lessonIndex + 1} מוכן!`);
-                        const s = window.app.state;
-                        if (s.view === 'syllabus' && s.currentCourseId === course.id) window.app.openCourse(course.id, true);
+                        // A lesson resumed from an earlier visit can finish while the user is in another course
+                        const where = window.app.state.currentCourseId === course.id ? '' : ` ב"${course.topic}"`;
+                        if (!gen.background) window.app.showToast(`שיעור ${lessonIndex + 1}${where} מוכן!`);
+                        window.app.refreshSyllabusIfOpen(course);
                     }
                 } catch(error) {
                     if (!isCurrent()) return;
                     delete window.app.generations[key];
                     console.error("Lesson generation failed", error);
-                    if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonError(error);
+                    if (currentLesson.requested) window.app.scheduleRetry(key, error, () => window.app.retryLesson(course.id, lessonIndex));
+                    if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonError(error, key);
+                    else window.app.refreshSyllabusIfOpen(course);
                 }
+            },
+
+            refreshSyllabusIfOpen: (course) => {
+                const s = window.app.state;
+                if (s.view === 'syllabus' && s.currentCourseId === course.id) window.app.openCourse(course.id, true, true);
             },
 
             renderLesson: (course, lessonIndex) => {
@@ -2170,9 +2403,10 @@ ${notes}` : ''}`;
             },
 
             // While the user reads a lesson, write the next one so it's ready when they get there (one ahead only)
+            // A lesson marked done without being written is skipped - the user said they don't need it
             prefetchNextLesson: (course, lessonIndex) => {
                 const next = lessonIndex + 1;
-                if (next >= course.syllabus.length || course.syllabus[next].contentData) return;
+                if (next >= course.syllabus.length || course.syllabus[next].contentData || course.syllabus[next].completed) return;
                 const gen = window.app.generations[window.app.lessonKey(course.id, next)];
                 if (gen && !gen.stale) return; // a stale one (written before the latest note) is replaced
                 window.app.generateLesson(next, course, true);
@@ -2461,16 +2695,27 @@ ${lessonText}
                 document.getElementById('next-lesson-btn').classList.toggle('hidden', index + 1 >= course.syllabus.length);
             },
 
+            setLessonCompleted: (course, index, done) => {
+                course.syllabus[index].completed = done;
+                window.app.updateProgress(course);
+                window.app.saveCoursesToStorage();
+                if (done && course.progress === course.syllabus.length) window.app.showToast('כל הכבוד! סיימת את כל הקורס! 🏆', 4000);
+                else if (done) window.app.showToast('השיעור סומן כהושלם');
+            },
+
             toggleLessonComplete: () => {
                 const course = window.app.getCurrentCourse();
                 const index = window.app.state.currentLessonIndex;
-                const lesson = course.syllabus[index];
-                lesson.completed = !lesson.completed;
-                window.app.updateProgress(course);
-                window.app.saveCoursesToStorage();
+                window.app.setLessonCompleted(course, index, !course.syllabus[index].completed);
                 window.app.updateLessonButtons(course, index);
-                if (lesson.completed && course.progress === course.syllabus.length) window.app.showToast('כל הכבוד! סיימת את כל הקורס! 🏆', 4000);
-                else if (lesson.completed) window.app.showToast('השיעור סומן כהושלם');
+            },
+
+            // From the syllabus, without opening the lesson - so also a lesson that was never written
+            toggleLessonCompleteAt: (index) => {
+                const course = window.app.getCurrentCourse();
+                if (!course || !course.syllabus[index]) return;
+                window.app.setLessonCompleted(course, index, !course.syllabus[index].completed);
+                window.app.openCourse(course.id, true, true);
             },
 
             goToPrevLesson: () => {
