@@ -76,6 +76,7 @@
 
         /* Lesson Content Styling */
         .lesson-content { max-width: 40rem; }
+        .lesson-content > :first-child { margin-top: 0; }
         .lesson-content h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.3; color: #1d2b24; margin-top: 2rem; margin-bottom: 0.75rem; }
         .lesson-content h3 { font-size: 1.1875rem; font-weight: 700; color: #1d2b24; margin-top: 1.5rem; margin-bottom: 0.5rem; }
         .lesson-content p { font-size: 1.125rem; color: #1c2433; line-height: 1.75; margin-bottom: 1.1rem; }
@@ -109,8 +110,11 @@
         .first-topic-chip:hover { border-color: #0369a1; color: #0369a1; }
         .first-topic-chip:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
         /* Lesson chat button: lifted above Chrome's Google panel while text is selected */
-        #chat-fab { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
-        #chat-fab.chat-fab-lifted { transform: translateY(-5.5rem); }
+        /* Lesson header: the title folds away while reading; the course line and route stay */
+        .lesson-title-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out; }
+        .lesson-title-wrap > * { min-height: 0; overflow: hidden; }
+        #lesson-header.is-compact .lesson-title-wrap { grid-template-rows: 0fr; opacity: 0; }
+        @media (prefers-reduced-motion: reduce) { .lesson-title-wrap { transition: none; } }
         .create-field { width: 100%; height: 2.75rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: #0f172a; outline: none; transition: border-color 150ms, box-shadow 150ms; }
         .create-field:focus { border-color: #0369a1; box-shadow: 0 0 0 1px #0369a1; }
         @media (min-width: 640px) { .create-field { font-size: 0.875rem; } }
@@ -125,7 +129,7 @@
                 <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-500 font-normal">v44</span></h1>
+                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-500 font-normal">v45</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -258,19 +262,22 @@
             
             <!-- Main Content Area -->
             <div class="flex-1 min-w-0 min-h-0 flex flex-col h-full bg-white relative">
-                <!-- Lesson Header -->
-                <div class="h-16 border-b border-slate-100 flex items-center px-4 sm:px-6 gap-3 justify-between shrink-0 bg-white">
-                    <h2 id="lesson-current-title" class="font-bold text-lg text-slate-800 line-clamp-1 min-w-0"></h2>
-                    <div class="flex items-center shrink-0 bg-slate-100 rounded-full text-sm text-slate-600">
-                        <button id="prev-lesson-btn" onclick="app.goToPrevLesson()" class="w-11 h-11 rounded-full hover:bg-slate-200 hover:text-brand-700 transition-colors disabled:opacity-30 disabled:pointer-events-none" title="השיעור הקודם">
-                            <i class="fa-solid fa-chevron-right text-xs"></i>
-                        </button>
-                        <span id="lesson-counter" class="px-1 whitespace-nowrap"></span>
-                        <button id="header-next-btn" onclick="app.goToNextLesson()" class="w-11 h-11 rounded-full hover:bg-slate-200 hover:text-brand-700 transition-colors disabled:opacity-30 disabled:pointer-events-none" title="השיעור הבא">
-                            <i class="fa-solid fa-chevron-left text-xs"></i>
-                        </button>
+                <!-- Lesson header on map ground: the course, the lesson, and the route with "you are here".
+                     Scrolling down folds the title away; the course line and the route stay. -->
+                <header id="lesson-header" class="relative shrink-0 bg-trail-ground border-b border-brand-100 overflow-hidden">
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 160" preserveAspectRatio="none" aria-hidden="true">
+                        <g fill="none" stroke="#d2dcd4" stroke-width="1">
+                            <path d="M-20 40 C70 10 170 70 260 40 S380 10 410 40" vector-effect="non-scaling-stroke"/>
+                            <path d="M-20 74 C80 44 180 104 270 74 S380 44 410 74" vector-effect="non-scaling-stroke"/>
+                            <path d="M-20 140 C90 110 190 170 280 140 S380 110 410 140" vector-effect="non-scaling-stroke"/>
+                        </g>
+                    </svg>
+                    <div class="relative px-4 sm:px-6 pt-3 max-w-3xl mx-auto">
+                        <p class="font-num text-[13px] font-medium text-trail-moss truncate"><span id="lesson-course-name"></span> · <span id="lesson-counter"></span></p>
+                        <div class="lesson-title-wrap"><h2 id="lesson-current-title" class="font-display text-[1.375rem] sm:text-2xl leading-snug text-trail-ink line-clamp-2 pt-0.5"></h2></div>
+                        <nav id="lesson-route" class="relative h-[74px]" aria-label="השיעורים בקורס"></nav>
                     </div>
-                </div>
+                </header>
 
                 <!-- Phones: actions for selected lesson text, at the top - Chrome's search panel covers the bottom of the screen -->
                 <div id="selection-bar" class="hidden md:hidden absolute top-2 inset-x-3 z-20 bg-slate-900 text-white rounded-xl shadow-xl p-2">
@@ -286,7 +293,7 @@
                 </div>
                 
                 <!-- Scrollable Content -->
-                <div class="flex-1 overflow-y-auto p-6 pb-28 md:p-10 relative" id="lesson-scroll-area">
+                <div class="flex-1 overflow-y-auto px-5 pt-6 pb-10 sm:px-8 md:p-10 relative" id="lesson-scroll-area">
                     
                     <div id="lesson-loading" class="absolute inset-0 bg-white flex flex-col items-center justify-center z-10 hidden">
                         <div id="lesson-loading-spinner" class="loader mb-4"></div>
@@ -298,16 +305,16 @@
                         <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-700 hover:bg-brand-900 text-white px-5 py-2.5 rounded-full shadow-sm transition-colors text-sm font-medium">לנסות שוב עכשיו</button>
                     </div>
 
-                    <div id="lesson-content" class="lesson-content max-w-3xl mx-auto">
+                    <div id="lesson-content" class="lesson-content mx-auto">
                         <!-- API Content Here -->
                     </div>
 
-                    <div id="lesson-streaming" class="max-w-3xl mx-auto mt-6 hidden flex items-center gap-2 text-sm text-brand-700">
+                    <div id="lesson-streaming" class="max-w-[40rem] mx-auto mt-6 hidden flex items-center gap-2 text-sm text-brand-700">
                         <i class="fa-solid fa-pen-nib fa-fade"></i> הבינה המלאכותית ממשיכה לכתוב...
                     </div>
 
                     <!-- Quiz Section -->
-                    <div id="quiz-section" class="max-w-3xl mx-auto mt-12 pt-8 border-t border-slate-200 hidden">
+                    <div id="quiz-section" class="max-w-[40rem] mx-auto mt-12 pt-8 border-t border-slate-200 hidden">
                         <div class="flex items-center justify-between mb-2">
                             <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
                                 <i class="fa-solid fa-clipboard-check text-brand-700"></i> בחן את עצמך <span class="text-sm font-normal text-slate-500">(רשות)</span>
@@ -322,12 +329,9 @@
                         </div>
                     </div>
 
-                    <div id="lesson-nav" class="max-w-3xl mx-auto mt-10 mb-4 pt-6 border-t border-slate-200 hidden">
+                    <div id="lesson-nav" class="max-w-[40rem] mx-auto mt-10 mb-4 pt-6 border-t border-slate-200 hidden">
                         <div class="flex flex-wrap justify-between items-center gap-3">
                             <button id="complete-lesson-btn" onclick="app.toggleLessonComplete()"></button>
-                            <button id="next-lesson-btn" onclick="app.goToNextLesson()" class="bg-brand-700 text-white px-5 py-2 rounded-full font-medium hover:bg-brand-900 transition-colors flex items-center gap-2">
-                                לשיעור הבא <i class="fa-solid fa-arrow-left"></i>
-                            </button>
                         </div>
                         <button onclick="app.openNotesModal()" class="mt-5 w-full text-right flex items-center gap-3 p-3 rounded-lg border border-dashed border-slate-300 hover:border-brand-500 hover:bg-brand-50 transition-colors">
                             <i class="fa-regular fa-comment-dots text-brand-700 text-lg shrink-0"></i>
@@ -347,12 +351,22 @@
                         </div>
                     </div>
                 </div>
+                <!-- The way forward, always in reach: the next lesson, and on phones the tutor -->
+                <div id="lesson-bar" class="shrink-0 border-t border-brand-100 bg-white">
+                    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                            <p id="lesson-next-label" class="font-num text-xs font-medium text-trail-moss"></p>
+                            <p id="lesson-next-title" class="font-bold text-trail-ink truncate"></p>
+                        </div>
+                        <button id="lesson-next-btn" class="h-11 px-5 rounded-full bg-trail-ink hover:bg-brand-900 text-white font-semibold flex items-center gap-2 shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
+                        <button id="chat-fab" aria-label="שאל את המורה" title="שאל את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-trail-blue hover:bg-[#174c87] text-white flex items-center justify-center shrink-0 transition-colors">
+                            <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- AI Tutor Sidebar -->
-            <button id="chat-fab" aria-label="שאל את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden fixed bottom-5 left-5 z-20 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg flex items-center justify-center text-xl" title="שאל את המורה">
-                <i class="fa-solid fa-comments"></i>
-            </button>
 
             <div id="chat-panel" onpointerdown="app.onChatPointerDown()" class="fixed inset-x-0 bottom-0 z-30 h-[70dvh] rounded-t-2xl shadow-2xl translate-y-full transition-transform duration-300 md:static md:z-auto md:h-auto md:w-80 lg:w-96 md:rounded-none md:shadow-none md:translate-y-0 border-r border-slate-200 bg-slate-50 flex flex-col shrink-0 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-white flex items-center gap-3">
@@ -753,6 +767,7 @@
                 document.addEventListener('touchend', window.app.onTouchEnd, { passive: true });
                 document.addEventListener('touchcancel', window.app.onTouchEnd, { passive: true });
                 document.getElementById('lesson-scroll-area').addEventListener('scroll', window.app.positionSelectionBar, { passive: true });
+                document.getElementById('lesson-scroll-area').addEventListener('scroll', window.app.onLessonScroll, { passive: true });
                 if (open && open !== 'syllabus') window.app.handleOpenTarget(open);
                 else if (window.app.state.pendingCourse && window.app.getApiKey()) window.app.openCreateModal();
                 // Back from Google AI Studio (a phone often reloads the app meanwhile): straight to pasting the key
@@ -2564,10 +2579,13 @@ ${JSON.stringify(p.lessons)}
                 course.lastStudiedAt = Date.now();
                 window.app.saveCoursesToStorage();
 
-                document.getElementById('lesson-current-title').textContent = `שיעור ${lessonIndex + 1}: ${lesson.title}`;
-                document.getElementById('lesson-counter').textContent = `שיעור ${lessonIndex + 1} מתוך ${course.numLessons}`;
-                document.getElementById('prev-lesson-btn').disabled = lessonIndex === 0;
-                document.getElementById('header-next-btn').disabled = lessonIndex + 1 >= course.syllabus.length;
+                document.getElementById('lesson-current-title').textContent = lesson.title;
+                document.getElementById('lesson-course-name').textContent = course.topic;
+                document.getElementById('lesson-counter').textContent = `שיעור ${lessonIndex + 1} מתוך ${course.syllabus.length}`;
+                document.getElementById('lesson-header').classList.remove('is-compact');
+                window.app.renderLessonRoute(course, lessonIndex);
+                window.app.updateLessonBar(course, lessonIndex);
+                window.app.isolateLatin(document.getElementById('lesson-course-name'));
                 document.getElementById('lesson-content').innerHTML = '';
                 document.getElementById('lesson-streaming').classList.add('hidden');
                 document.getElementById('quiz-section').classList.add('hidden');
@@ -3096,18 +3114,71 @@ ${lessonText}
                 window.app.showToast(`ירד קובץ עם ${written.length} שיעורים. ב-NotebookLM: הוספת מקור ← העלאת קובץ`, 5000);
             },
 
+            // The lesson header folds its title away once reading starts (with a little hysteresis), and back near the top
+            onLessonScroll: () => {
+                const top = document.getElementById('lesson-scroll-area').scrollTop;
+                const header = document.getElementById('lesson-header');
+                if (top > 48) header.classList.add('is-compact');
+                else if (top < 12) header.classList.remove('is-compact');
+            },
+
+            // The route strip in the lesson header: up to 7 stops (a window around this lesson in longer courses),
+            // walked part solid orange, this lesson ringed blue with "you are here"; every stop is a button to that lesson
+            renderLessonRoute: (course, current) => {
+                const nav = document.getElementById('lesson-route');
+                const n = course.syllabus.length, max = 7;
+                let from = 0, to = n - 1;
+                if (n > max) { from = Math.max(0, Math.min(current - 3, n - max)); to = from + max - 1; }
+                const shown = [];
+                for (let i = from; i <= to; i++) shown.push(i);
+                // viewBox units: x runs right to left like the text, stops wave between two heights
+                const W = 300, x0 = 284, x1 = 16, step = shown.length > 1 ? (x0 - x1) / (shown.length - 1) : 0;
+                const pts = shown.map((i, k) => ({ i, x: shown.length > 1 ? x0 - k * step : W / 2, y: k % 2 ? 36 : 24 }));
+                const curve = (list) => list.map((p, k) => k === 0 ? `M ${p.x} ${p.y}`
+                    : `C ${(list[k - 1].x + p.x) / 2} ${list[k - 1].y} ${(list[k - 1].x + p.x) / 2} ${p.y} ${p.x} ${p.y}`).join(' ');
+                const here = pts.findIndex(p => p.i === current);
+                const line = 'fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"';
+                const stubs = (from > 0 ? `<path d="M ${W} 30 L ${x0} ${pts[0].y}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '')
+                    + (to < n - 1 ? `<path d="M ${x1} ${pts[pts.length - 1].y} L 0 30" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '');
+                const svg = `<svg class="absolute inset-0 w-full h-[56px]" viewBox="0 0 ${W} 56" preserveAspectRatio="none" aria-hidden="true">${stubs}
+                    <path d="${curve(pts)}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" ${line}/>
+                    ${here > 0 ? `<path d="${curve(pts.slice(0, here + 1))}" stroke="#e2621b" stroke-width="4.5" ${line}/>` : ''}</svg>`;
+                const esc = window.app.escapeHtml;
+                const stops = pts.map(p => {
+                    const done = course.syllabus[p.i].completed, isHere = p.i === current;
+                    const dot = isHere ? 'w-8 h-8 bg-white text-trail-blue ring-[3.5px] ring-trail-blue shadow-[0_0_0_7px_rgba(30,95,168,0.12)]'
+                        : done ? 'w-[26px] h-[26px] bg-trail-orange text-white' : 'w-[26px] h-[26px] bg-white text-trail-moss ring-2 ring-trail-sage';
+                    return `<button type="button" ${isHere ? 'aria-current="step" tabindex="-1"' : `onclick="app.startLesson(${p.i})"`}
+                        class="absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue"
+                        style="left:${(p.x / W * 100).toFixed(2)}%;top:${p.y}px" aria-label="שיעור ${p.i + 1}: ${esc(course.syllabus[p.i].title)}${done ? ' (נעשה)' : ''}">
+                        <span class="${dot} rounded-full flex items-center justify-center font-num text-xs font-semibold" aria-hidden="true">${p.i + 1}</span></button>`;
+                }).join('');
+                const label = here >= 0 ? `<span class="absolute -translate-x-1/2 top-[56px] font-num text-[11px] font-semibold text-trail-blue whitespace-nowrap" style="left:${(pts[here].x / W * 100).toFixed(2)}%" aria-hidden="true">אתם כאן</span>` : '';
+                nav.innerHTML = svg + stops + label;
+            },
+
+            // The bottom bar: where the trail goes next
+            updateLessonBar: (course, index) => {
+                const next = index + 1 < course.syllabus.length ? index + 1 : -1;
+                const btn = document.getElementById('lesson-next-btn');
+                document.getElementById('lesson-next-label').textContent = next >= 0 ? `השיעור הבא · ${next + 1}` : 'זה השיעור האחרון';
+                document.getElementById('lesson-next-title').textContent = next >= 0 ? course.syllabus[next].title : 'סוף המסלול';
+                btn.innerHTML = next >= 0 ? 'להמשיך במסלול <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>' : 'למפת הקורס';
+                btn.onclick = next >= 0 ? () => window.app.goToNextLesson() : () => window.app.backToSyllabus();
+                window.app.isolateLatin(document.getElementById('lesson-next-title'));
+            },
+
             // --- End of lesson: marking as done and moving on are separate ---
             updateLessonButtons: (course, index) => {
                 const done = course.syllabus[index].completed;
                 const btn = document.getElementById('complete-lesson-btn');
                 btn.className = done
-                    ? 'px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white border border-green-500'
-                    : 'px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 bg-white hover:bg-green-50 text-green-700 border border-green-500';
+                    ? 'h-11 px-5 rounded-full font-semibold transition-colors flex items-center gap-2 bg-trail-rust hover:bg-[#7d3810] text-white'
+                    : 'h-11 px-5 rounded-full font-semibold transition-colors flex items-center gap-2 bg-white hover:bg-brand-50 text-trail-ink border border-trail-ink';
                 btn.innerHTML = done
                     ? '<i class="fa-solid fa-circle-check"></i> הושלם'
                     : '<i class="fa-regular fa-circle-check"></i> סמן כהושלם';
                 btn.title = done ? 'לחץ כדי לבטל את הסימון' : '';
-                document.getElementById('next-lesson-btn').classList.toggle('hidden', index + 1 >= course.syllabus.length);
             },
 
             setLessonCompleted: (course, index, done) => {
@@ -3123,6 +3194,7 @@ ${lessonText}
                 const index = window.app.state.currentLessonIndex;
                 window.app.setLessonCompleted(course, index, !course.syllabus[index].completed);
                 window.app.updateLessonButtons(course, index);
+                window.app.renderLessonRoute(course, index);
             },
 
             // From the syllabus, without opening the lesson - so also a lesson that was never written
@@ -3152,9 +3224,6 @@ ${lessonText}
                     const bar = document.getElementById('selection-bar');
                     const sel = document.getSelection();
                     const content = document.getElementById('lesson-content');
-                    // Any selected text (a tapped word too) brings up Chrome's Google panel along the bottom: lift the chat button above it
-                    const anySelection = !!(sel && !sel.isCollapsed && sel.rangeCount && content.contains(sel.anchorNode));
-                    document.getElementById('chat-fab').classList.toggle('chat-fab-lifted', anySelection);
                     if (!sel || sel.isCollapsed || !sel.rangeCount || !content.contains(sel.anchorNode) || !content.contains(sel.focusNode) || window.app.isTapSelection()) {
                         // Selection cancelled: the chat goes back to general questions - unless the user picked
                         // "other" (the typed question about the selection comes next).
