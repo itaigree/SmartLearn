@@ -105,7 +105,7 @@
                 <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-500 font-normal">v41</span></h1>
+                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-500 font-normal">v42</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -251,11 +251,12 @@
                     
                     <div id="lesson-loading" class="absolute inset-0 bg-white flex flex-col items-center justify-center z-10 hidden">
                         <div id="lesson-loading-spinner" class="loader mb-4"></div>
-                        <div id="lesson-loading-icon" class="text-red-600 text-4xl mb-4 hidden"><i class="fa-solid fa-circle-exclamation"></i></div>
+                        <div id="lesson-loading-icon" class="text-amber-600 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
                         <h3 id="lesson-loading-title" class="text-xl font-bold text-slate-700">הבינה המלאכותית כותבת את השיעור...</h3>
-                        <p id="lesson-loading-text" class="text-slate-500 text-sm mt-2 text-center max-w-sm">מתאים את התוכן לסגנון הלמידה שלך, בונה שאלות בחן ומייצר תזכורות משיעורים קודמים.</p>
+                        <p id="lesson-loading-text" class="text-slate-500 text-sm mt-2 text-center max-w-sm">השיעור יתחיל להופיע כאן תוך כמה שניות וימשיך להיכתב תוך כדי קריאה.</p>
+                        <details id="lesson-error-details" class="hidden mt-2 text-xs text-slate-600 max-w-sm"><summary class="cursor-pointer select-none">פרטים טכניים</summary><p id="lesson-error-raw" dir="ltr" class="mt-1 text-left break-words"></p></details>
                         <p id="lesson-retry-note" class="hidden text-brand-700 text-sm mt-3 text-center max-w-sm"></p>
-                        <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-700 hover:bg-brand-900 text-white px-5 py-2.5 rounded-lg shadow-sm transition-colors text-sm font-medium">נסה עכשיו</button>
+                        <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-700 hover:bg-brand-900 text-white px-5 py-2.5 rounded-lg shadow-sm transition-colors text-sm font-medium">לנסות שוב עכשיו</button>
                     </div>
 
                     <div id="lesson-content" class="lesson-content max-w-3xl mx-auto">
@@ -455,7 +456,7 @@
             <!-- Gemini key, asked for only once the learner has said what they want to learn. The request is already saved. -->
             <form id="key-step" class="hidden flex-1 min-h-0 overflow-y-auto px-6 pt-6" onsubmit="app.submitKey(event)" novalidate>
                 <h4 id="key-step-title" tabindex="-1" class="text-xl font-bold text-slate-900 leading-snug text-balance outline-none"></h4>
-                <p class="mt-2 text-base text-slate-600 leading-relaxed text-pretty">SmartLearn כותב את הקורסים בעזרת Gemini, הבינה המלאכותית של Google, ולכל לומד יש מפתח אישי משלו. יוצרים אותו בחינם, בדקה או שתיים, <strong class="font-semibold text-slate-800">ורק פעם אחת</strong>.</p>
+                <p id="key-step-intro" class="mt-2 text-base text-slate-600 leading-relaxed text-pretty">SmartLearn כותב את הקורסים בעזרת Gemini, הבינה המלאכותית של Google, ולכל לומד יש מפתח אישי משלו. יוצרים אותו בחינם, בדקה או שתיים, <strong class="font-semibold text-slate-800">ורק פעם אחת</strong>.</p>
                 <ol class="mt-6 space-y-5 text-base text-slate-800">
                     <li class="flex gap-3">
                         <span class="key-step-num" aria-hidden="true">1</span>
@@ -495,14 +496,14 @@
             <!-- Loading State inside Modal -->
             <div id="modal-loading" class="hidden absolute inset-0 bg-white z-10 flex flex-col items-center justify-center p-6">
                 <div id="modal-spinner" class="loader mb-4"></div>
-                <div id="modal-error-icon" class="text-red-600 text-4xl mb-4 hidden"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <div id="modal-error-icon" class="text-amber-600 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
                 <h4 id="modal-title" class="font-bold text-slate-800">הבינה המלאכותית מתכננת את הקורס...</h4>
                 <p id="modal-subtitle" class="text-sm text-slate-500 text-center mt-2">אנו בונים סילבוס מותאם אישית לפי הדרישות שלך. זה ייקח מספר שניות.</p>
                 <p id="modal-retry-note" class="hidden text-sm text-brand-700 text-center mt-3"></p>
                 <div class="mt-6 flex flex-wrap justify-center gap-2">
-                    <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden bg-brand-700 hover:bg-brand-900 text-white px-5 py-2 rounded-lg font-medium shadow-sm transition-colors">נסה עכשיו</button>
-                    <button onclick="app.closeCreateModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-medium transition-colors">סגור</button>
-                    <button onclick="app.cancelCourseRequest()" class="text-slate-500 hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg font-medium transition-colors">בטל את הבקשה</button>
+                    <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden bg-brand-700 hover:bg-brand-900 text-white px-5 py-2 rounded-lg font-medium shadow-sm transition-colors">לנסות שוב עכשיו</button>
+                    <button onclick="app.closeCreateModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-medium transition-colors">סגירה</button>
+                    <button onclick="app.cancelCourseRequest()" class="text-slate-500 hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg font-medium transition-colors">ביטול הבקשה</button>
                 </div>
             </div>
         </div>
@@ -524,7 +525,7 @@
                         כדי שהאפליקציה תייצר קורסים מותאמים אישית, יש להזין מפתח Google Gemini API. המפתח נשמר במכשיר שלך בלבד!
                     </p>
                     <div>
-                        <label for="input-api-key" class="block text-sm font-medium text-slate-700 mb-1">API Key</label>
+                        <label for="input-api-key" class="block text-sm font-medium text-slate-700 mb-1">מפתח Gemini</label>
                         <input type="password" id="input-api-key" required placeholder="AIzaSy..." class="create-field">
                     </div>
                     <div class="text-xs text-brand-700">
@@ -747,7 +748,7 @@
                 clearTimeout(r.timer);
                 r.fails++;
                 r.last = Date.now();
-                const keyProblem = !window.app.getApiKey() || [401, 403].includes(error.status) || /api key|מפתח ה-API/i.test(error.message || '');
+                const keyProblem = !window.app.getApiKey() || error.keyProblem || [401, 403].includes(error.status) || /api key|מפתח ה-API/i.test(error.message || '');
                 if (keyProblem) r.wait = 'key';
                 else if (!navigator.onLine) r.wait = 'online';
                 else if (error.status === 400 || r.fails > window.app.retryDelays.length) r.wait = 'manual'; // the same request would fail the same way
@@ -767,13 +768,13 @@
             retryNote: (key) => {
                 const r = window.app.retries[key];
                 if (!r) return 'הבקשה שמורה ותישלח שוב.';
-                if (r.wait === 'online') return 'הבקשה שמורה - ננסה שוב לבד ברגע שהחיבור לאינטרנט יחזור.';
-                if (r.wait === 'key') return 'הבקשה שמורה - ננסה שוב לבד אחרי שתשמור מפתח API תקין בהגדרות.';
+                if (r.wait === 'online') return 'הבקשה שמורה, וננסה שוב לבד כשהחיבור לאינטרנט יחזור.';
+                if (r.wait === 'key') return 'הבקשה שמורה, וננסה שוב לבד אחרי שיישמר מפתח תקין.';
                 if (r.wait === 'time') {
                     const s = Math.max(1, Math.round((r.at - Date.now()) / 1000));
-                    return `הבקשה שמורה - ננסה שוב לבד בעוד ${s < 60 ? `${s} שניות` : s < 90 ? 'דקה' : `${Math.round(s / 60)} דקות`}.`;
+                    return `הבקשה שמורה, וננסה שוב לבד בעוד ${s < 60 ? `${s} שניות` : s < 90 ? 'דקה' : `${Math.round(s / 60)} דקות`}.`;
                 }
-                return 'הבקשה שמורה - ננסה שוב בפעם הבאה שתפתח את האפליקציה, או עכשיו בלחיצה על "נסה עכשיו".';
+                return 'הבקשה שמורה. ננסה שוב בפעם הבאה שתפתחו את האפליקציה, או עכשיו בכפתור "לנסות שוב עכשיו".';
             },
 
             // Send again everything that is still waiting. minIdle: skip a request that was tried less than minIdle ms ago
@@ -1490,7 +1491,9 @@
 
             // --- First run: topic first, then the Gemini key, then straight into the syllabus ---
             // A saved syllabus request that can't be sent because there is no key yet
-            needsKey: () => !!(window.app.courseRequest && !window.app.courseRequest.running && !window.app.getApiKey()),
+            // ...or because Google turned down the saved key (trying again can't help; a new key can)
+            needsKey: () => !!(window.app.courseRequest && !window.app.courseRequest.running
+                && (!window.app.getApiKey() || window.app.retries.course?.wait === 'key')),
 
             // Nothing on the dashboard yet: the "what do you want to learn" welcome replaces the header and the grid
             renderFirstRun: () => {
@@ -1516,7 +1519,16 @@
                 const req = window.app.courseRequest;
                 const topic = req && req.type === 'create' ? req.topic : window.app.state.pendingCourse?.topic;
                 const title = document.getElementById('key-step-title');
-                title.textContent = topic ? `כדי לכתוב את הקורס "${topic}" צריך מפתח Gemini` : 'כדי לכתוב את הקורס צריך מפתח Gemini';
+                const intro = document.getElementById('key-step-intro');
+                intro.dataset.firstRun ??= intro.innerHTML;
+                if (window.app.getApiKey()) {
+                    // A saved key Google turned down: the same steps, without the first-time explanation
+                    title.textContent = 'Google לא קיבל את מפתח ה-Gemini השמור';
+                    intro.textContent = 'אפשר ליצור מפתח חדש ב-Google AI Studio ולהדביק אותו כאן. הבקשה לקורס שמורה ותמשיך מאותו מקום.';
+                } else {
+                    title.textContent = topic ? `כדי לכתוב את הקורס "${topic}" צריך מפתח Gemini` : 'כדי לכתוב את הקורס צריך מפתח Gemini';
+                    intro.innerHTML = intro.dataset.firstRun;
+                }
                 window.app.isolateLatin(title);
                 document.getElementById('key-paste-btn').classList.toggle('hidden', !(navigator.clipboard && navigator.clipboard.readText));
                 window.app.setKeyStatus('');
@@ -1635,11 +1647,10 @@
                 document.getElementById('modal-spinner').classList.toggle('hidden', failed);
                 document.getElementById('modal-error-icon').classList.toggle('hidden', !failed);
                 document.getElementById('modal-retry-btn').classList.toggle('hidden', !failed);
-                title.classList.toggle('text-red-600', failed);
                 note.classList.toggle('hidden', !failed);
                 if (failed) {
                     title.textContent = revise ? 'עדכון הסילבוס עוד לא הצליח' : 'יצירת הסילבוס עוד לא הצליחה';
-                    document.getElementById('modal-subtitle').textContent = req.error ? req.error.message : '';
+                    document.getElementById('modal-subtitle').textContent = req.error ? window.app.errorText(req.error, 'משהו השתבש בכתיבת הסילבוס.') : '';
                     note.textContent = window.app.retryNote('course');
                 } else {
                     title.textContent = revise ? 'מעדכן את הסילבוס...' : 'הבינה המלאכותית מתכננת את הקורס...';
@@ -1837,14 +1848,17 @@
             friendlyError: (e) => {
                 const msg = (e && e.message) || '';
                 let text = null;
-                if (e instanceof TypeError || /failed to fetch|network/i.test(msg)) text = 'אין חיבור לאינטרנט, או שהשרת של Google לא זמין כרגע. בדוק את החיבור ונסה שוב.';
-                else if (/api key not valid|api_key_invalid/i.test(msg)) text = 'מפתח ה-API לא תקין. בדוק אותו בהגדרות (גלגל השיניים למעלה).';
-                else if (e.status === 429 || /quota|rate limit|resource.?exhausted/i.test(msg)) text = 'הגעת למגבלת השימוש של המפתח ב-Gemini. חכה כמה דקות ונסה שוב.';
-                else if (e.status === 503 || /overloaded|unavailable/i.test(msg)) text = 'השרתים של Gemini עמוסים כרגע. נסה שוב בעוד רגע.';
-                else if (e.timeout) text = 'התשובה מ-Gemini מתעכבת מדי. נסה שוב.';
+                // What failed and why; the way out (a retry note, a button) is shown next to it by each screen
+                const keyProblem = /api key not valid|api_key_invalid/i.test(msg);
+                if (e instanceof TypeError || /failed to fetch|network/i.test(msg)) text = 'אין חיבור לאינטרנט, או ש-Google לא זמין כרגע.';
+                else if (keyProblem) text = 'Google לא קיבל את מפתח ה-Gemini השמור. אפשר להדביק מפתח חדש בהגדרות.';
+                else if (e.status === 429 || /quota|rate limit|resource.?exhausted/i.test(msg)) text = 'הגעתם למגבלת השימוש של המפתח ב-Gemini. כדאי לחכות כמה דקות.';
+                else if (e.status === 503 || /overloaded|unavailable/i.test(msg)) text = 'השרתים של Gemini עמוסים כרגע.';
+                else if (e.timeout) text = 'התשובה מ-Gemini מתעכבת מדי.';
                 if (!text) return e;
                 const friendly = new Error(text);
                 friendly.status = e.status;
+                friendly.keyProblem = keyProblem;
                 return friendly;
             },
 
@@ -2547,8 +2561,8 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-loading-spinner').classList.remove('hidden');
                 document.getElementById('lesson-loading-icon').classList.add('hidden');
                 document.getElementById('lesson-loading-title').textContent = "הבינה המלאכותית כותבת את השיעור...";
-                document.getElementById('lesson-loading-title').classList.remove('text-red-600');
                 document.getElementById('lesson-loading-text').textContent = "השיעור יתחיל להופיע כאן תוך כמה שניות וימשיך להיכתב תוך כדי קריאה.";
+                document.getElementById('lesson-error-details').classList.add('hidden');
                 document.getElementById('lesson-retry-note').classList.add('hidden');
                 document.getElementById('lesson-retry-btn').classList.add('hidden');
             },
@@ -2559,13 +2573,30 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-loading').classList.remove('hidden');
                 document.getElementById('lesson-loading-spinner').classList.add('hidden');
                 document.getElementById('lesson-loading-icon').classList.remove('hidden');
-                document.getElementById('lesson-loading-title').textContent = "אירעה שגיאה ביצירת השיעור";
-                document.getElementById('lesson-loading-title').classList.add('text-red-600');
-                document.getElementById('lesson-loading-text').textContent = `פרטים: ${error.message}`;
+                // Calm, not alarming: the request is saved and retried; say what happened and what to do
+                document.getElementById('lesson-loading-title').textContent = 'השיעור עוד לא נכתב';
+                document.getElementById('lesson-loading-text').textContent = window.app.errorText(error, 'משהו השתבש בכתיבת השיעור.');
+                const raw = window.app.errorText(error, null) ? '' : (error && error.message) || '';
+                document.getElementById('lesson-error-raw').textContent = raw;
+                document.getElementById('lesson-error-details').classList.toggle('hidden', !raw);
                 const note = document.getElementById('lesson-retry-note');
                 note.textContent = window.app.retryNote(key);
                 note.classList.remove('hidden');
-                document.getElementById('lesson-retry-btn').classList.remove('hidden');
+                // A key Google turned down can't be fixed by trying again: the button goes to the key instead
+                const keyProblem = window.app.retries[key]?.wait === 'key';
+                const btn = document.getElementById('lesson-retry-btn');
+                btn.textContent = keyProblem ? 'החלפת המפתח' : 'לנסות שוב עכשיו';
+                btn.onclick = keyProblem
+                    ? () => { window.app.openSettingsModal(); setTimeout(() => document.getElementById('input-api-key').select(), 350); }
+                    : () => window.app.startLesson(window.app.state.currentLessonIndex);
+                btn.classList.remove('hidden');
+            },
+
+            // An error for people: our own (Hebrew) messages as they are; a raw technical one (English, from the API)
+            // becomes the fallback, and the screen keeps the original under "technical details"
+            errorText: (error, fallback = 'משהו השתבש.') => {
+                const message = (error && error.message) || '';
+                return /[֐-׿]/.test(message) ? message : fallback;
             },
 
             // Lesson HTML comes from the model: drop anything that could restyle or script the app,
@@ -3319,7 +3350,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
             // A failed answer: what went wrong, a "try again" button, and what each attempt did
             chatErrorHtml: (error) => {
                 const esc = window.app.escapeHtml;
-                const message = error?.message || "מצטער, הייתה לי שגיאה בתקשורת. ודא שמפתח ה-API תקין ונסה שוב.";
+                const message = window.app.errorText(error, 'התשובה לא הגיעה הפעם.');
                 const log = (error?.log || []).join('\n');
                 return `
                     <div class="flex items-start gap-2">
@@ -3329,7 +3360,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                         <div class="bg-white border border-red-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm min-w-0">
                             <p>${esc(message)}</p>
                             <button type="button" class="chat-retry-btn mt-2 inline-flex items-center gap-1.5 bg-brand-700 hover:bg-brand-900 text-white text-xs font-medium px-3 py-1.5 rounded-full transition-colors">
-                                <i class="fa-solid fa-rotate-right"></i> נסה שוב
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> לנסות שוב
                             </button>
                             ${log ? `
                             <details class="mt-2 text-xs text-slate-500">
