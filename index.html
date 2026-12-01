@@ -82,6 +82,9 @@
         .first-topic-chip { min-height: 44px; padding: 0 1rem; border: 1px solid #cbd5e1; border-radius: 9999px; background: #fff; color: #334155; font-size: 0.875rem; font-weight: 500; transition: border-color 150ms, color 150ms; }
         .first-topic-chip:hover { border-color: #0369a1; color: #0369a1; }
         .first-topic-chip:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+        /* Lesson chat button: lifted above Chrome's Google panel while text is selected */
+        #chat-fab { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+        #chat-fab.chat-fab-lifted { transform: translateY(-5.5rem); }
         .create-field { width: 100%; height: 2.75rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: #0f172a; outline: none; transition: border-color 150ms, box-shadow 150ms; }
         .create-field:focus { border-color: #0369a1; box-shadow: 0 0 0 1px #0369a1; }
         @media (min-width: 640px) { .create-field { font-size: 0.875rem; } }
@@ -96,7 +99,7 @@
                 <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v39</span></h1>
+                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v40</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -225,7 +228,7 @@
                 </div>
 
                 <!-- Phones: actions for selected lesson text, at the top - Chrome's search panel covers the bottom of the screen -->
-                <div id="selection-bar" class="hidden md:hidden absolute top-[4.5rem] inset-x-3 z-20 bg-slate-900 text-white rounded-xl shadow-xl p-2">
+                <div id="selection-bar" class="hidden md:hidden absolute top-2 inset-x-3 z-20 bg-slate-900 text-white rounded-xl shadow-xl p-2">
                     <div class="flex items-center gap-2 px-1 mb-2">
                         <i class="fa-solid fa-highlighter text-indigo-300 text-xs"></i>
                         <span id="selection-bar-text" class="flex-1 min-w-0 truncate text-xs text-slate-300"></span>
@@ -545,7 +548,7 @@
                             <input type="checkbox" id="settings-notify" onchange="app.onNotifyToggle()" class="w-4 h-4 accent-brand-600">
                             שלח לי התראה כשסילבוס או שיעור מוכנים
                         </label>
-                        <p class="text-xs text-slate-500 mt-1">כך אפשר לצאת מהאפליקציה בזמן היצירה. ההתראה תגיע רק אם הדפדפן ממשיך להריץ את האפליקציה ברקע (בדרך כלל כמה דקות).</p>
+                        <p class="text-xs text-slate-600 mt-1">ההתראה מגיעה רק אם האפליקציה עדיין רצה ברקע, ובטלפון זה בדרך כלל רק לזמן קצר. הכי בטוח להישאר באפליקציה עד שהיצירה מסתיימת.</p>
                         <p id="notify-blocked" class="hidden text-xs text-red-500 mt-1"></p>
                     </div>
 
@@ -1579,7 +1582,8 @@
                 } else {
                     title.textContent = revise ? 'מעדכן את הסילבוס...' : 'הבינה המלאכותית מתכננת את הקורס...';
                     document.getElementById('modal-subtitle').textContent = (revise ? 'הבינה המלאכותית מכניסה את השינויים שביקשת.' : 'אנו בונים סילבוס מותאם אישית לפי הדרישות שלך.')
-                        + ' אפשר לסגור את החלון או לצאת מהאפליקציה - הבקשה שמורה, ונשלח התראה כשהסילבוס מוכן.';
+                        // No promise of a notification: a phone usually stops an app soon after it leaves the screen
+                        + ' כדאי להישאר באפליקציה עד שזה מסתיים. אם יוצאים, הבקשה שמורה וממשיכה כשחוזרים.';
                 }
             },
 
@@ -2999,6 +3003,9 @@ ${lessonText}
                     const bar = document.getElementById('selection-bar');
                     const sel = document.getSelection();
                     const content = document.getElementById('lesson-content');
+                    // Any selected text (a tapped word too) brings up Chrome's Google panel along the bottom: lift the chat button above it
+                    const anySelection = !!(sel && !sel.isCollapsed && sel.rangeCount && content.contains(sel.anchorNode));
+                    document.getElementById('chat-fab').classList.toggle('chat-fab-lifted', anySelection);
                     if (!sel || sel.isCollapsed || !sel.rangeCount || !content.contains(sel.anchorNode) || !content.contains(sel.focusNode) || window.app.isTapSelection()) {
                         // Selection cancelled: the chat goes back to general questions - unless the user picked
                         // "other" (the typed question about the selection comes next).
@@ -3035,22 +3042,31 @@ ${lessonText}
                 return !t.down && t.end > 0 && (t.end - t.start) < 300 && (Date.now() - t.end) < 1000;
             },
 
-            // The bar sits at the top, unless the selection itself is up there - then it goes just below the selection
+            // The phone draws its own things around a selection, outside the page: the copy / share toolbar just above
+            // the selection (or just below it, when the selection is too close to the top of the screen), the selection
+            // handles below it, and Chrome's Google search panel along the bottom. The bar goes where none of them is:
+            // over the lesson header (not needed while text is selected), else below the selection, else the header anyway.
+            selectionClearance: { toolbar: 64, handles: 40, bottomPanel: 96 },
+
             positionSelectionBar: () => {
                 const bar = document.getElementById('selection-bar');
                 const sel = document.getSelection();
                 // offsetParent is null while the bar isn't displayed (always the case on desktop)
                 if (!bar.offsetParent || !sel || !sel.rangeCount || sel.isCollapsed) return;
+                const { toolbar, handles, bottomPanel } = window.app.selectionClearance;
                 const box = bar.offsetParent.getBoundingClientRect();
                 const rect = sel.getRangeAt(0).getBoundingClientRect();
                 const selTop = rect.top - box.top, selBottom = rect.bottom - box.top;
-                const defaultTop = 72, gap = 8, height = bar.offsetHeight;
-                let top = defaultTop;
-                if (selTop < defaultTop + height + gap) {
-                    top = selBottom + 36; // leave room for the selection handles
-                    if (top + height > box.height - gap) top = defaultTop; // tall selection: nowhere free, keep the default
+                const gap = 8, height = bar.offsetHeight;
+                const toolbarBelow = rect.top < toolbar + gap; // no room on screen above the selection for the phone's toolbar
+                const top = gap;
+                const room = toolbarBelow ? selTop - gap : selTop - toolbar - gap;
+                let place = top;
+                if (top + height > room) {
+                    const below = selBottom + handles + (toolbarBelow ? toolbar : 0);
+                    if (below + height <= box.height - bottomPanel) place = below;
                 }
-                bar.style.top = `${Math.max(defaultTop, top)}px`;
+                bar.style.top = `${place}px`;
             },
 
             setChatFocus: (text) => {
