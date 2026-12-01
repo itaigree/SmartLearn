@@ -96,7 +96,7 @@
                 <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v38</span></h1>
+                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-400 font-normal">v39</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -115,7 +115,10 @@
         <!-- DASHBOARD VIEW -->
         <div id="view-dashboard" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <div class="max-w-7xl mx-auto">
-                <div id="dashboard-header" class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+                <!-- The next lesson comes first: opening the app is one tap from reading -->
+                <div id="continue-card" class="hidden mb-8 max-w-3xl"></div>
+
+                <div id="dashboard-header" class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <div>
                         <div class="flex items-center gap-3">
                             <h2 class="text-2xl font-bold text-slate-900">הקורסים שלי</h2>
@@ -123,16 +126,13 @@
                                 <i class="fa-solid fa-sort ml-1"></i> סדר מחדש
                             </button>
                         </div>
-                        <p class="text-slate-500 text-sm mt-1">המשיכו את הלמידה מאותו מקום שהפסקתם.</p>
                     </div>
-                    <button onclick="app.openCreateModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all flex items-center gap-2">
-                        <i class="fa-solid fa-plus"></i> צור קורס חדש
+                    <button onclick="app.openCreateModal()" class="h-11 bg-white border border-brand-700 text-brand-700 hover:bg-brand-50 px-5 rounded-lg font-medium transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> צור קורס חדש
                     </button>
                 </div>
 
                 <div id="course-request-card" class="hidden mb-6"></div>
-
-                <div id="continue-card" class="hidden mb-6"></div>
 
                 <!-- First use (or every course deleted): ask for a topic first; the Gemini key comes only after it -->
                 <section id="no-courses-msg" class="hidden max-w-xl pt-2 pb-10 sm:pt-10">
@@ -161,33 +161,40 @@
         <div id="view-syllabus" class="hidden-view flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <div class="max-w-3xl mx-auto">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden mb-6">
-                    <div class="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-start">
-                        <div>
-                            <div class="flex items-center gap-2 text-sm text-brand-600 font-medium mb-2">
-                                <i class="fa-solid fa-layer-group"></i> סילבוס הקורס
-                            </div>
-                            <h2 id="syllabus-title" class="text-3xl font-bold text-slate-900 mb-2"></h2>
-                            <div class="flex flex-wrap gap-4 text-sm text-slate-500">
-                                <span id="syllabus-level"><i class="fa-solid fa-stairs ml-1"></i> רמה מבוקשת</span>
-                                <span id="syllabus-persona"><i class="fa-solid fa-user-graduate ml-1"></i> סגנון למידה</span>
-                                <span id="syllabus-progress-text"><i class="fa-solid fa-chart-line ml-1"></i> התקדמות</span>
-                            </div>
-                            <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
-                                <button onclick="app.openNotesModal()" class="text-brand-600 hover:text-brand-700" title="מה לשנות בשיעורים שעוד ייכתבו">
-                                    <i class="fa-regular fa-comment-dots ml-1"></i> <span id="syllabus-notes-label">הערות להמשך הקורס</span>
+                    <div class="p-6 border-b border-slate-100 bg-slate-50">
+                        <div class="flex justify-between items-start gap-4">
+                            <h2 id="syllabus-title" class="flex-1 min-w-0 text-3xl font-bold text-slate-900 text-balance"></h2>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button id="course-reminder-btn" onclick="app.openReminderModal()" class="text-brand-600 hover:bg-brand-50 p-2 rounded-lg transition-colors" title="תזכורת לקורס">
+                                    <i class="fa-regular fa-bell"></i>
                                 </button>
-                                <button onclick="app.downloadCourseForNotebook()" class="text-brand-600 hover:text-brand-700" title="קובץ עם כל השיעורים שנכתבו, להעלאה כמקור ב-NotebookLM">
-                                    <i class="fa-solid fa-file-arrow-down ml-1"></i> הורד את הקורס ל-NotebookLM
+                                <button onclick="app.deleteCurrentCourse()" class="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors text-sm" title="מחק קורס">
+                                    <i class="fa-regular fa-trash-can"></i>
                                 </button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button id="course-reminder-btn" onclick="app.openReminderModal()" class="text-brand-600 hover:bg-brand-50 p-2 rounded-lg transition-colors" title="תזכורת לקורס">
-                                <i class="fa-regular fa-bell"></i>
-                            </button>
-                            <button onclick="app.deleteCurrentCourse()" class="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors text-sm" title="מחק קורס">
-                                <i class="fa-regular fa-trash-can"></i>
-                            </button>
+                        <div>
+                            <!-- What the course knows about the learner: every lesson is written from this -->
+                            <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                                <dt class="text-slate-600">רמה</dt>
+                                <dd id="syllabus-level" class="font-medium text-slate-900"></dd>
+                                <dt class="text-slate-600">סגנון</dt>
+                                <dd id="syllabus-persona" class="font-medium text-slate-900"></dd>
+                                <dt class="text-slate-600">התקדמות</dt>
+                                <dd id="syllabus-progress-text" class="font-medium text-slate-900"></dd>
+                                <dt id="syllabus-notes-term" class="text-slate-600 pt-2.5">הערות</dt>
+                                <dd>
+                                    <button onclick="app.openNotesModal()" class="w-full min-h-[44px] -my-0.5 py-2 text-right rounded-lg hover:bg-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700">
+                                        <span id="syllabus-notes-latest" class="block text-slate-900 line-clamp-2"></span>
+                                        <span id="syllabus-notes-label" class="block mt-0.5 font-medium text-brand-700"></span>
+                                    </button>
+                                </dd>
+                            </dl>
+                            <div class="mt-3 text-sm font-medium">
+                                <button onclick="app.downloadCourseForNotebook()" class="text-brand-700 hover:text-brand-900 py-2" title="קובץ עם כל השיעורים שנכתבו, להעלאה כמקור ב-NotebookLM">
+                                    <i class="fa-solid fa-file-arrow-down ml-1" aria-hidden="true"></i> הורד את הקורס ל-NotebookLM
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -282,7 +289,7 @@
                             <span id="lesson-notes-count" class="hidden text-xs font-bold bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 shrink-0"></span>
                         </button>
                         <div class="flex flex-wrap justify-between items-center gap-3 mt-5 text-sm">
-                            <button onclick="app.goBack()" class="font-medium text-slate-600 hover:text-brand-600 transition-colors">
+                            <button onclick="app.backToSyllabus()" class="font-medium text-slate-600 hover:text-brand-600 transition-colors">
                                 <i class="fa-solid fa-list-ul ml-1"></i> חזרה לסילבוס
                             </button>
                             <button onclick="app.downloadLessonForNotebook()" class="font-medium text-slate-600 hover:text-brand-600 transition-colors" title="קובץ להעלאה כמקור ב-NotebookLM">
@@ -1208,8 +1215,16 @@
             },
 
             updateNotesCount: (course) => {
-                const n = (course.notes || []).length;
-                document.getElementById('syllabus-notes-label').textContent = n ? `הערות להמשך הקורס (${n})` : 'הערות להמשך הקורס';
+                const notes = course.notes || [];
+                const n = notes.length;
+                // The course page shows the latest note itself: proof that the course listens
+                const latest = document.getElementById('syllabus-notes-latest');
+                latest.textContent = n ? `"${notes[n - 1].text}"` : 'אין הערות עדיין. אפשר להוסיף בכל שלב, והשיעורים הבאים יתחשבו בהן.';
+                latest.classList.toggle('text-slate-900', n > 0);
+                latest.classList.toggle('text-slate-600', n === 0);
+                window.app.isolateLatin(latest);
+                document.getElementById('syllabus-notes-term').textContent = n ? `הערות (${n})` : 'הערות';
+                document.getElementById('syllabus-notes-label').textContent = 'הוספת הערה';
                 const badge = document.getElementById('lesson-notes-count');
                 badge.textContent = n;
                 badge.classList.toggle('hidden', n === 0);
@@ -2122,6 +2137,9 @@ ${JSON.stringify(p.lessons)}
                 
                 window.app.showToast('הקורס נוצר בהצלחה!');
                 window.app.openCourse(newCourse.id);
+                // Lesson 1 is written right away, as a saved request: leaving the app doesn't lose it,
+                // and the learner never comes back to an empty course
+                window.app.generateLesson(0, newCourse);
             },
 
             // --- Dashboard & Navigation ---
@@ -2207,30 +2225,76 @@ ${JSON.stringify(p.lessons)}
                 return -1; // course finished
             },
 
+            // Where a lesson stands: 'ready' (written ahead, never opened) | 'reading' (opened, not done)
+            // | 'writing' | 'waiting' (asked for, last try failed - it is sent again by itself) | 'unwritten'
+            lessonStatus: (course, index) => {
+                const lesson = course.syllabus[index];
+                if (lesson.contentData) return lesson.contentData.unread ? 'ready' : 'reading';
+                if (window.app.generations[window.app.lessonKey(course.id, index)]) return 'writing';
+                if (lesson.requested) return 'waiting';
+                return 'unwritten';
+            },
+
+            lessonStatusText: {
+                ready: 'מוכן לקריאה',
+                reading: 'המשך לקרוא',
+                writing: 'נכתב עכשיו...',
+                waiting: 'ממתין לניסיון חוזר',
+                unwritten: 'ייכתב כשתפתחו'
+            },
+
+            // In a lesson row on the course page
+            lessonStatusBadge: (status) => {
+                const text = window.app.lessonStatusText[status];
+                if (status === 'ready' || status === 'reading') return `<span class="text-xs font-bold bg-brand-700 text-white px-3 py-1.5 rounded-md whitespace-nowrap">${text}</span>`;
+                if (status === 'writing') return `<span class="text-xs font-medium text-brand-700 whitespace-nowrap">${text}</span>`;
+                if (status === 'waiting') return `<span class="text-xs font-medium text-amber-700 whitespace-nowrap">${text}</span>`;
+                return `<span class="text-xs font-medium text-slate-600 whitespace-nowrap">${text}</span>`;
+            },
+
+            // The visible name of a stored choice (level, learning style); an older value with no match shows as stored
+            optionLabel: (selectId, value) => {
+                const option = Array.from(document.getElementById(selectId).options).find(o => o.value === value);
+                return option ? option.textContent : (value || '');
+            },
+
+            // The course with the most recent activity - studied, or just created - that still has a lesson to do
             renderContinueCard: () => {
                 const box = document.getElementById('continue-card');
+                const activity = (c) => c.lastStudiedAt || c.createdAt || 0;
                 const course = window.app.state.courses
-                    .filter(c => c.lastStudiedAt && window.app.nextLessonIndex(c) >= 0)
-                    .sort((a, b) => b.lastStudiedAt - a.lastStudiedAt)[0];
+                    .filter(c => window.app.nextLessonIndex(c) >= 0)
+                    .sort((a, b) => activity(b) - activity(a))[0];
                 if (!course) {
                     box.classList.add('hidden');
                     return;
                 }
                 const index = window.app.nextLessonIndex(course);
+                const status = window.app.lessonStatus(course, index);
+                const statusIcon = {
+                    ready: 'fa-solid fa-book-open',
+                    reading: 'fa-solid fa-bookmark',
+                    writing: 'fa-solid fa-circle-notch fa-spin',
+                    waiting: 'fa-solid fa-clock-rotate-left',
+                    unwritten: 'fa-solid fa-pen-nib'
+                }[status];
                 const esc = window.app.escapeHtml;
                 box.innerHTML = `
-                    <button onclick="app.continueLearning('${course.id}', ${index})" class="w-full text-right bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm p-5 flex items-center gap-4 transition-colors">
-                        <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xl">
+                    <button onclick="app.continueLearning('${course.id}', ${index})" class="w-full min-h-[44px] text-right bg-brand-700 hover:bg-brand-900 text-white rounded-xl shadow-sm p-5 flex items-center gap-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+                        <span class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center shrink-0 text-lg" aria-hidden="true">
                             <i class="fa-solid fa-play"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="text-xs text-brand-100 mb-0.5">המשך מאיפה שעצרת</div>
-                            <div class="font-bold text-lg truncate">${esc(course.topic)}</div>
-                            <div class="text-sm text-brand-100 truncate">שיעור ${index + 1}: ${esc(course.syllabus[index].title)}</div>
-                        </div>
-                        <i class="fa-solid fa-arrow-left text-lg shrink-0"></i>
+                        </span>
+                        <span class="flex-1 min-w-0">
+                            <span class="block font-bold text-lg leading-snug line-clamp-2">שיעור ${index + 1}: ${esc(course.syllabus[index].title)}</span>
+                            <span class="block mt-1 text-sm text-white/90 line-clamp-2">${esc(course.topic)} · ${course.progress} מתוך ${course.numLessons} הושלמו</span>
+                            <span class="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
+                                <i class="${statusIcon} text-xs" aria-hidden="true"></i> ${window.app.lessonStatusText[status]}
+                            </span>
+                        </span>
+                        <i class="fa-solid fa-arrow-left text-lg shrink-0" aria-hidden="true"></i>
                     </button>
                 `;
+                window.app.isolateLatin(box);
                 box.classList.remove('hidden');
             },
 
@@ -2273,32 +2337,31 @@ ${JSON.stringify(p.lessons)}
                 if (!course) return;
 
                 document.getElementById('syllabus-title').textContent = course.topic;
-                document.getElementById('syllabus-level').innerHTML = `<i class="fa-solid fa-stairs ml-1"></i> רמה מבוקשת: <b>${window.app.escapeHtml(course.targetLevel)}</b>`;
-                document.getElementById('syllabus-persona').innerHTML = `<i class="fa-solid fa-user-graduate ml-1"></i> סגנון: <b>${window.app.escapeHtml(course.persona.split(' ')[0])}...</b>`;
-                document.getElementById('syllabus-progress-text').innerHTML = `<i class="fa-solid fa-chart-line ml-1"></i> הושלמו: <b>${course.progress}/${course.numLessons}</b>`;
+                // The short names from the create form, not the long instructions stored for the prompts
+                const esc = window.app.escapeHtml;
+                const label = window.app.optionLabel;
+                document.getElementById('syllabus-level').innerHTML = `${esc(label('input-current-level', course.currentLevel))}`
+                    + ` <i class="fa-solid fa-arrow-left text-xs text-slate-500 mx-1" aria-hidden="true"></i><span class="sr-only">עד</span> `
+                    + `${esc(label('input-target-level', course.targetLevel))}`;
+                document.getElementById('syllabus-persona').textContent = label('input-persona', course.persona);
+                document.getElementById('syllabus-progress-text').textContent = `${course.progress} מתוך ${course.numLessons} שיעורים הושלמו`;
 
                 const list = document.getElementById('lessons-list');
                 list.innerHTML = '';
 
                 // Every lesson is open - it can be generated and read in any order
                 course.syllabus.forEach((lesson, index) => {
-                    const isGenerating = !lesson.contentData && !!window.app.generations[window.app.lessonKey(course.id, index)];
+                    const status = window.app.lessonStatus(course, index);
+                    const isGenerating = status === 'writing';
                     // Asked for, but the last try failed (or the app was closed) - it is sent again by itself
-                    const isWaiting = !lesson.contentData && !isGenerating && lesson.requested;
+                    const isWaiting = status === 'waiting';
                     let icon, statusClasses, btnHtml;
 
-                    if (lesson.contentData) {
-                        btnHtml = lesson.completed
-                            ? '<span class="text-xs font-medium text-slate-500">חזור על השיעור</span>'
-                            : '<button class="text-xs font-bold bg-brand-600 text-white px-3 py-1 rounded-md">המשך לקרוא</button>';
-                    } else if (isGenerating) {
-                        btnHtml = '<span class="text-xs font-medium text-brand-600">נכתב עכשיו...</span>';
-                    } else if (isWaiting) {
-                        btnHtml = '<span class="text-xs font-medium text-amber-600">ממתין לניסיון חוזר</span>';
+                    if (lesson.completed) {
+                        btnHtml = `<span class="text-xs font-medium text-slate-600">${lesson.contentData ? 'חזור על השיעור' : 'צור שיעור'}</span>`;
                     } else {
-                        btnHtml = lesson.completed
-                            ? '<span class="text-xs font-medium text-slate-500">צור שיעור</span>'
-                            : '<button class="text-xs font-bold border border-brand-600 text-brand-600 px-3 py-1 rounded-md">צור שיעור</button>';
+                        // The same words as on the dashboard's continue card
+                        btnHtml = window.app.lessonStatusBadge(status);
                     }
 
                     statusClasses = 'bg-white hover:bg-brand-50';
@@ -2356,6 +2419,8 @@ ${JSON.stringify(p.lessons)}
 
             // --- Lesson Handling ---
             startLesson: async (lessonIndex, fromHistory = false) => {
+                // Remember where the lesson was opened from; moving between lessons keeps it (see backToSyllabus)
+                if (!fromHistory && window.app.state.view !== 'lesson') window.app.cameFromSyllabus = window.app.state.view === 'syllabus';
                 const course = window.app.getCurrentCourse();
                 const lesson = course.syllabus[lessonIndex];
                 window.app.state.currentLessonIndex = lessonIndex;
@@ -2540,8 +2605,9 @@ ${notes}` : ''}`;
                     currentLesson.contentData = { content, quiz: null };
                     delete currentLesson.requested;
                     window.app.clearRetry(key);
-                    // Written ahead and not opened yet: a note added before it is opened has it written again
-                    if (gen.background && !window.app.isViewingLesson(course.id, lessonIndex)) currentLesson.contentData.unread = true;
+                    // Finished while the learner was elsewhere (written ahead, or lesson 1 after approving): it shows as
+                    // "ready to read", and a note added before it is opened has it written again
+                    if (!window.app.isViewingLesson(course.id, lessonIndex)) currentLesson.contentData.unread = true;
                     window.app.saveCoursesToStorage();
                     delete window.app.generations[key];
                     if (!gen.background) window.app.notify(`שיעור ${lessonIndex + 1} מוכן! 📖`, currentLesson.title, `lesson:${course.id}:${lessonIndex}`);
@@ -2567,6 +2633,17 @@ ${notes}` : ''}`;
             refreshSyllabusIfOpen: (course) => {
                 const s = window.app.state;
                 if (s.view === 'syllabus' && s.currentCourseId === course.id) window.app.openCourse(course.id, true, true);
+                else if (s.view === 'dashboard') window.app.renderContinueCard(); // its status follows the lesson being written
+            },
+
+            // "חזרה לסילבוס" at the end of a lesson: back through history only when the course page is really
+            // the screen before (opened from the continue card or a notification, the one before is the dashboard)
+            backToSyllabus: () => {
+                if (window.app.cameFromSyllabus && history.state && history.state.app && !history.state.modal) {
+                    history.back();
+                    return;
+                }
+                window.app.openCourse(window.app.state.currentCourseId);
             },
 
             renderLesson: (course, lessonIndex) => {
