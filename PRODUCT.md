@@ -76,7 +76,7 @@ Success means learners keep coming back to a course and work through it. A cours
 
 - The working app itself, with real flows for creating a course, reviewing the syllabus, reading lessons, quizzes, tutor chat, notes, reminders, backup and NotebookLM export.
 - No user numbers, testimonials, reviews, press or usage data exist. Future work must not invent any of these.
-- The only pricing fact the app states is that a Gemini key can be created for free in Google AI Studio. No price or plan has been set for SmartLearn itself, so none should be claimed.
+- Cost, as confirmed by the owner: creating a Gemini key in Google AI Studio is free, and what using it costs depends on the learner's Gemini plan. By default it is free until a credit card is added there. The app says exactly this (key step and settings) and nothing more. No price or plan has been set for SmartLearn itself, so none should be claimed.
 
 ## Product Principles
 
