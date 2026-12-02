@@ -142,7 +142,7 @@
                 <div class="w-8 h-8 bg-trail-ink rounded-lg flex items-center justify-center" aria-hidden="true">
                     <svg width="22" height="22" viewBox="0 0 22 22"><path d="M16.5 5 C10.5 5 14 11.5 9.5 12.5 S5 17.5 4 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="5" r="2.8" fill="#e2621b"/></svg>
                 </div>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v46</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v47</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -2548,7 +2548,7 @@ ${JSON.stringify(p.lessons)}
                         </span>
                         <div class="relative flex-1 min-w-0 rounded-xl focus-within:ring-2 focus-within:ring-trail-blue ${here ? 'bg-white ring-1 ring-brand-100 shadow-sm p-3' : 'py-2'}">
                             <h3 class="font-bold text-trail-ink leading-snug"><button onclick="app.startLesson(${index})" class="stretched-target text-right outline-none"><span class="sr-only">שיעור ${index + 1}: </span>${window.app.escapeHtml(lesson.title)}</button></h3>
-                            <p class="text-sm text-trail-moss leading-snug mt-0.5">${window.app.escapeHtml(lesson.summary)}</p>
+                            <p class="text-sm text-trail-moss leading-snug mt-0.5 text-pretty">${window.app.escapeHtml(lesson.summary)}</p>
                             <div class="mt-1 flex flex-wrap items-center gap-x-3">
                                 <p class="font-num text-xs font-semibold ${statusColor}">${statusText}</p>
                                 ${doneBtn}
