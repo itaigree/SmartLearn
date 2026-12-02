@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T00:00:00Z",
+  "generatedAt": "2026-12-02T18:00:00Z",
   "title": "Design System: SmartLearn",
   "extensions": {
     "colorMeta": {
@@ -402,7 +402,7 @@
       "refersTo": "topic-chip",
       "description": "Example topic on first run.",
       "html": "<button class=\"ds-chip\">יסודות הצילום</button>",
-      "css": ".ds-chip{min-height:44px;padding:0 16px;border:1px solid #c3d0c6;border-radius:9999px;background:#fff;color:#3c5246;font-family:Assistant,sans-serif;font-size:14px;font-weight:500;cursor:pointer}.ds-chip:focus-visible{outline:2px solid #1e5fa8;outline-offset:2px}"
+      "css": ".ds-chip{min-height:44px;padding:0 16px;border:1px solid #c3d0c6;border-radius:9999px;background:#fff;color:#3c5246;font-family:Assistant,sans-serif;font-size:14px;font-weight:500;cursor:pointer}.ds-chip:hover{border-color:#1d2b24;color:#1d2b24}.ds-chip:focus-visible{outline:2px solid #1e5fa8;outline-offset:2px}"
     },
     {
       "name": "Course Card with Mini Route",
@@ -439,9 +439,9 @@
   ],
   "narrative": {
     "northStar": "The Marked Trail",
-    "overview": "A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange as the learner walks it. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.\n\nThe world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in the frames around it (the lesson header, the course map, the dashboard ground), never under the paragraphs.\n\nDensity is phone-first and unhurried: one column at 390px, wide gutters, 44px targets everywhere, and a bottom bar that always names the next stop. Depth is quiet: white cards with a hairline ring and a small shadow on the map ground, with forest-ink as the one heavy surface.",
+    "overview": "A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange as the learner walks it. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.\n\nThe world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in frames: the course-map header, the lesson header, the course-map route area and the first-run trailhead drawing. They never sit under the lesson's paragraphs or under intro text.\n\nDensity is phone-first and unhurried: one column at 390px, wide gutters, 44px targets everywhere, and a bottom bar that always names the next stop. Depth is quiet: white cards with a hairline ring and a small shadow on the map ground, with forest-ink as the one heavy surface.",
     "keyCharacteristics": [
-      "Pale map ground (#f6f8f5) with faint topographic contours in frames only.",
+      "Pale map ground (#f6f8f5) with faint topographic contours in four frames only: course-map header, lesson header, course-map route area, first-run trailhead.",
       "Route language everywhere progress appears: start dot, numbered round stops, finish flag, walked part solid orange, ahead dashed sage.",
       "Trail blue is reserved for \"you are here\" and focus.",
       "Forest ink pill buttons; Suez One titles; Assistant for reading; Rubik for numbers and small labels.",
@@ -481,7 +481,7 @@
     ],
     "dos": [
       "Do show progress as a route: start dot, numbered stops, finish flag, solid orange behind, dashed sage ahead.",
-      "Do keep trail blue (#1e5fa8) for the single current stop, its \"אתם כאן\" label, and focus rings.",
+      "Do keep trail blue (#1e5fa8) for the single current stop, its \"אתם כאן\" label, and focus rings; every focus-visible outline is 2px trail blue. Hover states use forest ink or mist, never blue.",
       "Do put text that sits on orange in ember (#c2520f) or rust (#9a4612), never on trail orange (#e2621b) itself.",
       "Do keep the lesson body at 18px / 1.75 in a 40rem white column.",
       "Do keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול).",
@@ -490,7 +490,7 @@
       "Do draw routes right to left, starting at the right edge, like the text."
     ],
     "donts": [
-      "Don't put contour lines or route graphics behind the lesson's reading text.",
+      "Don't put contour lines or route graphics behind the lesson's reading column or intro text; contours live only in the course-map header, lesson header, course-map route area and first-run trailhead.",
       "Don't use progress bars or percent rings for course progress.",
       "Don't set text in trail orange or sage; both fail 4.5:1 on white.",
       "Don't use blue for anything that is not \"you are here\" or focus.",

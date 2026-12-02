@@ -142,7 +142,7 @@
                 <div class="w-8 h-8 bg-trail-ink rounded-lg flex items-center justify-center" aria-hidden="true">
                     <svg width="22" height="22" viewBox="0 0 22 22"><path d="M16.5 5 C10.5 5 14 11.5 9.5 12.5 S5 17.5 4 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="5" r="2.8" fill="#e2621b"/></svg>
                 </div>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v50</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v51</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -185,7 +185,7 @@
                     <h2 id="first-run-title" class="font-display text-3xl sm:text-4xl text-trail-ink leading-tight text-balance">מה בא לך ללמוד?</h2>
                     <p class="mt-3 text-base text-slate-600 leading-relaxed text-pretty">כתבו נושא, ו-SmartLearn יבנה לכם קורס אישי: סילבוס שאתם מאשרים, ושיעורים שנכתבים בשבילכם אחד אחרי השני, ברמה ובסגנון שתבחרו.</p>
                     <form class="mt-6 flex gap-2" onsubmit="app.startFromTopic(event)">
-                        <input type="text" id="first-topic" aria-labelledby="first-run-title" required maxlength="200" enterkeyhint="go" placeholder="לדוגמה: איך עובד המוח" class="flex-1 min-w-0 h-12 bg-white border border-slate-300 rounded-lg px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-700 focus:ring-1 focus:ring-brand-700 outline-none">
+                        <input type="text" id="first-topic" aria-labelledby="first-run-title" required maxlength="200" enterkeyhint="go" placeholder="לדוגמה: איך עובד המוח" class="flex-1 min-w-0 h-12 bg-white border border-slate-300 rounded-lg px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-trail-blue focus:ring-1 focus:ring-trail-blue outline-none">
                         <button type="submit" class="h-12 shrink-0 bg-brand-700 hover:bg-brand-900 text-white px-5 rounded-full font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">המשך</button>
                     </form>
                     <p class="mt-6 text-sm text-slate-600">או התחילו מאחד מאלה:</p>
@@ -554,7 +554,7 @@
                         <div class="flex-1 min-w-0">
                             <label for="key-input">חזרו לכאן והדביקו את המפתח:</label>
                             <div class="mt-2 flex gap-2">
-                                <input type="text" id="key-input" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="AIza..." aria-describedby="key-status" onpaste="setTimeout(() => app.submitKey(), 0)" class="flex-1 min-w-0 h-11 bg-white border border-slate-300 rounded-lg px-3 font-mono text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-700 focus:ring-1 focus:ring-brand-700 outline-none">
+                                <input type="text" id="key-input" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="AIza..." aria-describedby="key-status" onpaste="setTimeout(() => app.submitKey(), 0)" class="flex-1 min-w-0 h-11 bg-white border border-slate-300 rounded-lg px-3 font-mono text-base text-slate-900 placeholder:text-slate-500 focus:border-trail-blue focus:ring-1 focus:ring-trail-blue outline-none">
                                 <button type="button" id="key-paste-btn" onclick="app.pasteKey()" class="hidden h-11 shrink-0 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:border-brand-700 hover:text-brand-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">הדבקה</button>
                             </div>
                             <p id="key-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600"></p>

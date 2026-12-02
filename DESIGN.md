@@ -168,12 +168,12 @@ components:
 
 A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange as the learner walks it. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.
 
-The world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in the frames around it (the lesson header, the course map, the dashboard ground), never under the paragraphs.
+The world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in frames: the course-map header, the lesson header, the course-map route area and the first-run trailhead drawing. They never sit under the lesson's paragraphs or under intro text.
 
 Density is phone-first and unhurried: one column at 390px, wide gutters, 44px targets everywhere, and a bottom bar that always names the next stop. Depth is quiet: white cards with a hairline ring and a small shadow on the map ground, with forest-ink as the one heavy surface.
 
 **Key Characteristics:**
-- Pale map ground (#f6f8f5) with faint topographic contours in frames only.
+- Pale map ground (#f6f8f5) with faint topographic contours in four frames only: course-map header, lesson header, course-map route area, first-run trailhead.
 - Route language everywhere progress appears: start dot, numbered round stops, finish flag, walked part solid orange, ahead dashed sage.
 - Trail blue is reserved for "you are here" and focus.
 - Forest ink pill buttons; Suez One titles; Assistant for reading; Rubik for numbers and small labels.
@@ -197,7 +197,7 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 - **Mist** (mist): hover fills, the tutor avatar disc, blockquote and table-head fills in lessons, chip fills on the dark card.
 - **Hairline** (hairline): card rings, header and bar borders, table and blockquote rules.
 - **Field Line** (field-line): field and chip borders.
-- **Contour** (trail-topo): contour strokes drawn into the course-map and lesson headers. The tiled topo pattern under larger fields uses a lighter stroke (#dfe7e1) so it reads as texture behind cards.
+- **Contour** (trail-topo): contour strokes drawn into the course-map header, the lesson header and the first-run trailhead. The tiled pattern under the course-map route uses a lighter stroke (#dfe7e1) so it stays texture behind the stop rows.
 - **Sage** (trail-sage): the route ahead (dashed), rings of stops not yet reached, scrollbar thumb, underline decoration on the notes link. Graphic only (2.2:1), never text.
 - **Muted Green-Gray** (muted-green-gray): the lightest text colour allowed, used for placeholders, version tag and secondary meta (5.2:1 on white, 4.9:1 on map ground).
 - **Secondary Green-Gray** (secondary-green-gray): supporting copy and quiet text buttons.
@@ -241,7 +241,7 @@ Two functional state hues outside the world remain from the incumbent build: amb
 
 Phone first at 390px, one column. Side gutters are 20px on phones, 32px from 640px and 40px from 768px in the lesson; the dashboard uses 16 / 24 / 32px. The lesson column and its header and bottom bar share one centred width (about 45rem) so the title, route strip, text and next-stop bar line up. The course map is a single column capped at 48rem.
 
-The dashboard leads with the continue card (max 48rem), then "הקורסים שלי", then a course grid of 1 / 2 / 3 columns at 768px / 1024px with 24px gaps, all on the topo ground.
+The dashboard leads with the continue card (max 48rem), then "הקורסים שלי", then a course grid of 1 / 2 / 3 columns at 768px / 1024px with 24px gaps, on plain map ground with no contours. With no courses, the first-run section (max 36rem) asks for a topic, offers example chips, and ends with the trailhead drawing below the chips.
 
 The course map is a vertical route: a 44px marker lane on the right holds the start dot, alternately offset stops (±6px so the line winds) and the finish flag; titles and summaries run beside it. The current stop expands into a white "you are here" card with the primary action inside it.
 
@@ -265,7 +265,7 @@ Mostly flat with tonal layering: white paper sits on pale map ground, separated 
 
 ## Shapes
 
-Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons, topic chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
+Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "צור קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
 
 Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the strip and mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
 
@@ -275,13 +275,14 @@ Route geometry is curved, never straight: cubic segments between stops, a gentle
 Confident forest pills, one per view as the way forward.
 - **Shape:** full pill, 44px tall (48px beside the first-run field), 20px side padding.
 - **Primary:** forest ink with white Assistant semibold text; hover deepens to forest night. Label "להמשיך במסלול" with a leading-arrow icon on the route actions.
-- **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סמן כהושלם".
+- **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סמן כהושלם" and for "צור קורס חדש" on the dashboard.
 - **Done:** filled rust with white text ("הושלם"); hover darkens to #7d3810.
 - **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700.
 - **Focus:** 2px trail-blue outline at 2px offset.
 
 ### Chips
-- **Topic chip:** white pill, 1px field-line border, moss text at 14px, 44px tall, 2px trail-blue focus outline.
+- **Topic chip:** white pill, 1px field-line border, moss text at 14px, 44px tall; hover turns border and text forest ink; 2px trail-blue focus outline.
+- **Lesson status chip:** on the course map, "מוכן לקריאה" / "המשך לקרוא" sit in a forest-ink pill with white bold 12px text; other states are plain coloured text.
 - **Status chip on the continue card:** white at 15% on forest ink, white text, pill.
 
 ### Cards / Containers
@@ -295,7 +296,7 @@ Confident forest pills, one per view as the way forward.
 - **Focus:** border and a 1px ring in trail blue.
 
 ### Navigation
-- **App header:** white, hairline bottom border, 64px tall. App mark is a forest-ink 8px-rounded tile holding a white winding path and an orange dot; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
+- **App header:** white, hairline bottom border, 64px tall. The browser and installed-app chrome match it: theme colour white (#ffffff), app background map ground. App mark is a forest-ink 8px-rounded tile holding a white winding path and an orange dot; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
 
 ### Course-Map Route (signature)
 The course page drawn as a trail. The route is measured, not drawn by hand: after layout, every marker (start dot, each stop, finish flag) reports its centre and a single SVG path is threaded through them with alternating sideways bulges, so it follows the real text heights and redraws on resize and after fonts load. A dashed sage line (3px) runs the whole length; a solid orange line (4.5px) overlays it from the start to the current stop.
@@ -325,13 +326,16 @@ A white bar with a hairline top border under the reading column. Right: a Rubik 
 White, 16px corners, floating shadow, a mist header band with a Suez One title and a 44px close button. They open with a scale from 95% (300ms), carry `role="dialog"` and `aria-modal`, take focus on open, trap Tab, close on Esc, and return focus to the opener.
 
 ### Topo Ground
-A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1) behind the dashboard and the course-map route. Lesson and course headers draw their own stretched contour lines in trail-topo.
+A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1), used only behind the course-map route area. The course-map header and the lesson header draw their own stretched contour lines in trail-topo.
+
+### First-Run Trailhead
+A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run section below the topic chips, with no text over it. Nested contour ellipses and two contour lines in trail-topo, and a dashed sage route (3px, 5 / 7 dash) winding from a forest-ink start dot on the right to an orange flag on an ink pole on the left: the trail the learner is about to start.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** show progress as a route: start dot, numbered stops, finish flag, solid orange behind, dashed sage ahead.
-- **Do** keep trail blue (#1e5fa8) for the single current stop, its "אתם כאן" label, and focus rings.
+- **Do** keep trail blue (#1e5fa8) for the single current stop, its "אתם כאן" label, and focus rings; every focus-visible outline is 2px trail blue. Hover states use forest ink or mist, never blue.
 - **Do** put text that sits on orange in ember (#c2520f) or rust (#9a4612), never on trail orange (#e2621b) itself.
 - **Do** keep the lesson body at 18px / 1.75 in a 40rem white column.
 - **Do** keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול).
@@ -340,7 +344,7 @@ A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1) behind t
 - **Do** draw routes right to left, starting at the right edge, like the text.
 
 ### Don't:
-- **Don't** put contour lines or route graphics behind the lesson's reading text.
+- **Don't** put contour lines or route graphics behind the lesson's reading column or intro text; contours live only in the course-map header, lesson header, course-map route area and first-run trailhead.
 - **Don't** use progress bars or percent rings for course progress.
 - **Don't** set text in trail orange or sage; both fail 4.5:1 on white.
 - **Don't** use blue for anything that is not "you are here" or focus.
