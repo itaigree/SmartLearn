@@ -8,8 +8,8 @@
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#ffffff">
-    <link rel="apple-touch-icon" href="./icon-192.png">
-    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-trail-192.png">
+    <link rel="icon" type="image/png" href="./icon-trail-192.png">
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -146,7 +146,7 @@
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v53</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v54</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -1097,7 +1097,7 @@
             notify: async (title, body, open) => {
                 if (!window.app.getNotifyPref() || !('Notification' in window) || Notification.permission !== 'granted') return;
                 if (document.visibilityState === 'visible') return; // the user is looking at the app anyway
-                const options = { body, icon: './icon-192.png', badge: './icon-192.png', tag: open, data: { open }, lang: 'he', dir: 'rtl' };
+                const options = { body, icon: './icon-trail-192.png', badge: './icon-trail-badge.png', tag: open, data: { open }, lang: 'he', dir: 'rtl' };
                 try {
                     // Android only allows notifications through the service worker
                     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;

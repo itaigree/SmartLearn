@@ -1,6 +1,6 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v53';
-const urlsToCache = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'smartlearn-cache-v54';
+const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.png', './icon-trail-512.png', './icon-trail-badge.png'];
 
 self.addEventListener('install', event => {
   self.skipWaiting();

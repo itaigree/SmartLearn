@@ -70,7 +70,7 @@ Success means learners keep coming back to a course and work through it. A cours
 
 - Hebrew-first, right-to-left interface and content (binding).
 - The name is SmartLearn for now (see Undecided above).
-- Existing assets: the app icons `icon-192.png` and `icon-512.png`.
+- Existing assets: the app icons `icon-trail-192.png` and `icon-trail-512.png`.
 
 ## Evidence on Hand
 
