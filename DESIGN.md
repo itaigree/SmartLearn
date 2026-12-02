@@ -1,0 +1,350 @@
+---
+name: SmartLearn
+description: Personal Hebrew courses drawn as hiking trails; every screen shows the route and where the learner stands on it.
+colors:
+  map-ground: "#f6f8f5"
+  paper: "#ffffff"
+  mist: "#eef3ef"
+  hairline: "#dbe5dd"
+  field-line: "#c3d0c6"
+  trail-topo: "#d2dcd4"
+  trail-sage: "#9fb3a6"
+  muted-green-gray: "#5a7264"
+  secondary-green-gray: "#4b6356"
+  trail-moss: "#3c5246"
+  trail-board: "#2f4a3c"
+  forest-ink: "#1d2b24"
+  forest-night: "#0b140f"
+  trail-orange: "#e2621b"
+  trail-ember: "#c2520f"
+  trail-rust: "#9a4612"
+  trail-blue: "#1e5fa8"
+typography:
+  display:
+    fontFamily: "Suez One, serif"
+    fontSize: "2.25rem"
+    fontWeight: 400
+    lineHeight: 1.25
+  headline:
+    fontFamily: "Suez One, serif"
+    fontSize: "1.625rem"
+    fontWeight: 400
+    lineHeight: 1.375
+  title:
+    fontFamily: "Suez One, serif"
+    fontSize: "1.25rem"
+    fontWeight: 400
+    lineHeight: 1.375
+  body-lesson:
+    fontFamily: "Assistant, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.75
+  lesson-heading:
+    fontFamily: "Assistant, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.3
+  body-ui:
+    fontFamily: "Assistant, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.375
+  label:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.33
+  stop-number:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 600
+    lineHeight: 1
+    fontFeature: "tnum"
+rounded:
+  md: "6px"
+  lg: "8px"
+  xl: "12px"
+  2xl: "16px"
+  full: "9999px"
+spacing:
+  gutter-phone: "20px"
+  gutter-tablet: "32px"
+  gutter-desktop: "40px"
+  card: "20px"
+  board: "12px"
+  measure: "40rem"
+  target: "44px"
+components:
+  button-primary:
+    backgroundColor: "{colors.forest-ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.full}"
+    padding: "0 20px"
+    height: "44px"
+  button-primary-hover:
+    backgroundColor: "{colors.forest-night}"
+    textColor: "{colors.paper}"
+  button-outline:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.forest-ink}"
+    rounded: "{rounded.full}"
+    padding: "0 20px"
+    height: "44px"
+  button-outline-hover:
+    backgroundColor: "{colors.mist}"
+  button-done:
+    backgroundColor: "{colors.trail-rust}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.full}"
+    padding: "0 20px"
+    height: "44px"
+  tutor-disc:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.forest-ink}"
+    rounded: "{rounded.full}"
+    size: "44px"
+  topic-chip:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.trail-moss}"
+    rounded: "{rounded.full}"
+    padding: "0 16px"
+    height: "44px"
+  field:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.forest-ink}"
+    rounded: "{rounded.lg}"
+    padding: "0 12px"
+    height: "44px"
+  course-card:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.2xl}"
+    padding: "{spacing.card}"
+  continue-card:
+    backgroundColor: "{colors.forest-ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.2xl}"
+    padding: "{spacing.card}"
+  info-board:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.xl}"
+  info-board-header:
+    backgroundColor: "{colors.trail-board}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    padding: "6px 12px"
+  here-card:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.board}"
+  stop-done:
+    backgroundColor: "{colors.trail-ember}"
+    textColor: "{colors.paper}"
+    typography: "{typography.stop-number}"
+    rounded: "{rounded.full}"
+    size: "28px"
+  stop-here:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.trail-blue}"
+    typography: "{typography.stop-number}"
+    rounded: "{rounded.full}"
+    size: "36px"
+  stop-ahead:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.trail-moss}"
+    typography: "{typography.stop-number}"
+    rounded: "{rounded.full}"
+    size: "28px"
+  dialog:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.2xl}"
+---
+
+# Design System: SmartLearn
+
+## Overview
+
+**Creative North Star: "The Marked Trail"**
+
+A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange as the learner walks it. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.
+
+The world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in the frames around it (the lesson header, the course map, the dashboard ground), never under the paragraphs.
+
+Density is phone-first and unhurried: one column at 390px, wide gutters, 44px targets everywhere, and a bottom bar that always names the next stop. Depth is quiet: white cards with a hairline ring and a small shadow on the map ground, with forest-ink as the one heavy surface.
+
+**Key Characteristics:**
+- Pale map ground (#f6f8f5) with faint topographic contours in frames only.
+- Route language everywhere progress appears: start dot, numbered round stops, finish flag, walked part solid orange, ahead dashed sage.
+- Trail blue is reserved for "you are here" and focus.
+- Forest ink pill buttons; Suez One titles; Assistant for reading; Rubik for numbers and small labels.
+- The gray scale is retinted green-gray, so no neutral in the app is a cold blue-gray.
+
+## Colors
+
+A muted forest palette on pale map paper, lit by two trail-marking accents: orange for the walked route and blue for the walker.
+
+### Primary
+- **Trail Orange** (trail-orange): the walked route. Solid route lines on the course map, the lesson route strip and the mini routes; done dots in mini routes; the flag on the finish marker and the dot in the app mark. A line and fill colour only: at 3.5:1 against white it never carries text.
+- **Ember** (trail-ember): the text-bearing orange. Numbered done stops (white numerals on ember, 4.66:1) and the "Learn" half of the wordmark on the white header.
+- **Rust** (trail-rust): the deep orange for small text and solid controls. The "נעשה" status on done stops and the filled "הושלם" button.
+
+### Secondary
+- **Trail Blue** (trail-blue): "you are here". The ringed current stop, the "אתם כאן" label, its 12% blue halo, and every focus ring. It appears nowhere else as meaning.
+
+### Neutral
+- **Map Ground** (map-ground): the page ground under the dashboard, the course map and the lesson header. Also the body background.
+- **Paper** (paper): cards, dialogs, the lesson reading column, the bottom bar, fields.
+- **Mist** (mist): hover fills, the tutor avatar disc, blockquote and table-head fills in lessons, chip fills on the dark card.
+- **Hairline** (hairline): card rings, header and bar borders, table and blockquote rules.
+- **Field Line** (field-line): field and chip borders.
+- **Contour** (trail-topo): contour strokes drawn into the course-map and lesson headers. The tiled topo pattern under larger fields uses a lighter stroke (#dfe7e1) so it reads as texture behind cards.
+- **Sage** (trail-sage): the route ahead (dashed), rings of stops not yet reached, scrollbar thumb, underline decoration on the notes link. Graphic only (2.2:1), never text.
+- **Muted Green-Gray** (muted-green-gray): the lightest text colour allowed, used for placeholders, version tag and secondary meta (5.2:1 on white, 4.9:1 on map ground).
+- **Secondary Green-Gray** (secondary-green-gray): supporting copy and quiet text buttons.
+- **Moss** (trail-moss): labels and summaries on the map: course meta line, info-board terms, stop summaries, ahead-stop numerals.
+- **Board Green** (trail-board): the header strip of the "על המסלול" info board.
+- **Forest Ink** (forest-ink): all body and title text, primary buttons, the continue card, the code block ground, the app mark tile, the start dot and the flag pole.
+- **Forest Night** (forest-night): hover state of forest-ink surfaces.
+
+Two functional state hues outside the world remain from the incumbent build: amber-700 for "waiting for retry" status and red-700 for destructive actions and errors. They are legible and consistent but are stock Tailwind hues, not part of the trail palette.
+
+### Named Rules
+**The Walked-Is-Orange Rule.** Orange means ground already covered: done stops and the route up to the current stop. Nothing unwalked is ever orange, and orange is never used for decoration or calls to action.
+
+**The One Walker Rule.** Trail blue marks exactly one thing per route, the current stop, plus focus rings. A second blue element on a route screen breaks the map.
+
+**The Retinted Gray Rule.** Every neutral comes from the green-gray scale. Tailwind's stock slate is overridden in the config, so `slate-*` utilities already render green-gray; never paste a cool gray hex.
+
+## Typography
+
+**Display Font:** Suez One (with serif)
+**Body Font:** Assistant (with sans-serif)
+**Label/Mono Font:** Rubik (with sans-serif) for numbers and small labels; ui-monospace for code
+
+**Character:** Suez One is a sturdy Hebrew slab that reads like a painted trail sign; Assistant is soft, open and comfortable at length; Rubik's rounded, even numerals suit stop numbers and counters.
+
+### Hierarchy
+- **Display** (Suez One 400, 1.75rem on phones rising to 2.25rem at 640px+, 1.25): course title on the course map; first-run question "מה בא לך ללמוד?" (to 2.25rem).
+- **Headline** (Suez One 400, 1.625rem rising to 1.75rem, 1.375): the lesson title in the lesson header, clamped to two lines; folds away while reading.
+- **Title** (Suez One 400, 1.25rem, 1.375): course-card titles, the continue card's lesson title, dialog titles, the wordmark.
+- **Lesson body** (Assistant 400, 1.125rem, 1.75, measure 40rem): paragraphs and lists in the lesson (lists at 1.7). Lesson h2 is Assistant 700 at 1.25rem/1.3, h3 Assistant 700 at 1.125rem.
+- **UI body** (Assistant 400-600, 0.875-1rem): forms, dialogs, summaries, settings. Fields are 16px on phones so iOS does not zoom, 14px from 640px.
+- **Label** (Rubik 500-600, 0.75-0.8125rem): the course line in the lesson header, "השיעור הבא · N", stop status lines, "התחלה" / "סוף המסלול" / "אתם כאן" (11px), the info-board header, card progress lines.
+- **Stop numerals** (Rubik 600, 0.75-0.8125rem, tabular): numbers inside route stops.
+
+### Named Rules
+**The Sign, Path, Number Rule.** Suez One names things (courses, lessons, dialogs), Assistant carries reading and controls, Rubik carries counts and route labels. Suez One is never used for running text or buttons; Rubik is never used for paragraphs.
+
+**The Calm Column Rule.** Lesson text is 18px at 1.75 line height inside a 40rem measure on white. Do not shrink it to fit more on screen.
+
+## Layout
+
+Phone first at 390px, one column. Side gutters are 20px on phones, 32px from 640px and 40px from 768px in the lesson; the dashboard uses 16 / 24 / 32px. The lesson column and its header and bottom bar share one centred width (about 45rem) so the title, route strip, text and next-stop bar line up. The course map is a single column capped at 48rem.
+
+The dashboard leads with the continue card (max 48rem), then "הקורסים שלי", then a course grid of 1 / 2 / 3 columns at 768px / 1024px with 24px gaps, all on the topo ground.
+
+The course map is a vertical route: a 44px marker lane on the right holds the start dot, alternately offset stops (±6px so the line winds) and the finish flag; titles and summaries run beside it. The current stop expands into a white "you are here" card with the primary action inside it.
+
+The lesson screen stacks a map-ground header (course line, title, route strip), a scrolling white reading column and a fixed bottom bar. From 768px the tutor becomes a 320px (384px at 1024px) side panel; below it the tutor is a 70dvh bottom sheet opened from the disc in the bar.
+
+Every interactive target is at least 44px; small visual stops sit inside 44px hit areas.
+
+## Elevation & Depth
+
+Mostly flat with tonal layering: white paper sits on pale map ground, separated by a 1px hairline ring and a small soft shadow. Shadows grow only for surfaces that float above the page (dialogs, the mobile tutor sheet, the selection bar). The forest-ink continue card gets its weight from tone, not lift.
+
+### Shadow Vocabulary
+- **Resting card** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): course cards, the info board, the "you are here" card, primary buttons in dialogs.
+- **Card hover** (`box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)`): course cards on hover.
+- **Floating** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): dialogs and the phone selection bar.
+- **Sheet** (`box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25)`): the tutor bottom sheet on phones only.
+- **Here halo** (`box-shadow: 0 0 0 8px rgba(30,95,168,0.12)`, 7px in the route strip): a soft blue ring around the current stop; a halo, not a lift.
+
+### Named Rules
+**The Paper-On-Map Rule.** Depth comes from white paper on map ground with a hairline ring. Reach for a bigger shadow only when a surface truly floats over the page.
+
+## Shapes
+
+Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons, topic chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
+
+Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the strip and mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
+
+## Components
+
+### Buttons
+Confident forest pills, one per view as the way forward.
+- **Shape:** full pill, 44px tall (48px beside the first-run field), 20px side padding.
+- **Primary:** forest ink with white Assistant semibold text; hover deepens to forest night. Label "להמשיך במסלול" with a leading-arrow icon on the route actions.
+- **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סמן כהושלם".
+- **Done:** filled rust with white text ("הושלם"); hover darkens to #7d3810.
+- **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700.
+- **Focus:** 2px trail-blue outline at 2px offset.
+
+### Chips
+- **Topic chip:** white pill, 1px field-line border, moss text at 14px, 44px tall, 2px trail-blue focus outline.
+- **Status chip on the continue card:** white at 15% on forest ink, white text, pill.
+
+### Cards / Containers
+- **Course card:** white, 16px corners, hairline ring, resting shadow, 20px padding. Suez One title, a mini route, then a Rubik line "N מתוך M הושלמו" and the target level. The whole card is one stretched button; hover lifts to the hover shadow; keyboard focus draws a 2px trail-blue ring.
+- **Continue card:** forest ink, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, translucent white for ahead) and a status chip.
+- **Lesson blockquote and tables:** mist fill, hairline rules, 12px corners on blockquotes.
+- **Code:** forest-ink ground with mist text, 8px corners, left-to-right inside the right-to-left page.
+
+### Inputs / Fields
+- **Style:** white, 1px field-line border, 8px corners, 44px tall (48px on first run), forest-ink text, muted green-gray placeholders.
+- **Focus:** border and a 1px ring in trail blue.
+
+### Navigation
+- **App header:** white, hairline bottom border, 64px tall. App mark is a forest-ink 8px-rounded tile holding a white winding path and an orange dot; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
+
+### Course-Map Route (signature)
+The course page drawn as a trail. The route is measured, not drawn by hand: after layout, every marker (start dot, each stop, finish flag) reports its centre and a single SVG path is threaded through them with alternating sideways bulges, so it follows the real text heights and redraws on resize and after fonts load. A dashed sage line (3px) runs the whole length; a solid orange line (4.5px) overlays it from the start to the current stop.
+- **Start:** 12px forest-ink dot labelled "התחלה" in Rubik.
+- **Done stop:** 28px ember circle with a white Rubik numeral; status "נעשה" in rust.
+- **Current stop:** 36px white circle, 3.5px trail-blue ring, blue numeral, blue halo; its row becomes the "you are here" card (white, 12px corners, hairline ring, resting shadow) with "אתם כאן · <status>" in blue and the primary pill.
+- **Ahead stop:** 28px white circle with a 2px sage ring and a moss numeral; status in moss (amber-700 while waiting for a retry).
+- **Finish:** an orange pennant on an ink pole, labelled "סוף המסלול".
+- **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סמן כהושלם" / "בטל סימון" text button.
+
+### Info Board "על המסלול"
+A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline.
+
+### Lesson Route Strip
+The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left: done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
+
+### Mini Route
+A small non-interactive route on course cards and the continue card: one dot per lesson along a gentle wave, dashed sage ahead, solid orange walked, the next lesson ringed in blue (white on the dark card). Dots shrink when a course has more than 14 lessons. It replaces progress bars.
+
+### Folding Lesson Header
+The map-ground lesson header with contour lines. Once the reader scrolls past 48px the title folds away (grid rows to 0 and fade, 220ms on cubic-bezier(0.16, 1, 0.3, 1)) and returns above 12px; the course line and the route strip stay. Reduced motion turns the fold into an instant switch.
+
+### Bottom Bar with Tutor Disc
+A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול". On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
+
+### Dialogs
+White, 16px corners, floating shadow, a mist header band with a Suez One title and a 44px close button. They open with a scale from 95% (300ms), carry `role="dialog"` and `aria-modal`, take focus on open, trap Tab, close on Esc, and return focus to the opener.
+
+### Topo Ground
+A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1) behind the dashboard and the course-map route. Lesson and course headers draw their own stretched contour lines in trail-topo.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** show progress as a route: start dot, numbered stops, finish flag, solid orange behind, dashed sage ahead.
+- **Do** keep trail blue (#1e5fa8) for the single current stop, its "אתם כאן" label, and focus rings.
+- **Do** put text that sits on orange in ember (#c2520f) or rust (#9a4612), never on trail orange (#e2621b) itself.
+- **Do** keep the lesson body at 18px / 1.75 in a 40rem white column.
+- **Do** keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול).
+- **Do** keep every target at least 44px and all text at 4.5:1 or better; muted green-gray (#5a7264) is the lightest text colour.
+- **Do** give every dialog `role="dialog"`, a focus trap, Esc to close and focus return.
+- **Do** draw routes right to left, starting at the right edge, like the text.
+
+### Don't:
+- **Don't** put contour lines or route graphics behind the lesson's reading text.
+- **Don't** use progress bars or percent rings for course progress.
+- **Don't** set text in trail orange or sage; both fail 4.5:1 on white.
+- **Don't** use blue for anything that is not "you are here" or focus.
+- **Don't** rename lessons and courses as segments, stages or hikes in content or controls.
+- **Don't** add a trail-blaze symbol or the marks of any real named trail.
+- **Don't** use cool stock grays; use the retinted green-gray scale.
+- **Don't** add a dark theme; the world is daytime only.
