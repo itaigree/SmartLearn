@@ -142,7 +142,7 @@
                 <div class="w-8 h-8 bg-trail-ink rounded-lg flex items-center justify-center" aria-hidden="true">
                     <svg width="22" height="22" viewBox="0 0 22 22"><path d="M16.5 5 C10.5 5 14 11.5 9.5 12.5 S5 17.5 4 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="5" r="2.8" fill="#e2621b"/></svg>
                 </div>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v48</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v49</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -159,7 +159,7 @@
     <main class="flex-1 relative overflow-hidden bg-slate-50 flex flex-col">
         
         <!-- DASHBOARD VIEW -->
-        <div id="view-dashboard" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 topo-ground">
+        <div id="view-dashboard" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <div class="max-w-7xl mx-auto">
                 <!-- The next lesson comes first: opening the app is one tap from reading -->
                 <div id="continue-card" class="hidden mb-8 max-w-3xl"></div>
@@ -195,6 +195,19 @@
                         <button type="button" onclick="app.startFromTopic(null, this.textContent)" class="first-topic-chip">איך עובד המוח</button>
                         <button type="button" onclick="app.startFromTopic(null, this.textContent)" class="first-topic-chip">יסודות הצילום</button>
                     </div>
+                    <!-- The trailhead: contour lines and a route that starts here and runs off ahead; decoration only, no text over it -->
+                    <svg class="mt-10 w-full h-28" viewBox="0 0 400 112" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+                        <g fill="none" stroke="#d2dcd4" stroke-width="1">
+                            <ellipse cx="300" cy="62" rx="88" ry="30" transform="rotate(-8 300 62)"/>
+                            <ellipse cx="300" cy="62" rx="58" ry="18" transform="rotate(-8 300 62)"/>
+                            <ellipse cx="300" cy="62" rx="28" ry="8" transform="rotate(-8 300 62)"/>
+                            <path d="M0 28 C70 8 150 46 230 20 S330 6 400 18"/>
+                            <path d="M0 100 C80 80 160 112 250 92 S340 78 400 96"/>
+                        </g>
+                        <path d="M376 30 C330 30 352 76 300 78 S220 56 180 74 S90 100 20 84" fill="none" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"/>
+                        <circle cx="376" cy="30" r="6" fill="#1d2b24"/>
+                        <g transform="translate(14 60)"><path d="M2 1 V25" stroke="#1d2b24" stroke-width="2"/><path d="M3 2 H16 L12 7 L16 12 H3 Z" fill="#e2621b"/></g>
+                    </svg>
                 </section>
 
                 <div id="courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
