@@ -146,7 +146,7 @@
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v52</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v53</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -2420,27 +2420,55 @@ ${JSON.stringify(p.lessons)}
                 return option ? option.textContent : (value || '');
             },
 
-            // A small, non-interactive picture of a course's route: one dot per lesson along a gentle wave,
-            // walked part in trail orange, the next lesson ringed. `dark` for use on the forest continue card.
+            // A small, non-interactive picture of a course's route. The trail keeps one gentle winding shape whatever the
+            // number of lessons (a wave per lesson turns long courses into a zigzag), and the lessons sit at equal
+            // distances along it. Up to 12 lessons each gets a dot; longer courses show the walked part, "you are here",
+            // a small marker every 5 lessons, and the start and end. `dark` for use on the forest continue card.
             miniRoute: (course, current, dark = false) => {
                 const n = course.syllabus.length;
                 if (!n) return '';
-                const W = 240, H = 22, r = n > 14 ? 2.6 : 3.6;
-                const x0 = W - 6, step = n > 1 ? (W - 12) / (n - 1) : 0;
-                const pts = course.syllabus.map((l, i) => ({ x: n > 1 ? x0 - i * step : W / 2, y: i % 2 ? 14 : 8, done: l.completed }));
-                const curve = (list) => list.map((p, k) => k === 0 ? `M ${p.x} ${p.y}`
-                    : `C ${(list[k - 1].x + p.x) / 2} ${list[k - 1].y} ${(list[k - 1].x + p.x) / 2} ${p.y} ${p.x} ${p.y}`).join(' ');
-                const reach = current >= 0 ? current : n - 1;
+                const W = 320, H = 32;
+                // Catmull-Rom through a few knots (start on the right, like the text) -> cubic segments
+                const knots = [[312, 10], [238, 24], [162, 8], [86, 24], [8, 13]];
+                const segs = knots.slice(0, -1).map((p1, i) => {
+                    const p0 = knots[i - 1] || p1, p2 = knots[i + 1], p3 = knots[i + 2] || p2;
+                    return [p1, [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2];
+                });
+                const d = `M ${segs[0][0].join(' ')} ` + segs.map(s => `C ${s[1].join(' ')} ${s[2].join(' ')} ${s[3].join(' ')}`).join(' ');
+                // Sample the curve so lessons can be placed at equal distances along it
+                const samples = [];
+                let len = 0;
+                segs.forEach(([a, b, c, e]) => {
+                    for (let k = samples.length ? 1 : 0; k <= 30; k++) {
+                        const t = k / 30, u = 1 - t;
+                        const x = u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * e[0];
+                        const y = u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * e[1];
+                        const last = samples[samples.length - 1];
+                        if (last) len += Math.hypot(x - last[0], y - last[1]);
+                        samples.push([x, y, len]);
+                    }
+                });
+                const at = (f) => samples.find(s => s[2] >= f * len - 0.01) || samples[samples.length - 1];
+                const frac = (i) => n > 1 ? i / (n - 1) : 0;
+                const reach = current >= 0 ? frac(current) : 1;
                 const ahead = dark ? 'rgba(255,255,255,0.45)' : '#9fb3a6';
+                const ground = dark ? '#1d2b24' : '#fff';
                 const ring = dark ? '#ffffff' : '#1e5fa8';
-                const dots = pts.map((p, i) => i === current
-                    ? `<circle cx="${p.x}" cy="${p.y}" r="${r + 1.6}" fill="${dark ? '#1d2b24' : '#fff'}" stroke="${ring}" stroke-width="2.2"/>`
-                    : p.done ? `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#e2621b"/>`
-                    : `<circle cx="${p.x}" cy="${p.y}" r="${r - 0.6}" fill="${dark ? '#1d2b24' : '#fff'}" stroke="${ahead}" stroke-width="1.4"/>`).join('');
+                const dot = (i, r) => {
+                    const [x, y] = at(frac(i)), done = course.syllabus[i].completed;
+                    return done ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2621b"/>`
+                        : `<circle cx="${x}" cy="${y}" r="${r - 0.5}" fill="${ground}" stroke="${ahead}" stroke-width="1.4"/>`;
+                };
+                const many = n > 12;
+                const shown = course.syllabus.map((l, i) => i).filter(i => i !== current
+                    && (!many || i === 0 || i === n - 1 || (i + 1) % 5 === 0));
+                const dots = shown.map(i => dot(i, many && i !== 0 && i !== n - 1 ? 2.2 : 3.4)).join('');
+                const here = current >= 0 ? (() => { const [x, y] = at(frac(current));
+                    return `<circle cx="${x}" cy="${y}" r="5" fill="${ground}" stroke="${ring}" stroke-width="2.2"/>`; })() : '';
                 return `<svg class="block w-full" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
-                    <path d="${curve(pts)}" fill="none" stroke="${ahead}" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
-                    ${reach > 0 ? `<path d="${curve(pts.slice(0, reach + 1))}" fill="none" stroke="#e2621b" stroke-width="2.4" stroke-linecap="round"/>` : ''}
-                    ${dots}</svg>`;
+                    <path d="${d}" fill="none" stroke="${ahead}" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
+                    ${reach > 0 ? `<path d="${d}" pathLength="1000" fill="none" stroke="#e2621b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${(reach * 1000).toFixed(1)} 1000"/>` : ''}
+                    ${dots}${here}</svg>`;
             },
 
             // The course with the most recent activity - studied, or just created - that still has a lesson to do

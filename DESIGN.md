@@ -267,7 +267,7 @@ Mostly flat with tonal layering: white paper sits on pale map ground, separated 
 
 Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "צור קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
 
-Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the strip and mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
+Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the lesson strip, a fixed five-knot winding curve in mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
 
 ## Components
 
@@ -314,7 +314,7 @@ A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 2
 The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left: done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
 
 ### Mini Route
-A small non-interactive route on course cards and the continue card: one dot per lesson along a gentle wave, dashed sage ahead, solid orange walked, the next lesson ringed in blue (white on the dark card). Dots shrink when a course has more than 14 lessons. It replaces progress bars.
+A small non-interactive route on course cards and the continue card, spanning the card width (320 x 32 viewBox). The trail keeps one gentle winding shape whatever the number of lessons: a smooth curve through five fixed knots, starting on the right. A wave per lesson turned long courses into a zigzag chain. Lessons sit at equal distances along the curve. Ahead is dashed sage; walked is solid orange, drawn on the same path up to the current lesson. The next lesson is ringed in blue (white on the dark card). Courses of up to 12 lessons get a dot per lesson. Longer courses show only the first and last lessons, a small marker every 5 lessons, and the ringed current one, so a 30-lesson course still reads as a trail. It replaces progress bars.
 
 ### Folding Lesson Header
 The map-ground lesson header with contour lines. Once the reader scrolls past 48px the title folds away (grid rows to 0 and fade, 220ms on cubic-bezier(0.16, 1, 0.3, 1)) and returns above 12px; the course line and the route strip stay. Reduced motion turns the fold into an instant switch.
