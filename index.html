@@ -146,7 +146,7 @@
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v54</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v55</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -2359,6 +2359,7 @@ ${JSON.stringify(p.lessons)}
                     `;
                     grid.appendChild(card);
                 });
+                window.app.playWalks(grid);
             },
 
             toggleReorder: () => {
@@ -2465,9 +2466,10 @@ ${JSON.stringify(p.lessons)}
                 const dots = shown.map(i => dot(i, many && i !== 0 && i !== n - 1 ? 2.2 : 3.4)).join('');
                 const here = current >= 0 ? (() => { const [x, y] = at(frac(current));
                     return `<circle cx="${x}" cy="${y}" r="5" fill="${ground}" stroke="${ring}" stroke-width="2.2"/>`; })() : '';
+                // The walked part is always drawn (at 0 it is hidden under "you are here") so it can walk on later (playWalks)
                 return `<svg class="block w-full" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
                     <path d="${d}" fill="none" stroke="${ahead}" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
-                    ${reach > 0 ? `<path d="${d}" pathLength="1000" fill="none" stroke="#e2621b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${(reach * 1000).toFixed(1)} 1000"/>` : ''}
+                    <path d="${d}" pathLength="1000" fill="none" stroke="#e2621b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1000 1000" stroke-dashoffset="${(1000 - reach * 1000).toFixed(1)}" data-walk="${dark ? 'continue' : 'card'}:${course.id}" data-reach="${reach}"/>
                     ${dots}${here}</svg>`;
             },
 
@@ -2511,6 +2513,7 @@ ${JSON.stringify(p.lessons)}
                 `;
                 window.app.isolateLatin(box);
                 box.classList.remove('hidden');
+                window.app.playWalks(box);
             },
 
             continueLearning: (courseId, index) => {
@@ -2639,10 +2642,45 @@ ${JSON.stringify(p.lessons)}
                 const path = (n) => `M ${pts[0].x} ${pts[0].y} ` + pts.slice(1, n).map((p, i) => seg(pts[i], p, i)).join(' ');
                 let lastWalked = 0;
                 pts.forEach((p, i) => { if (p.walked) lastWalked = i; });
+                const from = window.app.walkFrom(`map:${window.app.state.currentCourseId}`, lastWalked);
                 svg.setAttribute('width', box.width);
                 svg.setAttribute('height', box.height);
                 svg.innerHTML = `<path d="${path(pts.length)}" fill="none" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"/>`
                     + (lastWalked > 0 ? `<path d="${path(lastWalked + 1)}" fill="none" stroke="#e2621b" stroke-width="4.5" stroke-linecap="round"/>` : '');
+                if (lastWalked > 0 && from !== null) {
+                    // Walk on from the stop reached before: measure both lengths on the walked path itself
+                    const walked = svg.lastElementChild;
+                    const total = walked.getTotalLength();
+                    walked.setAttribute('d', path(from + 1));
+                    const start = walked.getTotalLength();
+                    walked.setAttribute('d', path(lastWalked + 1));
+                    walked.setAttribute('stroke-dasharray', `${total} ${total}`);
+                    window.app.walkAnimate(walked, { strokeDashoffset: `${total - start}px` }, { strokeDashoffset: '0px' }, 450 + 1.5 * (total - start));
+                }
+            },
+
+            // The walked (orange) part of a route draws forward from where the learner last saw it. What each route
+            // last showed is remembered for this visit only, so opening the app, resizing or redrawing never replays it.
+            walkSeen: {},
+            // Records what a route shows now; returns what it showed before when it has grown since and motion is allowed
+            walkFrom: (key, value) => {
+                const prev = window.app.walkSeen[key];
+                window.app.walkSeen[key] = value;
+                if (prev === undefined || value <= prev) return null;
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+                return prev;
+            },
+            walkAnimate: (el, from, to, duration) => {
+                if (!el || !el.animate) return;
+                el.animate([from, to], { duration: Math.round(Math.min(1100, duration)), delay: 200, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'backwards' });
+            },
+            // For routes rendered as markup (the mini routes): animate each walked path that carries data-walk
+            playWalks: (root) => {
+                root.querySelectorAll('path[data-walk]').forEach(p => {
+                    const to = parseFloat(p.dataset.reach), from = window.app.walkFrom(p.dataset.walk, to);
+                    if (from !== null) window.app.walkAnimate(p, { strokeDashoffset: `${1000 - from * 1000}px` },
+                        { strokeDashoffset: `${1000 - to * 1000}px` }, 500 + 700 * (to - from));
+                });
             },
 
             // --- Lesson Handling ---
@@ -3217,9 +3255,12 @@ ${lessonText}
                 const line = 'fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"';
                 const stubs = (from > 0 ? `<path d="M ${W} 30 L ${x0} ${pts[0].y}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '')
                     + (to < n - 1 ? `<path d="M ${x1} ${pts[pts.length - 1].y} L 0 30" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '');
-                const svg = `<svg class="absolute inset-0 w-full h-[56px]" viewBox="0 0 ${W} 56" preserveAspectRatio="none" aria-hidden="true">${stubs}
-                    <path d="${curve(pts)}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" ${line}/>
-                    ${here > 0 ? `<path d="${curve(pts.slice(0, here + 1))}" stroke="#e2621b" stroke-width="4.5" ${line}/>` : ''}</svg>`;
+                const layer = `class="absolute inset-0 w-full h-[56px]" viewBox="0 0 ${W} 56" preserveAspectRatio="none" aria-hidden="true"`;
+                // The walked part is its own layer so it can be revealed from the right (the start) as it walks on
+                const svg = `<svg ${layer}>${stubs}
+                    <path d="${curve(pts)}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" ${line}/></svg>`
+                    + (here > 0 ? `<svg ${layer} id="lesson-route-walked"><path d="${curve(pts.slice(0, here + 1))}" stroke="#e2621b" stroke-width="4.5" ${line}/></svg>` : '');
+                const walkedFrom = window.app.walkFrom(`strip:${course.id}`, current);
                 const esc = window.app.escapeHtml;
                 const stops = pts.map(p => {
                     const done = course.syllabus[p.i].completed, isHere = p.i === current;
@@ -3232,6 +3273,13 @@ ${lessonText}
                 }).join('');
                 const label = here >= 0 ? `<span class="absolute -translate-x-1/2 top-[56px] font-num text-[11px] font-semibold text-trail-blue whitespace-nowrap" style="left:${(pts[here].x / W * 100).toFixed(2)}%" aria-hidden="true">אתם כאן</span>` : '';
                 nav.innerHTML = svg + stops + label;
+                // Moving on along the route (e.g. "להמשיך במסלול"): the line walks from the previous stop to this one
+                const prevAt = walkedFrom === null ? -1 : pts.findIndex(p => p.i === walkedFrom);
+                if (here > 0 && prevAt >= 0) {
+                    const edge = (k) => `inset(0 0 0 calc(${(pts[k].x / W * 100).toFixed(2)}% - 4px))`;
+                    window.app.walkAnimate(document.getElementById('lesson-route-walked'), { clipPath: edge(prevAt) }, { clipPath: edge(here) },
+                        500 + 700 * (pts[prevAt].x - pts[here].x) / (x0 - x1));
+                }
             },
 
             // The bottom bar: where the trail goes next
