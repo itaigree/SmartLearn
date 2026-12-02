@@ -37,6 +37,18 @@
                             700: '#1d2b24',
                             900: '#0b140f',
                         },
+                        slate: {
+                            50: '#f6f8f5',
+                            100: '#eef3ef',
+                            200: '#dbe5dd',
+                            300: '#c3d0c6',
+                            400: '#9fb3a6',
+                            500: '#5a7264',
+                            600: '#4b6356',
+                            700: '#3c5246',
+                            800: '#2a3b32',
+                            900: '#1d2b24',
+                        },
                         trail: {
                             ground: '#f6f8f5',
                             topo: '#d2dcd4',
@@ -45,6 +57,7 @@
                             board: '#2f4a3c',
                             ink: '#1d2b24',
                             orange: '#e2621b',
+                            ember: '#c2520f',
                             rust: '#9a4612',
                             blue: '#1e5fa8',
                         }
@@ -99,37 +112,37 @@
         .hidden-view { display: none !important; }
         .topo-ground { background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27420%27 height=%27340%27%3E%3Cg fill=%27none%27 stroke=%27%23dfe7e1%27 stroke-width=%271%27%3E%3Cpath d=%27M-10 40 C80 10 160 70 250 40 S380 10 430 40%27/%3E%3Cpath d=%27M-10 200 C70 170 170 230 260 200 S370 170 430 200%27/%3E%3Cpath d=%27M-10 228 C80 198 180 258 270 228 S380 198 430 228%27/%3E%3Cellipse cx=%27110%27 cy=%27110%27 rx=%2770%27 ry=%2726%27 transform=%27rotate(-12 110 110)%27/%3E%3Cellipse cx=%27110%27 cy=%27110%27 rx=%2742%27 ry=%2714%27 transform=%27rotate(-12 110 110)%27/%3E%3Cellipse cx=%27330%27 cy=%27300%27 rx=%2760%27 ry=%2722%27 transform=%27rotate(10 330 300)%27/%3E%3C/g%3E%3C/svg%3E"); }
         /* Placeholders readable at 4.5:1 (the browser default gray is ~2.5:1) */
-        input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        input::placeholder, textarea::placeholder { color: #5a7264; opacity: 1; }
         [role="dialog"]:focus { outline: none; }
         /* A card or row whose whole surface is one real button (keyboard and screen readers reach it); inner controls sit above it */
         .stretched-target::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
         .above-stretched { position: relative; z-index: 1; }
 
         /* First run: example topics and the numbered key steps */
-        .first-topic-chip { min-height: 44px; padding: 0 1rem; border: 1px solid #cbd5e1; border-radius: 9999px; background: #fff; color: #334155; font-size: 0.875rem; font-weight: 500; transition: border-color 150ms, color 150ms; }
-        .first-topic-chip:hover { border-color: #0369a1; color: #0369a1; }
-        .first-topic-chip:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+        .first-topic-chip { min-height: 44px; padding: 0 1rem; border: 1px solid #c3d0c6; border-radius: 9999px; background: #fff; color: #3c5246; font-size: 0.875rem; font-weight: 500; transition: border-color 150ms, color 150ms; }
+        .first-topic-chip:hover { border-color: #1e5fa8; color: #1e5fa8; }
+        .first-topic-chip:focus-visible { outline: 2px solid #1e5fa8; outline-offset: 2px; }
         /* Lesson chat button: lifted above Chrome's Google panel while text is selected */
         /* Lesson header: the title folds away while reading; the course line and route stay */
         .lesson-title-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out; }
         .lesson-title-wrap > * { min-height: 0; overflow: hidden; }
         #lesson-header.is-compact .lesson-title-wrap { grid-template-rows: 0fr; opacity: 0; }
         @media (prefers-reduced-motion: reduce) { .lesson-title-wrap { transition: none; } }
-        .create-field { width: 100%; height: 2.75rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: #0f172a; outline: none; transition: border-color 150ms, box-shadow 150ms; }
-        .create-field:focus { border-color: #0369a1; box-shadow: 0 0 0 1px #0369a1; }
+        .create-field { width: 100%; height: 2.75rem; background: #fff; border: 1px solid #c3d0c6; border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: #1d2b24; outline: none; transition: border-color 150ms, box-shadow 150ms; }
+        .create-field:focus { border-color: #1e5fa8; box-shadow: 0 0 0 1px #1e5fa8; }
         @media (min-width: 640px) { .create-field { font-size: 0.875rem; } }
-        .key-step-num { flex-shrink: 0; width: 1.75rem; height: 1.75rem; margin-top: -0.0625rem; border-radius: 9999px; background: #f1f5f9; color: #0f172a; font-size: 0.875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+        .key-step-num { flex-shrink: 0; width: 1.75rem; height: 1.75rem; margin-top: -0.0625rem; border-radius: 9999px; background: #eef3ef; color: #1d2b24; font-size: 0.875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body class="text-slate-800 antialiased flex flex-col overflow-hidden">
 
-    <header class="bg-white shadow-sm z-10 relative">
+    <header class="bg-white border-b border-brand-100 z-10 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-2 cursor-pointer" onclick="app.navigate('dashboard')">
-                <div class="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
-                    <i class="fa-solid fa-graduation-cap"></i>
+                <div class="w-8 h-8 bg-trail-ink rounded-lg flex items-center justify-center" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 22 22"><path d="M16.5 5 C10.5 5 14 11.5 9.5 12.5 S5 17.5 4 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16.5" cy="5" r="2.8" fill="#e2621b"/></svg>
                 </div>
-                <h1 class="font-bold text-xl text-slate-900 tracking-tight">Smart<span class="text-brand-600">Learn</span> <span class="text-xs text-slate-500 font-normal">v45</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v46</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -154,7 +167,7 @@
                 <div id="dashboard-header" class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <div>
                         <div class="flex items-center gap-3">
-                            <h2 class="text-2xl font-bold text-slate-900">הקורסים שלי</h2>
+                            <h2 class="font-display text-2xl text-trail-ink">הקורסים שלי</h2>
                             <button id="reorder-btn" onclick="app.toggleReorder()" class="hidden text-sm font-medium text-brand-700 hover:text-brand-900 hover:bg-brand-50 px-2 min-h-[44px] rounded-lg transition-colors">
                                 <i class="fa-solid fa-sort ml-1"></i> סדר מחדש
                             </button>
@@ -169,7 +182,7 @@
 
                 <!-- First use (or every course deleted): ask for a topic first; the Gemini key comes only after it -->
                 <section id="no-courses-msg" class="hidden max-w-xl pt-2 pb-10 sm:pt-10">
-                    <h2 id="first-run-title" class="text-3xl sm:text-4xl font-bold text-slate-900 leading-tight text-balance">מה בא לך ללמוד?</h2>
+                    <h2 id="first-run-title" class="font-display text-3xl sm:text-4xl text-trail-ink leading-tight text-balance">מה בא לך ללמוד?</h2>
                     <p class="mt-3 text-base text-slate-600 leading-relaxed text-pretty">כתבו נושא, ו-SmartLearn יבנה לכם קורס אישי: סילבוס שאתם מאשרים, ושיעורים שנכתבים בשבילכם אחד אחרי השני, ברמה ובסגנון שתבחרו.</p>
                     <form class="mt-6 flex gap-2" onsubmit="app.startFromTopic(event)">
                         <input type="text" id="first-topic" aria-labelledby="first-run-title" required maxlength="200" enterkeyhint="go" placeholder="לדוגמה: איך עובד המוח" class="flex-1 min-w-0 h-12 bg-white border border-slate-300 rounded-lg px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-700 focus:ring-1 focus:ring-brand-700 outline-none">
@@ -280,15 +293,15 @@
                 </header>
 
                 <!-- Phones: actions for selected lesson text, at the top - Chrome's search panel covers the bottom of the screen -->
-                <div id="selection-bar" class="hidden md:hidden absolute top-2 inset-x-3 z-20 bg-slate-900 text-white rounded-xl shadow-xl p-2">
+                <div id="selection-bar" class="hidden md:hidden absolute top-2 inset-x-3 z-20 bg-trail-ink text-white rounded-xl shadow-xl p-2">
                     <div class="flex items-center gap-2 px-1 mb-2">
-                        <i class="fa-solid fa-highlighter text-indigo-300 text-xs"></i>
+                        <i class="fa-solid fa-highlighter text-trail-sage text-xs"></i>
                         <span id="selection-bar-text" class="flex-1 min-w-0 truncate text-xs text-slate-300"></span>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 rounded-full py-2">תסביר לי</button>
-                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 rounded-full py-2">תרחיב על זה</button>
-                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-indigo-300 hover:bg-white/10 rounded-full py-2">שאלה אחרת</button>
+                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-medium bg-trail-blue hover:bg-[#174c87] rounded-full py-2">תסביר לי</button>
+                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-medium bg-trail-blue hover:bg-[#174c87] rounded-full py-2">תרחיב על זה</button>
+                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-trail-sage hover:bg-white/10 rounded-full py-2">שאלה אחרת</button>
                     </div>
                 </div>
                 
@@ -370,8 +383,8 @@
 
             <div id="chat-panel" onpointerdown="app.onChatPointerDown()" class="fixed inset-x-0 bottom-0 z-30 h-[70dvh] rounded-t-2xl shadow-2xl translate-y-full transition-transform duration-300 md:static md:z-auto md:h-auto md:w-80 lg:w-96 md:rounded-none md:shadow-none md:translate-y-0 border-r border-slate-200 bg-slate-50 flex flex-col shrink-0 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-white flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-robot"></i>
+                    <div class="w-10 h-10 rounded-full bg-brand-50 text-trail-blue flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-compass"></i>
                     </div>
                     <div>
                         <h3 class="font-bold text-slate-800 text-sm">מורה פרטי אישי</h3>
@@ -384,8 +397,8 @@
                 
                 <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
                     <div class="flex items-start gap-2">
-                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
+                        <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-compass text-xs text-trail-blue"></i>
                         </div>
                         <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm">
                             היי! אני כאן כדי לעזור לך להבין את החומר. אם משהו בשיעור הזה לא ברור, פשוט שאל אותי.
@@ -394,17 +407,17 @@
                 </div>
 
                 <div id="chat-focus" class="hidden px-3 pt-3 bg-white border-t border-slate-200">
-                    <div class="flex items-start gap-2 bg-indigo-50 border border-indigo-100 rounded-lg p-2">
-                        <i class="fa-solid fa-highlighter text-indigo-500 text-xs mt-1"></i>
+                    <div class="flex items-start gap-2 bg-brand-50 border border-brand-100 rounded-lg p-2">
+                        <i class="fa-solid fa-highlighter text-trail-blue text-xs mt-1"></i>
                         <p id="chat-focus-text" class="flex-1 text-xs text-slate-700 line-clamp-2"></p>
                         <button onclick="app.clearChatFocus()" class="text-slate-500 hover:text-slate-600 px-1" title="בטל את הסימון">
                             <i class="fa-solid fa-xmark text-xs"></i>
                         </button>
                     </div>
                     <div class="flex gap-2 mt-2">
-                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-full py-1.5">תסביר לי</button>
-                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-full py-1.5">תרחיב על זה</button>
-                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-indigo-600 text-indigo-700 hover:bg-indigo-50 rounded-full py-1.5">אחר...</button>
+                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-medium bg-trail-blue hover:bg-[#174c87] text-white rounded-full py-1.5">תסביר לי</button>
+                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-medium bg-trail-blue hover:bg-[#174c87] text-white rounded-full py-1.5">תרחיב על זה</button>
+                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-trail-blue text-trail-blue hover:bg-brand-50 rounded-full py-1.5">אחר...</button>
                     </div>
                 </div>
 
@@ -425,7 +438,7 @@
     <div id="create-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="relative bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="create-modal-content" role="dialog" aria-modal="true" aria-labelledby="create-modal-title" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
-                <h3 id="create-modal-title" class="font-bold text-lg text-slate-800">צור קורס חדש</h3>
+                <h3 id="create-modal-title" class="font-display text-xl text-trail-ink">צור קורס חדש</h3>
                 <button onclick="app.closeCreateModal()" aria-label="סגירה" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700">
                     <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                 </button>
@@ -567,7 +580,7 @@
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto transform scale-95 transition-transform duration-300" id="settings-modal-content" role="dialog" aria-modal="true" aria-label="הגדרות" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-lg text-slate-800">הגדרות</h3>
+                <h3 class="font-display text-xl text-trail-ink">הגדרות</h3>
                 <button onclick="app.closeSettingsModal()" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors" id="close-settings-btn" aria-label="סגירה">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -667,7 +680,7 @@
     <div id="reminder-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto transform scale-95 transition-transform duration-300" id="reminder-modal-content" role="dialog" aria-modal="true" aria-label="תזכורת לקורס" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-bell text-brand-700 ml-1"></i> תזכורת לקורס</h3>
+                <h3 class="font-display text-xl text-trail-ink"><i class="fa-solid fa-bell text-brand-700 ml-1"></i> תזכורת לקורס</h3>
                 <button onclick="app.closeReminderModal()" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="סגור" aria-label="סגירה">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -703,7 +716,7 @@
     <div id="notes-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto transform scale-95 transition-transform duration-300" id="notes-modal-content" role="dialog" aria-modal="true" aria-label="הערות להמשך הקורס" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-regular fa-comment-dots text-brand-700 ml-1"></i> הערות להמשך הקורס</h3>
+                <h3 class="font-display text-xl text-trail-ink"><i class="fa-regular fa-comment-dots text-brand-700 ml-1"></i> הערות להמשך הקורס</h3>
                 <button onclick="app.closeNotesModal()" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="סגור" aria-label="סגירה">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -2299,37 +2312,30 @@ ${JSON.stringify(p.lessons)}
                 if (courses.length === 0) return;
 
                 courses.forEach((course, i) => {
-                    const pct = Math.round((course.progress / course.numLessons) * 100);
                     const card = document.createElement('div');
                     card.className = reordering
                         ? 'bg-white rounded-xl shadow-sm border-2 border-dashed border-brand-300 p-5 flex flex-col'
-                        : 'relative bg-white rounded-xl shadow-sm border border-slate-100 p-5 hover:shadow-md transition-shadow cursor-pointer flex flex-col focus-within:ring-2 focus-within:ring-brand-700';
+                        : 'relative bg-white rounded-2xl ring-1 ring-brand-100 shadow-sm p-5 hover:shadow-md transition-shadow cursor-pointer flex flex-col focus-within:ring-2 focus-within:ring-trail-blue';
                     const arrowCls = 'w-10 h-10 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:opacity-30 disabled:pointer-events-none';
                     // In reorder mode the icon is replaced with move up / down buttons
                     const corner = reordering ? `
                             <div class="flex items-center gap-1 shrink-0">
                                 <button onclick="app.moveCourse(${i}, -1)" class="${arrowCls}" title="הזז למעלה" ${i === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
                                 <button onclick="app.moveCourse(${i}, 1)" class="${arrowCls}" title="הזז למטה" ${i === courses.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
-                            </div>` : `
-                            <div class="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-book-bookmark"></i>
-                            </div>`;
-                    
+                            </div>` : '';
+
+                    // Each course is a trail: its title, and the route walked so far instead of a progress bar
                     card.innerHTML = `
-                        <div class="flex items-start justify-between mb-3">
-                            <h3 class="font-bold text-lg text-slate-800 line-clamp-2">${reordering ? window.app.escapeHtml(course.topic)
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <h3 class="font-display text-xl leading-snug text-trail-ink line-clamp-2">${reordering ? window.app.escapeHtml(course.topic)
                                 : `<button onclick="app.openCourse('${course.id}')" class="stretched-target text-right outline-none">${window.app.escapeHtml(course.topic)}</button>`}</h3>
                             ${corner}
                         </div>
-                        <p class="text-xs text-slate-500 mb-4 line-clamp-1"><i class="fa-solid fa-stairs ml-1"></i> יעד: ${window.app.escapeHtml(window.app.optionLabel('input-target-level', course.targetLevel))}</p>
-                        
-                        <div class="mt-auto pt-4 border-t border-slate-50">
-                            <div class="flex justify-between text-xs text-slate-600 mb-1 font-medium">
-                                <span>התקדמות</span>
-                                <span>${course.progress}/${course.numLessons} שיעורים</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-brand-600 h-2 rounded-full" style="width: ${pct}%"></div>
+                        <div class="mt-auto">
+                            ${window.app.miniRoute(course, window.app.nextLessonIndex(course))}
+                            <div class="mt-2 flex justify-between gap-3 font-num text-xs font-medium text-slate-600">
+                                <span>${course.progress === course.syllabus.length ? 'המסלול הושלם' : `${course.progress} מתוך ${course.syllabus.length} הושלמו`}</span>
+                                <span class="truncate">יעד: ${window.app.escapeHtml(window.app.optionLabel('input-target-level', course.targetLevel))}</span>
                             </div>
                         </div>
                     `;
@@ -2396,6 +2402,29 @@ ${JSON.stringify(p.lessons)}
                 return option ? option.textContent : (value || '');
             },
 
+            // A small, non-interactive picture of a course's route: one dot per lesson along a gentle wave,
+            // walked part in trail orange, the next lesson ringed. `dark` for use on the forest continue card.
+            miniRoute: (course, current, dark = false) => {
+                const n = course.syllabus.length;
+                if (!n) return '';
+                const W = 240, H = 22, r = n > 14 ? 2.6 : 3.6;
+                const x0 = W - 6, step = n > 1 ? (W - 12) / (n - 1) : 0;
+                const pts = course.syllabus.map((l, i) => ({ x: n > 1 ? x0 - i * step : W / 2, y: i % 2 ? 14 : 8, done: l.completed }));
+                const curve = (list) => list.map((p, k) => k === 0 ? `M ${p.x} ${p.y}`
+                    : `C ${(list[k - 1].x + p.x) / 2} ${list[k - 1].y} ${(list[k - 1].x + p.x) / 2} ${p.y} ${p.x} ${p.y}`).join(' ');
+                const reach = current >= 0 ? current : n - 1;
+                const ahead = dark ? 'rgba(255,255,255,0.45)' : '#9fb3a6';
+                const ring = dark ? '#ffffff' : '#1e5fa8';
+                const dots = pts.map((p, i) => i === current
+                    ? `<circle cx="${p.x}" cy="${p.y}" r="${r + 1.6}" fill="${dark ? '#1d2b24' : '#fff'}" stroke="${ring}" stroke-width="2.2"/>`
+                    : p.done ? `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#e2621b"/>`
+                    : `<circle cx="${p.x}" cy="${p.y}" r="${r - 0.6}" fill="${dark ? '#1d2b24' : '#fff'}" stroke="${ahead}" stroke-width="1.4"/>`).join('');
+                return `<svg class="block w-full" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+                    <path d="${curve(pts)}" fill="none" stroke="${ahead}" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
+                    ${reach > 0 ? `<path d="${curve(pts.slice(0, reach + 1))}" fill="none" stroke="#e2621b" stroke-width="2.4" stroke-linecap="round"/>` : ''}
+                    ${dots}</svg>`;
+            },
+
             // The course with the most recent activity - studied, or just created - that still has a lesson to do
             renderContinueCard: () => {
                 const box = document.getElementById('continue-card');
@@ -2418,18 +2447,20 @@ ${JSON.stringify(p.lessons)}
                 }[status];
                 const esc = window.app.escapeHtml;
                 box.innerHTML = `
-                    <button onclick="app.continueLearning('${course.id}', ${index})" class="w-full min-h-[44px] text-right bg-brand-700 hover:bg-brand-900 text-white rounded-xl shadow-sm p-5 flex items-center gap-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
-                        <span class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center shrink-0 text-lg" aria-hidden="true">
-                            <i class="fa-solid fa-play"></i>
-                        </span>
-                        <span class="flex-1 min-w-0">
-                            <span class="block font-bold text-lg leading-snug line-clamp-2">שיעור ${index + 1}: ${esc(course.syllabus[index].title)}</span>
-                            <span class="block mt-1 text-sm text-white/90 line-clamp-2">${esc(course.topic)} · ${course.progress} מתוך ${course.numLessons} הושלמו</span>
-                            <span class="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
-                                <i class="${statusIcon} text-xs" aria-hidden="true"></i> ${window.app.lessonStatusText[status]}
+                    <button onclick="app.continueLearning('${course.id}', ${index})" class="w-full min-h-[44px] text-right bg-trail-ink hover:bg-brand-900 text-white rounded-2xl shadow-sm p-5 flex flex-col gap-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                        <span class="flex items-start gap-4 w-full">
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-num text-xs font-medium text-white/80 truncate">${esc(course.topic)} · שיעור ${index + 1} מתוך ${course.syllabus.length}</span>
+                                <span class="block mt-1 font-display text-xl leading-snug line-clamp-2">${esc(course.syllabus[index].title)}</span>
+                            </span>
+                            <span class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
+                                <i class="fa-solid fa-arrow-left"></i>
                             </span>
                         </span>
-                        <i class="fa-solid fa-arrow-left text-lg shrink-0" aria-hidden="true"></i>
+                        <span class="block w-full">${window.app.miniRoute(course, index, true)}</span>
+                        <span class="self-start inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
+                            <i class="${statusIcon} text-xs" aria-hidden="true"></i> ${window.app.lessonStatusText[status]}
+                        </span>
                     </button>
                 `;
                 window.app.isolateLatin(box);
@@ -2495,7 +2526,7 @@ ${JSON.stringify(p.lessons)}
                     const status = window.app.lessonStatus(course, index);
                     const done = lesson.completed;
                     const here = index === hereIndex;
-                    const marker = done ? 'w-7 h-7 bg-trail-orange text-white'
+                    const marker = done ? 'w-7 h-7 bg-trail-ember text-white'
                         : here ? 'w-9 h-9 bg-white text-trail-blue ring-[3.5px] ring-trail-blue shadow-[0_0_0_8px_rgba(30,95,168,0.12)]'
                         : 'w-7 h-7 bg-white text-trail-moss ring-2 ring-trail-sage';
                     const statusText = done ? 'נעשה' : here ? `אתם כאן · ${window.app.lessonStatusText[status]}` : window.app.lessonStatusText[status];
@@ -2597,8 +2628,8 @@ ${JSON.stringify(p.lessons)}
                 window.app.closeChat();
                 document.getElementById('chat-messages').innerHTML = `
                     <div class="flex items-start gap-2">
-                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
+                        <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-compass text-xs text-trail-blue"></i>
                         </div>
                         <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm">
                             היי! עכשיו קוראים את ${window.app.escapeHtml(lesson.title)}. אם משהו לא ברור, שאל אותי.
@@ -3147,7 +3178,7 @@ ${lessonText}
                 const stops = pts.map(p => {
                     const done = course.syllabus[p.i].completed, isHere = p.i === current;
                     const dot = isHere ? 'w-8 h-8 bg-white text-trail-blue ring-[3.5px] ring-trail-blue shadow-[0_0_0_7px_rgba(30,95,168,0.12)]'
-                        : done ? 'w-[26px] h-[26px] bg-trail-orange text-white' : 'w-[26px] h-[26px] bg-white text-trail-moss ring-2 ring-trail-sage';
+                        : done ? 'w-[26px] h-[26px] bg-trail-ember text-white' : 'w-[26px] h-[26px] bg-white text-trail-moss ring-2 ring-trail-sage';
                     return `<button type="button" ${isHere ? 'aria-current="step" tabindex="-1"' : `onclick="app.startLesson(${p.i})"`}
                         class="absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue"
                         style="left:${(p.x / W * 100).toFixed(2)}%;top:${p.y}px" aria-label="שיעור ${p.i + 1}: ${esc(course.syllabus[p.i].title)}${done ? ' (נעשה)' : ''}">
@@ -3397,8 +3428,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 const typingId = 'typing-' + Date.now();
                 window.app.putChatMessage(`
                     <div id="${typingId}" class="flex items-start gap-2">
-                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
+                        <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-compass text-xs text-trail-blue"></i>
                         </div>
                         <div id="${typingId}-body" class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1">
                             <div class="w-2 h-2 bg-slate-300 rounded-full animate-bounce"></div>
@@ -3479,8 +3510,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 const log = (error?.log || []).join('\n');
                 return `
                     <div class="flex items-start gap-2">
-                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
+                        <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-compass text-xs text-trail-blue"></i>
                         </div>
                         <div class="bg-white border border-red-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm min-w-0">
                             <p>${esc(message)}</p>
@@ -3515,8 +3546,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 } else {
                     html = `
                         <div class="flex items-start gap-2">
-                            <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
+                            <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-compass text-xs text-trail-blue"></i>
                             </div>
                             <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm whitespace-pre-wrap">${safe}</div>
                         </div>
