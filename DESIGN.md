@@ -325,6 +325,9 @@ The map-ground lesson header with contour lines. Once the reader scrolls past 48
 ### Bottom Bar with Tutor Disc
 A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול", which also marks the lesson done when it was written and shown (never while it is being written or failed), with an undo toast. On the last lesson it becomes "סיום המסלול" with a checkered flag (marks it done, then the course map), or "למפת הקורס" once done. On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
 
+### Resume Mark "המשכתם מכאן"
+A reopened lesson that was left partway (and not finished) scrolls back to the block being read, with a mark just above it: a blue bookmark icon and "המשכתם מכאן" in Rubik 12px semibold trail-blue, followed by a 1.5px dashed blue line across the column. Blue because it is a you-are-here. The mark takes focus without scrolling so screen readers continue from there, and fades out (keeping its space, so nothing jumps) once the reader is 1.5 screens past it. The continue card then reads "המשך לקרוא · <section heading>". Positions are kept per lesson on the device, by block rather than pixels, so a different screen width lands on the same paragraph; a finished lesson, or one written again, reopens at its start.
+
 ### Toast
 A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "בטל") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
 
