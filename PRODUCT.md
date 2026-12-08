@@ -51,7 +51,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - Create a course: topic, current level, target level, 1–30 lessons, learning style.
 - Review the syllabus and ask for revisions in free text before the course is created.
 - Lessons stream in as they are written, and the next lesson is written ahead of time.
-- All lessons are unlocked, and lessons can be marked done from the syllabus.
+- All lessons are unlocked. Moving on with "להמשיך במסלול" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
 - Optional quiz per lesson that does not affect progress.
 - Personal tutor chat (מורה פרטי אישי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards.

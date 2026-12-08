@@ -324,8 +324,8 @@
     "motion": [
       {
         "name": "route-walk",
-        "value": "stroke-dashoffset (map, mini routes) or clip-path inset (lesson strip), 200ms delay, 500-1100ms by distance, cubic-bezier(0.25, 1, 0.5, 1)",
-        "purpose": "The walked orange line draws forward from the previous stop when a route has grown since it was last seen this visit; never on first sight, resize or going back; instant under reduced motion."
+        "value": "per finished leg: stroke-dashoffset (map), stroke-dasharray (mini routes) or clip-path inset (lesson strip); 200ms delay, 600ms for one leg up to 1200ms in all, legs in route order, last on cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "The orange leg into a lesson finished since the route was last seen this visit draws in from the previous stop; never on first sight, resize, moving between lessons or undo; instant under reduced motion."
       },
       {
         "name": "header-fold",

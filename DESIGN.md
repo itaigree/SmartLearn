@@ -166,7 +166,7 @@ components:
 
 **Creative North Star: "The Marked Trail"**
 
-A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange as the learner walks it. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.
+A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange leg by leg as the learner finishes lessons. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.
 
 The world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in frames: the course-map header, the lesson header, the course-map route area and the first-run trailhead drawing. They never sit under the lesson's paragraphs or under intro text.
 
@@ -174,7 +174,7 @@ Density is phone-first and unhurried: one column at 390px, wide gutters, 44px ta
 
 **Key Characteristics:**
 - Pale map ground (#f6f8f5) with faint topographic contours in four frames only: course-map header, lesson header, course-map route area, first-run trailhead.
-- Route language everywhere progress appears: start dot, numbered round stops, finish flag, walked part solid orange, ahead dashed sage.
+- Route language everywhere progress appears: start dot, numbered round stops, finish flag, finished legs solid orange, the rest dashed sage.
 - Trail blue is reserved for "you are here" and focus.
 - Forest ink pill buttons; Suez One titles; Assistant for reading; Rubik for numbers and small labels.
 - The gray scale is retinted green-gray, so no neutral in the app is a cold blue-gray.
@@ -209,7 +209,7 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 Two functional state hues outside the world remain from the incumbent build: amber-700 for "waiting for retry" status and red-700 for destructive actions and errors. They are legible and consistent but are stock Tailwind hues, not part of the trail palette.
 
 ### Named Rules
-**The Walked-Is-Orange Rule.** Orange means ground already covered: done stops and the route up to the current stop. Nothing unwalked is ever orange, and orange is never used for decoration or calls to action.
+**The Walked-Is-Orange Rule.** Orange means ground already covered: done stops and the leg leading into each finished lesson, wherever it is on the route (lessons can be finished in any order, so the orange can come in pieces). The leg to "you are here" stays sage until that lesson is done. Nothing unfinished is ever orange, and orange is never used for decoration or calls to action.
 
 **The One Walker Rule.** Trail blue marks exactly one thing per route, the current stop, plus focus rings. A second blue element on a route screen breaks the map.
 
@@ -299,7 +299,7 @@ Confident forest pills, one per view as the way forward.
 - **App header:** white, hairline bottom border, 64px tall. The browser and installed-app chrome match it: theme colour white (#ffffff), app background map ground. App mark is the S-trail: a forest-ink 8px-rounded tile holding a white S-shaped trail (the S of SmartLearn) from an orange start dot to a small orange flag. The same mark, full-bleed on forest ink at 72% scale, is the home-screen and favicon icon (icon-trail-192.png, icon-trail-512.png; manifest lists each for both "any" and "maskable"), and a white silhouette of it on transparent (icon-trail-badge.png) is the notification badge; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
 
 ### Course-Map Route (signature)
-The course page drawn as a trail. The route is measured, not drawn by hand: after layout, every marker (start dot, each stop, finish flag) reports its centre and a single SVG path is threaded through them with alternating sideways bulges, so it follows the real text heights and redraws on resize and after fonts load. A dashed sage line (3px) runs the whole length; a solid orange line (4.5px) overlays it from the start to the current stop.
+The course page drawn as a trail. The route is measured, not drawn by hand: after layout, every marker (start dot, each stop, finish flag) reports its centre and a single SVG path is threaded through them with alternating sideways bulges, so it follows the real text heights and redraws on resize and after fonts load. A dashed sage line (3px) runs the whole length; a solid orange leg (4.5px) overlays it into every finished lesson's stop.
 - **Start:** 12px forest-ink dot labelled "התחלה" in Rubik.
 - **Done stop:** 28px ember circle with a white Rubik numeral; status "נעשה" in rust.
 - **Current stop:** 36px white circle, 3.5px trail-blue ring, blue numeral, blue halo; its row becomes the "you are here" card (white, 12px corners, hairline ring, resting shadow) with "אתם כאן · <status>" in blue and the primary pill.
@@ -311,19 +311,22 @@ The course page drawn as a trail. The route is measured, not drawn by hand: afte
 A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline.
 
 ### Lesson Route Strip
-The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left: done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
+The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left, with a solid orange leg into each finished lesson's stop (the leg into the first shown stop is not drawn): done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
 
 ### Mini Route
-A small non-interactive route on course cards and the continue card, spanning the card width (320 x 32 viewBox). The trail keeps one gentle winding shape whatever the number of lessons: a smooth curve through five fixed knots, starting on the right. A wave per lesson turned long courses into a zigzag chain. Lessons sit at equal distances along the curve. Ahead is dashed sage; walked is solid orange, drawn on the same path up to the current lesson. The next lesson is ringed in blue (white on the dark card). Courses of up to 12 lessons get a dot per lesson. Longer courses show only the first and last lessons, a small marker every 5 lessons, and the ringed current one, so a 30-lesson course still reads as a trail. It replaces progress bars.
+A small non-interactive route on course cards and the continue card, spanning the card width (320 x 32 viewBox). The trail keeps one gentle winding shape whatever the number of lessons: a smooth curve through five fixed knots, starting on the right. A wave per lesson turned long courses into a zigzag chain. Lessons sit at equal distances along the curve. The curve is dashed sage; the leg into each finished lesson is solid orange, cut from the same path with a dash (the first lesson has no leg into it, only its done dot). The next lesson is ringed in blue (white on the dark card). Courses of up to 12 lessons get a dot per lesson. Longer courses show only the first and last lessons, a small marker every 5 lessons, and the ringed current one, so a 30-lesson course still reads as a trail. It replaces progress bars.
 
 ### Route Walk
-When a route has grown since the learner last saw it, the walked orange line draws forward from the previous stop to the new one instead of appearing at full length. On the course map it runs along the path after a stop is marked done or on returning from a lesson; in the lesson route strip it walks to the next stop after "להמשיך במסלול" (also inside the shifted 7-stop window of long courses); on the dashboard the course card and continue card mini routes extend after progress. 200ms delay, then 500-1100ms by distance on cubic-bezier(0.25, 1, 0.5, 1). Stops and the "you are here" ring take their new state at once; only the line moves. What each route last showed is remembered for the visit only, so opening the app, resizing and redrawing never replay it, and going back along the route just redraws. Reduced motion shows the new line at once.
+When a lesson is finished, the orange leg into its stop draws in from the previous stop instead of appearing at once. That happens wherever the route next shows it: in the lesson route strip right after "להמשיך במסלול" or "סמן כהושלם", on the course map after "סמן כהושלם" there or on returning from a lesson, and on the dashboard's course card and continue card. Several legs finished since a route was last seen draw in one after another, in route order. 200ms delay, then 600ms for one leg up to 1200ms in all (linear between legs, the last on cubic-bezier(0.25, 1, 0.5, 1)). Stops and the "you are here" ring take their new state at once; only the line moves. What each route last showed is remembered for the visit only, so opening the app, resizing, redrawing, moving between lessons and undoing never play it. Reduced motion shows the new leg at once.
 
 ### Folding Lesson Header
 The map-ground lesson header with contour lines. Once the reader scrolls past 48px the title folds away (grid rows to 0 and fade, 220ms on cubic-bezier(0.16, 1, 0.3, 1)) and returns above 12px; the course line and the route strip stay. Reduced motion turns the fold into an instant switch.
 
 ### Bottom Bar with Tutor Disc
-A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול". On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
+A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול", which also marks the lesson done when it was written and shown (never while it is being written or failed), with an undo toast. On the last lesson it becomes "סיום המסלול" with a checkered flag (marks it done, then the course map), or "למפת הקורס" once done. On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
+
+### Toast
+A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "בטל") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
 
 ### Dialogs
 White, 16px corners, floating shadow, a mist header band with a Suez One title and a 44px close button. They open with a scale from 95% (300ms), carry `role="dialog"` and `aria-modal`, take focus on open, trap Tab, close on Esc, and return focus to the opener.

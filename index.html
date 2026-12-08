@@ -146,7 +146,7 @@
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v55</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v56</span></h1>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -754,8 +754,10 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" role="status" aria-live="polite" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50">
-        הודעה
+    <!-- Holding the pointer or focus on it keeps it up (it may carry an undo) -->
+    <div id="toast" role="status" aria-live="polite" onpointerenter="app.holdToast()" onpointerleave="app.armToast()" onfocusin="app.holdToast()" onfocusout="app.armToast()" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] flex items-center gap-3 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50" style="visibility: hidden">
+        <span id="toast-text"></span>
+        <button id="toast-action" type="button" class="hidden -my-2 -ml-2 h-11 px-3 rounded-md font-bold underline underline-offset-4 decoration-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"></button>
     </div>
 
     <script>
@@ -1395,12 +1397,39 @@
                 `- ${n.lessonIndex == null ? '' : `(נכתבה אחרי שיעור ${n.lessonIndex + 1}) `}${n.text.replace(/\s+/g, ' ')}`).join('\n'),
 
             // --- UI Navigation ---
-            showToast: (msg, duration = 3000) => {
+            // A short message at the bottom. With an action ({ label, run }, e.g. undo) it can be tapped.
+            showToast: (msg, duration = 3000, action = null) => {
                 const t = document.getElementById('toast');
-                t.textContent = msg;
+                const btn = document.getElementById('toast-action');
+                document.getElementById('toast-text').textContent = msg;
+                btn.textContent = action ? action.label : '';
+                btn.classList.toggle('hidden', !action);
+                btn.onclick = action ? () => { window.app.hideToast(); action.run(); } : null;
+                t.classList.toggle('pointer-events-none', !action);
+                t.style.visibility = 'visible';
                 t.style.opacity = '1';
+                window.app.placeToast();
+                window.app.toastDuration = duration;
+                window.app.armToast();
+            },
+            // On the lesson screen it sits above the bottom bar, so it never covers "להמשיך במסלול"
+            placeToast: () => {
+                const bar = document.getElementById('lesson-bar');
+                const above = window.app.state.view === 'lesson' && bar.offsetParent !== null;
+                document.getElementById('toast').style.bottom = above ? `${Math.round(window.innerHeight - bar.getBoundingClientRect().top + 12)}px` : '';
+            },
+            armToast: () => {
                 clearTimeout(window.app.toastTimer);
-                window.app.toastTimer = setTimeout(() => t.style.opacity = '0', duration);
+                window.app.toastTimer = setTimeout(window.app.hideToast, window.app.toastDuration);
+            },
+            holdToast: () => clearTimeout(window.app.toastTimer),
+            hideToast: () => {
+                const t = document.getElementById('toast');
+                clearTimeout(window.app.toastTimer);
+                t.style.opacity = '0';
+                t.classList.add('pointer-events-none');
+                // Once faded, out of reach for Tab and screen readers too
+                window.app.toastTimer = setTimeout(() => { t.style.visibility = 'hidden'; }, 300);
             },
             
             // Each screen gets a browser-history entry, so the phone's back button moves back inside the app
@@ -1455,6 +1484,7 @@
                 
                 document.getElementById(`view-${viewId}`).classList.remove('hidden-view');
                 window.app.state.view = viewId;
+                window.app.placeToast(); // a toast shown just before (e.g. "סיום המסלול") follows to the new screen
 
                 if (!fromHistory) {
                     const entry = window.app.historyEntry();
@@ -2423,7 +2453,7 @@ ${JSON.stringify(p.lessons)}
 
             // A small, non-interactive picture of a course's route. The trail keeps one gentle winding shape whatever the
             // number of lessons (a wave per lesson turns long courses into a zigzag), and the lessons sit at equal
-            // distances along it. Up to 12 lessons each gets a dot; longer courses show the walked part, "you are here",
+            // distances along it. Up to 12 lessons each gets a dot; longer courses show the finished legs, "you are here",
             // a small marker every 5 lessons, and the start and end. `dark` for use on the forest continue card.
             miniRoute: (course, current, dark = false) => {
                 const n = course.syllabus.length;
@@ -2451,7 +2481,6 @@ ${JSON.stringify(p.lessons)}
                 });
                 const at = (f) => samples.find(s => s[2] >= f * len - 0.01) || samples[samples.length - 1];
                 const frac = (i) => n > 1 ? i / (n - 1) : 0;
-                const reach = current >= 0 ? frac(current) : 1;
                 const ahead = dark ? 'rgba(255,255,255,0.45)' : '#9fb3a6';
                 const ground = dark ? '#1d2b24' : '#fff';
                 const ring = dark ? '#ffffff' : '#1e5fa8';
@@ -2466,11 +2495,17 @@ ${JSON.stringify(p.lessons)}
                 const dots = shown.map(i => dot(i, many && i !== 0 && i !== n - 1 ? 2.2 : 3.4)).join('');
                 const here = current >= 0 ? (() => { const [x, y] = at(frac(current));
                     return `<circle cx="${x}" cy="${y}" r="5" fill="${ground}" stroke="${ring}" stroke-width="2.2"/>`; })() : '';
-                // The walked part is always drawn (at 0 it is hidden under "you are here") so it can walk on later (playWalks)
-                return `<svg class="block w-full" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+                // Orange means done: the leg leading into each finished lesson, cut from the whole curve with a dash
+                // (pathLength 1000 = the curve's length) so it can draw in later (playWalks)
+                const done = course.syllabus.map(l => l.completed);
+                const legs = done.map((isDone, i) => {
+                    if (!isDone || i === 0) return '';
+                    const s = frac(i - 1) * 1000, l = (frac(i) - frac(i - 1)) * 1000;
+                    return `<path data-leg="${i}" data-len="${l.toFixed(1)}" d="${d}" pathLength="1000" fill="none" stroke="#e2621b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${l.toFixed(1)} 2000" stroke-dashoffset="${(-s).toFixed(1)}"/>`;
+                }).join('');
+                return `<svg class="block w-full" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" data-walk="${dark ? 'continue' : 'card'}:${course.id}" data-done="${done.map(x => x ? 1 : 0).join('')}">
                     <path d="${d}" fill="none" stroke="${ahead}" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
-                    <path d="${d}" pathLength="1000" fill="none" stroke="#e2621b" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1000 1000" stroke-dashoffset="${(1000 - reach * 1000).toFixed(1)}" data-walk="${dark ? 'continue' : 'card'}:${course.id}" data-reach="${reach}"/>
-                    ${dots}${here}</svg>`;
+                    ${legs}${dots}${here}</svg>`;
             },
 
             // The course with the most recent activity - studied, or just created - that still has a lesson to do
@@ -2593,7 +2628,7 @@ ${JSON.stringify(p.lessons)}
                     el.className = `relative flex items-start gap-3 ${here ? 'my-3' : ''}`;
                     el.innerHTML = `
                         <span class="w-11 flex justify-center shrink-0 ${here ? 'pt-3' : 'pt-2.5'}">
-                            <span data-trail-point="stop" data-walked="${done || here ? 1 : 0}" class="relative ${index % 2 ? 'translate-x-1.5' : '-translate-x-1.5'} ${marker} rounded-full flex items-center justify-center font-num text-[13px] font-semibold" aria-hidden="true">${index + 1}</span>
+                            <span data-trail-point="stop" data-walked="${done ? 1 : 0}" class="relative ${index % 2 ? 'translate-x-1.5' : '-translate-x-1.5'} ${marker} rounded-full flex items-center justify-center font-num text-[13px] font-semibold" aria-hidden="true">${index + 1}</span>
                         </span>
                         <div class="relative flex-1 min-w-0 rounded-xl focus-within:ring-2 focus-within:ring-trail-blue ${here ? 'bg-white ring-1 ring-brand-100 shadow-sm p-3' : 'py-2'}">
                             <h3 class="font-bold text-trail-ink leading-snug"><button onclick="app.startLesson(${index})" class="stretched-target text-right outline-none"><span class="sr-only">שיעור ${index + 1}: </span>${window.app.escapeHtml(lesson.title)}</button></h3>
@@ -2632,7 +2667,7 @@ ${JSON.stringify(p.lessons)}
                 const pts = [...map.querySelectorAll('[data-trail-point]')].map(el => {
                     const r = el.getBoundingClientRect();
                     return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top,
-                        walked: el.dataset.trailPoint === 'start' || el.dataset.walked === '1' };
+                        walked: el.dataset.walked === '1' }; // a finished lesson's stop
                 });
                 if (pts.length < 2) { svg.innerHTML = ''; return; }
                 const seg = (a, b, i) => {
@@ -2640,46 +2675,49 @@ ${JSON.stringify(p.lessons)}
                     return `C ${a.x + w} ${a.y + d} ${b.x + w} ${b.y - d} ${b.x} ${b.y}`;
                 };
                 const path = (n) => `M ${pts[0].x} ${pts[0].y} ` + pts.slice(1, n).map((p, i) => seg(pts[i], p, i)).join(' ');
-                let lastWalked = 0;
-                pts.forEach((p, i) => { if (p.walked) lastWalked = i; });
-                const from = window.app.walkFrom(`map:${window.app.state.currentCourseId}`, lastWalked);
+                // Orange means done: every leg that leads into a finished lesson, wherever it is on the route
+                const leg = (i) => `M ${pts[i - 1].x} ${pts[i - 1].y} ${seg(pts[i - 1], pts[i], i - 1)}`;
+                const walked = pts.map((p, i) => i > 0 && p.walked);
+                const fresh = window.app.walkFresh(`map:${window.app.state.currentCourseId}`, walked);
                 svg.setAttribute('width', box.width);
                 svg.setAttribute('height', box.height);
                 svg.innerHTML = `<path d="${path(pts.length)}" fill="none" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"/>`
-                    + (lastWalked > 0 ? `<path d="${path(lastWalked + 1)}" fill="none" stroke="#e2621b" stroke-width="4.5" stroke-linecap="round"/>` : '');
-                if (lastWalked > 0 && from !== null) {
-                    // Walk on from the stop reached before: measure both lengths on the walked path itself
-                    const walked = svg.lastElementChild;
-                    const total = walked.getTotalLength();
-                    walked.setAttribute('d', path(from + 1));
-                    const start = walked.getTotalLength();
-                    walked.setAttribute('d', path(lastWalked + 1));
-                    walked.setAttribute('stroke-dasharray', `${total} ${total}`);
-                    window.app.walkAnimate(walked, { strokeDashoffset: `${total - start}px` }, { strokeDashoffset: '0px' }, 450 + 1.5 * (total - start));
-                }
+                    + walked.map((w, i) => w ? `<path data-leg="${i}" d="${leg(i)}" fill="none" stroke="#e2621b" stroke-width="4.5" stroke-linecap="round"/>` : '').join('');
+                window.app.walkSteps(fresh.map(i => {
+                    const el = svg.querySelector(`[data-leg="${i}"]`), len = el.getTotalLength();
+                    el.setAttribute('stroke-dasharray', `${len} ${len}`);
+                    return { el, from: { strokeDashoffset: `${len}px` }, to: { strokeDashoffset: '0px' } };
+                }));
             },
 
-            // The walked (orange) part of a route draws forward from where the learner last saw it. What each route
-            // last showed is remembered for this visit only, so opening the app, resizing or redrawing never replays it.
+            // A leg turns orange when its lesson is finished, and it draws in when that happened since the route was last
+            // seen. What each route last showed is remembered for this visit only, so opening the app, resizing or
+            // redrawing never replays it.
             walkSeen: {},
-            // Records what a route shows now; returns what it showed before when it has grown since and motion is allowed
-            walkFrom: (key, value) => {
+            // Records which entries a route shows as done; returns the ones finished since it was last seen
+            // (none on first sight, after an undo, or under reduced motion)
+            walkFresh: (key, done) => {
                 const prev = window.app.walkSeen[key];
-                window.app.walkSeen[key] = value;
-                if (prev === undefined || value <= prev) return null;
-                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-                return prev;
+                window.app.walkSeen[key] = done.slice();
+                if (!prev || prev.length !== done.length) return [];
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return [];
+                return done.reduce((fresh, d, i) => d && !prev[i] ? [...fresh, i] : fresh, []);
             },
-            walkAnimate: (el, from, to, duration) => {
-                if (!el || !el.animate) return;
-                el.animate([from, to], { duration: Math.round(Math.min(1100, duration)), delay: 200, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'backwards' });
+            // Draws legs in one after another, in route order: steps are { el, from, to } keyframes
+            walkSteps: (steps) => {
+                if (!steps.length || !steps[0].el.animate) return;
+                const each = Math.min(1200, 350 + 250 * steps.length) / steps.length;
+                steps.forEach((s, k) => s.el.animate([s.from, s.to], {
+                    duration: Math.round(each), delay: Math.round(200 + k * each), fill: 'backwards',
+                    easing: k === steps.length - 1 ? 'cubic-bezier(0.25, 1, 0.5, 1)' : 'linear'
+                }));
             },
-            // For routes rendered as markup (the mini routes): animate each walked path that carries data-walk
+            // For routes rendered as markup (the mini routes): each svg[data-walk] lists its done lessons in data-done
             playWalks: (root) => {
-                root.querySelectorAll('path[data-walk]').forEach(p => {
-                    const to = parseFloat(p.dataset.reach), from = window.app.walkFrom(p.dataset.walk, to);
-                    if (from !== null) window.app.walkAnimate(p, { strokeDashoffset: `${1000 - from * 1000}px` },
-                        { strokeDashoffset: `${1000 - to * 1000}px` }, 500 + 700 * (to - from));
+                root.querySelectorAll('svg[data-walk]').forEach(svg => {
+                    const fresh = window.app.walkFresh(svg.dataset.walk, [...svg.dataset.done].map(c => c === '1'));
+                    window.app.walkSteps(fresh.map(i => svg.querySelector(`[data-leg="${i}"]`)).filter(Boolean)
+                        .map(el => ({ el, from: { strokeDasharray: '0px 2000px' }, to: { strokeDasharray: `${el.dataset.len}px 2000px` } })));
                 });
             },
 
@@ -2944,6 +2982,7 @@ ${notes}` : ''}`;
 
                 window.app.isolateLatin(document.getElementById('lesson-content'));
                 window.app.updateLessonButtons(course, lessonIndex);
+                window.app.updateLessonBar(course, lessonIndex); // written now: on the last lesson the bar can offer "סיום המסלול"
                 document.getElementById('lesson-nav').classList.remove('hidden');
 
                 window.app.renderQuizSection(course, lessonIndex);
@@ -3237,8 +3276,8 @@ ${lessonText}
                 else if (top < 12) header.classList.remove('is-compact');
             },
 
-            // The route strip in the lesson header: up to 7 stops (a window around this lesson in longer courses),
-            // walked part solid orange, this lesson ringed blue with "you are here"; every stop is a button to that lesson
+            // The route strip in the lesson header: up to 7 stops (a window around this lesson in longer courses), the leg
+            // into each finished lesson solid orange, this lesson ringed blue with "you are here"; every stop is a button
             renderLessonRoute: (course, current) => {
                 const nav = document.getElementById('lesson-route');
                 const n = course.syllabus.length, max = 7;
@@ -3256,11 +3295,17 @@ ${lessonText}
                 const stubs = (from > 0 ? `<path d="M ${W} 30 L ${x0} ${pts[0].y}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '')
                     + (to < n - 1 ? `<path d="M ${x1} ${pts[pts.length - 1].y} L 0 30" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="2 5" ${line}/>` : '');
                 const layer = `class="absolute inset-0 w-full h-[56px]" viewBox="0 0 ${W} 56" preserveAspectRatio="none" aria-hidden="true"`;
-                // The walked part is its own layer so it can be revealed from the right (the start) as it walks on
+                // Orange legs: into each shown stop whose lesson is done. A leg finished since the strip was last seen gets
+                // its own layer, revealed from the right (where the leg starts) as it draws in
+                const fresh = window.app.walkFresh(`strip:${course.id}`, course.syllabus.map(l => l.completed));
+                const walkedLegs = pts.map((p, k) => k > 0 && course.syllabus[p.i].completed ? k : 0).filter(k => k > 0);
+                const freshLegs = walkedLegs.filter(k => fresh.includes(pts[k].i));
+                const legPath = (k) => `<path d="${curve([pts[k - 1], pts[k]])}" stroke="#e2621b" stroke-width="4.5" ${line}/>`;
+                const settled = walkedLegs.filter(k => !freshLegs.includes(k));
                 const svg = `<svg ${layer}>${stubs}
                     <path d="${curve(pts)}" stroke="#9fb3a6" stroke-width="3" stroke-dasharray="5 7" ${line}/></svg>`
-                    + (here > 0 ? `<svg ${layer} id="lesson-route-walked"><path d="${curve(pts.slice(0, here + 1))}" stroke="#e2621b" stroke-width="4.5" ${line}/></svg>` : '');
-                const walkedFrom = window.app.walkFrom(`strip:${course.id}`, current);
+                    + (settled.length ? `<svg ${layer}>${settled.map(legPath).join('')}</svg>` : '')
+                    + freshLegs.map(k => `<svg ${layer} data-strip-leg="${k}">${legPath(k)}</svg>`).join('');
                 const esc = window.app.escapeHtml;
                 const stops = pts.map(p => {
                     const done = course.syllabus[p.i].completed, isHere = p.i === current;
@@ -3273,27 +3318,26 @@ ${lessonText}
                 }).join('');
                 const label = here >= 0 ? `<span class="absolute -translate-x-1/2 top-[56px] font-num text-[11px] font-semibold text-trail-blue whitespace-nowrap" style="left:${(pts[here].x / W * 100).toFixed(2)}%" aria-hidden="true">אתם כאן</span>` : '';
                 nav.innerHTML = svg + stops + label;
-                // Moving on along the route (e.g. "להמשיך במסלול"): the line walks from the previous stop to this one
-                const prevAt = walkedFrom === null ? -1 : pts.findIndex(p => p.i === walkedFrom);
-                if (here > 0 && prevAt >= 0) {
-                    const edge = (k) => `inset(0 0 0 calc(${(pts[k].x / W * 100).toFixed(2)}% - 4px))`;
-                    window.app.walkAnimate(document.getElementById('lesson-route-walked'), { clipPath: edge(prevAt) }, { clipPath: edge(here) },
-                        500 + 700 * (pts[prevAt].x - pts[here].x) / (x0 - x1));
-                }
+                const edge = (k) => `inset(0 0 0 calc(${(pts[k].x / W * 100).toFixed(2)}% - 4px))`;
+                window.app.walkSteps(freshLegs.map(k => ({ el: nav.querySelector(`[data-strip-leg="${k}"]`), from: { clipPath: edge(k - 1) }, to: { clipPath: edge(k) } })));
             },
 
             // The bottom bar: where the trail goes next
             updateLessonBar: (course, index) => {
                 const next = index + 1 < course.syllabus.length ? index + 1 : -1;
+                const lesson = course.syllabus[index];
+                const finish = next < 0 && lesson.contentData && !lesson.completed; // the last lesson, read and not yet done
                 const btn = document.getElementById('lesson-next-btn');
                 document.getElementById('lesson-next-label').textContent = next >= 0 ? `השיעור הבא · ${next + 1}` : 'זה השיעור האחרון';
                 document.getElementById('lesson-next-title').textContent = next >= 0 ? course.syllabus[next].title : 'סוף המסלול';
-                btn.innerHTML = next >= 0 ? 'להמשיך במסלול <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>' : 'למפת הקורס';
-                btn.onclick = next >= 0 ? () => window.app.goToNextLesson() : () => window.app.backToSyllabus();
+                btn.innerHTML = next >= 0 ? 'להמשיך במסלול <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>'
+                    : finish ? 'סיום המסלול <i class="fa-solid fa-flag-checkered text-sm" aria-hidden="true"></i>' : 'למפת הקורס';
+                btn.onclick = next >= 0 || finish ? () => window.app.goToNextLesson() : () => window.app.backToSyllabus();
                 window.app.isolateLatin(document.getElementById('lesson-next-title'));
             },
 
-            // --- End of lesson: marking as done and moving on are separate ---
+            // --- End of lesson: moving on along the route marks the lesson done (goToNextLesson);
+            // "סמן כהושלם" marks it without moving on ---
             updateLessonButtons: (course, index) => {
                 const done = course.syllabus[index].completed;
                 const btn = document.getElementById('complete-lesson-btn');
@@ -3306,10 +3350,11 @@ ${lessonText}
                 btn.title = done ? 'לחץ כדי לבטל את הסימון' : '';
             },
 
-            setLessonCompleted: (course, index, done) => {
+            setLessonCompleted: (course, index, done, toast = true) => {
                 course.syllabus[index].completed = done;
                 window.app.updateProgress(course);
                 window.app.saveCoursesToStorage();
+                if (!toast) return;
                 if (done && course.progress === course.syllabus.length) window.app.showToast('כל הכבוד! סיימת את כל הקורס! 🏆', 4000);
                 else if (done) window.app.showToast('השיעור סומן כהושלם');
             },
@@ -3319,7 +3364,19 @@ ${lessonText}
                 const index = window.app.state.currentLessonIndex;
                 window.app.setLessonCompleted(course, index, !course.syllabus[index].completed);
                 window.app.updateLessonButtons(course, index);
+                window.app.updateLessonBar(course, index);
                 window.app.renderLessonRoute(course, index);
+            },
+
+            // Progress changed from outside the screen's own controls (an undo in a toast): redraw what shows it
+            refreshProgress: (course) => {
+                const s = window.app.state;
+                if (s.view === 'lesson' && s.currentCourseId === course.id) {
+                    window.app.renderLessonRoute(course, s.currentLessonIndex);
+                    window.app.updateLessonBar(course, s.currentLessonIndex);
+                    window.app.updateLessonButtons(course, s.currentLessonIndex);
+                } else if (s.view === 'syllabus' && s.currentCourseId === course.id) window.app.openCourse(course.id, true, true);
+                else if (s.view === 'dashboard') window.app.renderDashboard();
             },
 
             // From the syllabus, without opening the lesson - so also a lesson that was never written
@@ -3335,10 +3392,28 @@ ${lessonText}
                 if (prev >= 0) window.app.startLesson(prev);
             },
 
+            // "להמשיך במסלול" / "סיום המסלול": walking on is finishing. The lesson is marked done when it was written and
+            // shown (not while it is still being written or failed), with an undo; then the next lesson opens, or after
+            // the last one the course map
             goToNextLesson: () => {
                 const course = window.app.getCurrentCourse();
-                const next = window.app.state.currentLessonIndex + 1;
-                if (next < course.syllabus.length) window.app.startLesson(next);
+                const index = window.app.state.currentLessonIndex;
+                const lesson = course.syllabus[index];
+                const next = index + 1 < course.syllabus.length ? index + 1 : -1;
+                if (lesson.contentData && !lesson.completed) {
+                    window.app.setLessonCompleted(course, index, true, false);
+                    const all = course.progress === course.syllabus.length;
+                    window.app.showToast(all ? 'כל הכבוד! סיימת את כל הקורס! 🏆' : `שיעור ${index + 1} הושלם`, 6000, {
+                        label: 'בטל',
+                        run: () => {
+                            window.app.setLessonCompleted(course, index, false, false);
+                            window.app.refreshProgress(course);
+                            window.app.showToast('הסימון בוטל');
+                        }
+                    });
+                }
+                if (next >= 0) window.app.startLesson(next);
+                else window.app.backToSyllabus();
             },
 
             // --- Chat focused on text selected in the lesson ---
