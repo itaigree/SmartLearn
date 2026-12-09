@@ -159,7 +159,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v59</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v60</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -2911,18 +2911,37 @@ ${JSON.stringify(p.lessons)}
                 .trim(),
 
             // A code block scrolls sideways when it is wider than the screen: give it a Tab stop and a name
-            reachableCode: (root) => root.querySelectorAll('pre').forEach(pre => {
+            reachableCode: (root) => [...(root.matches('pre') ? [root] : []), ...root.querySelectorAll('pre')].forEach(pre => {
                 pre.tabIndex = 0; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', 'קוד');
             }),
+
+            // Puts lesson html on screen block by block: top-level blocks whose source hasn't changed stay as they are.
+            // While a lesson streams in only its last block is still growing, so each frame redraws that block alone -
+            // a selection in an earlier paragraph survives, a screen reader keeps its place, and the work per frame
+            // stays small however long the lesson gets. Each block remembers its source (before Latin isolation).
+            putLessonHtml: (html) => {
+                const content = document.getElementById('lesson-content');
+                const tpl = document.createElement('template');
+                tpl.innerHTML = window.app.sanitizeHtml(html.trim());
+                const fresh = [...tpl.content.childNodes];
+                const src = (n) => n.nodeType === 1 ? n.outerHTML : n.nodeValue;
+                const old = [...content.childNodes];
+                let keep = 0;
+                while (keep < fresh.length && keep < old.length && old[keep].lessonSrc === src(fresh[keep])) keep++;
+                old.slice(keep).forEach(n => n.remove());
+                fresh.slice(keep).forEach(n => {
+                    n.lessonSrc = src(n);
+                    content.appendChild(n);
+                    if (n.nodeType === 1) { window.app.isolateLatin(n); window.app.reachableCode(n); }
+                });
+            },
 
             renderStreamingContent: (text) => {
                 // Drop a half-written tag at the end so it doesn't flash as raw text
                 const html = window.app.cleanLessonHtml(text).replace(/<[^>]*$/, '');
                 if (!html) return;
                 document.getElementById('lesson-loading').classList.add('hidden');
-                document.getElementById('lesson-content').innerHTML = window.app.sanitizeHtml(html);
-                window.app.isolateLatin(document.getElementById('lesson-content'));
-                window.app.reachableCode(document.getElementById('lesson-content'));
+                window.app.putLessonHtml(html);
                 document.getElementById('lesson-streaming').classList.remove('hidden');
             },
 
@@ -3039,10 +3058,8 @@ ${notes}` : ''}`;
                 }
                 document.getElementById('lesson-loading').classList.add('hidden');
                 document.getElementById('lesson-streaming').classList.add('hidden');
-                document.getElementById('lesson-content').innerHTML = window.app.sanitizeHtml(lessonData.content);
-
-                window.app.isolateLatin(document.getElementById('lesson-content'));
-                window.app.reachableCode(document.getElementById('lesson-content'));
+                // Just finished streaming: the blocks already on screen stay (no jump, the selection survives)
+                window.app.putLessonHtml(lessonData.content);
                 window.app.updateLessonButtons(course, lessonIndex);
                 window.app.updateLessonBar(course, lessonIndex); // written now: on the last lesson the bar can offer "סיום המסלול"
                 document.getElementById('lesson-nav').classList.remove('hidden');
