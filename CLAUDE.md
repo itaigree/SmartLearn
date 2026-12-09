@@ -2,6 +2,14 @@
 
 Single-file PWA (`index.html` + `sw.js`) that builds personal courses with the Google Gemini API.
 
+## Building the CSS
+Tailwind is compiled ahead of time into the `<style id="tailwind">` block in `index.html`'s head; there is
+no Tailwind in the browser. The config is `tailwind.config.js`; `build.js` does the compiling.
+- Once per checkout: `npm install`
+- After adding or changing Tailwind classes in `index.html`, or editing `tailwind.config.js`: `npm run build`
+- Before every commit: `npm run check` (fails if the block is out of date). Never edit the block by hand.
+- Class names must appear whole in the source (no `'bg-' + color`), or the build can't see them.
+
 ## Versioning
 On every change, bump the version in **both** places, keeping them equal:
 - `sw.js`: `CACHE_NAME = 'smartlearn-cache-vN'`

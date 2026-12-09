@@ -1,5 +1,5 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v65';
+const CACHE_NAME = 'smartlearn-cache-v66';
 const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.png', './icon-trail-512.png', './icon-trail-badge.png'];
 
 self.addEventListener('install', event => {
@@ -22,9 +22,9 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Design files the app loads from CDNs (Tailwind, fonts, icons). Kept in the cache so already-written
+// Design files the app loads from CDNs (fonts, icons; Tailwind is compiled into index.html). Kept in the cache so already-written
 // lessons can be read without internet; served from cache and refreshed in the background.
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
