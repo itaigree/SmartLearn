@@ -86,6 +86,7 @@
             animation: spin 1s linear infinite;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .loader { animation-duration: 3s; } }
 
         /* Lesson Content Styling */
         .lesson-content { max-width: 40rem; }
@@ -122,6 +123,11 @@
            back button's words - so the back and settings buttons never leave the screen (see fitHeader) */
         .is-tight .brand-name, .is-tighter .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .is-tight .brand-version { display: none; }
+        /* The lesson bar gives way the same way: when the way-forward pill and the tutor button don't fit beside the
+           next-lesson preview, the preview steps aside (screen readers still read it), the pill takes its room and may
+           wrap, and the tutor button never leaves the screen (see fitLessonBar) */
+        .bar-tight #lesson-next-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .bar-tight #lesson-next-btn { flex: 1 1 auto; min-width: 0; height: auto; min-height: 2.75rem; padding-top: 0.375rem; padding-bottom: 0.375rem; justify-content: center; text-align: center; line-height: 1.25; }
         /* A card or row whose whole surface is one real button (keyboard and screen readers reach it); inner controls sit above it */
         .stretched-target::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
         .above-stretched { position: relative; z-index: 1; }
@@ -166,7 +172,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v64</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v65</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -328,7 +334,7 @@
                     <div class="relative mx-auto max-w-[45rem] sm:max-w-[44rem] md:max-w-[45rem] px-5 sm:px-8 md:px-10 pt-3">
                         <p class="font-num text-[13px] font-medium text-trail-moss truncate"><span id="lesson-course-name"></span> · <span id="lesson-counter"></span></p>
                         <div class="lesson-title-wrap"><h2 id="lesson-current-title" class="font-display text-[1.625rem] sm:text-[1.75rem] leading-snug text-trail-ink line-clamp-2 pt-0.5"></h2></div>
-                        <nav id="lesson-route" class="relative h-[74px]" aria-label="השיעורים בקורס"></nav>
+                        <nav id="lesson-route" class="relative h-[calc(58px+1rem)]" aria-label="השיעורים בקורס"></nav>
                     </div>
                 </header>
 
@@ -406,13 +412,13 @@
                 </div>
                 <!-- The way forward, always in reach: the next lesson, and on phones the tutor -->
                 <div id="lesson-bar" class="shrink-0 border-t border-brand-100 bg-white">
-                    <div class="mx-auto max-w-[45rem] sm:max-w-[44rem] md:max-w-[45rem] px-5 sm:px-8 md:px-10 py-2.5 flex items-center gap-3">
-                        <div class="flex-1 min-w-0">
+                    <div id="lesson-bar-row" class="mx-auto max-w-[45rem] sm:max-w-[44rem] md:max-w-[45rem] px-5 sm:px-8 md:px-10 py-2.5 flex items-center gap-3">
+                        <div id="lesson-next-info" class="flex-1 min-w-0">
                             <p id="lesson-next-label" class="font-num text-xs font-medium text-trail-moss"></p>
                             <p id="lesson-next-title" class="font-bold text-trail-ink truncate"></p>
                         </div>
                         <button id="lesson-next-btn" class="h-11 px-5 rounded-full bg-trail-ink hover:bg-brand-900 text-white font-semibold flex items-center gap-2 shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
-                        <button id="chat-fab" aria-label="לשאול את המורה" title="לשאול את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                        <button id="chat-fab" aria-label="לשאול את המורה" title="לשאול את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden shrink-0 w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-comments" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -824,8 +830,8 @@
                 window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.syncChatPanel);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
-                window.addEventListener('resize', () => { window.app.drawTrail(); window.app.fitHeader(); });
-                if (document.fonts) document.fonts.ready.then(() => { window.app.drawTrail(); window.app.fitHeader(); });
+                window.addEventListener('resize', () => { window.app.drawTrail(); window.app.fitHeader(); window.app.fitLessonBar(); });
+                if (document.fonts) document.fonts.ready.then(() => { window.app.drawTrail(); window.app.fitHeader(); window.app.fitLessonBar(); });
                 window.app.fitHeader();
                 document.addEventListener('touchstart', window.app.onTouchStart, { passive: true });
                 document.addEventListener('touchend', window.app.onTouchEnd, { passive: true });
@@ -1572,6 +1578,7 @@
                     backBtn.onclick = viewId === 'lesson' ? () => window.app.backToSyllabus() : () => window.app.goBack();
                 }
                 window.app.fitHeader();
+                window.app.fitLessonBar();
             },
             
             // The header is one row; with large text it gives way step by step (CSS .is-tight / .is-tighter):
@@ -3568,6 +3575,16 @@ ${lessonText}
                     : finish ? 'סיום המסלול <i class="fa-solid fa-flag-checkered text-sm" aria-hidden="true"></i>' : 'למפת הקורס';
                 btn.onclick = next >= 0 || finish ? () => window.app.goToNextLesson() : () => window.app.backToSyllabus();
                 window.app.isolateLatin(document.getElementById('lesson-next-title'));
+                window.app.fitLessonBar();
+            },
+
+            // Give way when the preview would be squeezed under 6 text-widths or the buttons would leave the screen
+            fitLessonBar: () => {
+                const row = document.getElementById('lesson-bar-row');
+                if (!row || !row.offsetWidth) return; // lesson view not showing
+                row.classList.remove('bar-tight');
+                const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+                if (row.scrollWidth > row.clientWidth + 1 || document.getElementById('lesson-next-info').offsetWidth < 6 * rem) row.classList.add('bar-tight');
             },
 
             // --- End of lesson: moving on along the route marks the lesson done (goToNextLesson);
@@ -3967,7 +3984,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                             ${log ? `
                             <details class="mt-2 text-xs text-slate-500">
                                 <summary class="cursor-pointer select-none">פרטים טכניים</summary>
-                                <pre dir="ltr" class="mt-1 p-2 bg-slate-50 rounded text-left whitespace-pre-wrap break-all font-mono text-[11px] leading-snug">${esc(log)}</pre>
+                                <pre dir="ltr" class="mt-1 p-2 bg-slate-50 rounded text-left whitespace-pre-wrap break-all font-mono text-xs leading-snug">${esc(log)}</pre>
                             </details>` : ''}
                         </div>
                     </div>

@@ -25,6 +25,11 @@ typography:
     fontSize: "2.25rem"
     fontWeight: 400
     lineHeight: 1.25
+  display-phone:
+    fontFamily: "Suez One, serif"
+    fontSize: "1.75rem"
+    fontWeight: 400
+    lineHeight: 1.25
   headline:
     fontFamily: "Suez One, serif"
     fontSize: "1.625rem"
@@ -50,6 +55,11 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.375
+  body-field:
+    fontFamily: "Assistant, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
   label:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.75rem"
@@ -62,6 +72,7 @@ typography:
     lineHeight: 1
     fontFeature: "tnum"
 rounded:
+  sm: "4px"
   md: "6px"
   lg: "8px"
   xl: "12px"
@@ -265,7 +276,7 @@ Mostly flat with tonal layering: white paper sits on pale map ground, separated 
 
 ## Shapes
 
-Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
+Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons; 4px only for scrollbar thumbs and the technical-details box in a tutor error.
 
 Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the lesson strip, a fixed five-knot winding curve in mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
 
@@ -317,7 +328,7 @@ The course page drawn as a trail. The route is measured, not drawn by hand: afte
 A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline. Each fact is said once: the Rubik line under the course title gives the size ("6 שיעורים"), the board gives progress ("2 הושלמו, 4 שיעורים לפניכם", "עוד לא התחלתם").
 
 ### Lesson Route Strip
-The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left, with a solid orange leg into each finished lesson's stop (the leg into the first shown stop is not drawn): done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
+The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left, with a solid orange leg into each finished lesson's stop (the leg into the first shown stop is not drawn): done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`. The strip is 58px plus one line of label text tall, so "אתם כאן" keeps its room under the stops as the text grows.
 
 ### Mini Route
 A small non-interactive route on course cards and the continue card, spanning the card width (320 x 32 viewBox). The trail keeps one gentle winding shape whatever the number of lessons: a smooth curve through five fixed knots, starting on the right. A wave per lesson turned long courses into a zigzag chain. Lessons sit at equal distances along the curve. The curve is dashed sage; the leg into each finished lesson is solid orange, cut from the same path with a dash (the first lesson has no leg into it, only its done dot). The next lesson is ringed in blue (white on the dark card). Courses of up to 12 lessons get a dot per lesson. Longer courses show only the first and last lessons, a small marker every 5 lessons, and the ringed current one, so a 30-lesson course still reads as a trail. It replaces progress bars.
@@ -332,7 +343,7 @@ Finishing the last lesson is the one celebrated moment, and it is told in the ro
 The map-ground lesson header with contour lines. Once the reader scrolls past 48px the title folds away (grid rows to 0 and fade, 220ms on cubic-bezier(0.16, 1, 0.3, 1)) and returns above 12px; the course line and the route strip stay. Reduced motion turns the fold into an instant switch.
 
 ### Bottom Bar with Tutor Disc
-A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול", which also marks the lesson done when it was written and shown (never while it is being written or failed), with an undo toast. On the last lesson it becomes "סיום המסלול" with a checkered flag (marks it done, then the course map), or "למפת הקורס" once done. On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
+A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול", which also marks the lesson done when it was written and shown (never while it is being written or failed), with an undo toast. On the last lesson it becomes "סיום המסלול" with a checkered flag (marks it done, then the course map), or "למפת הקורס" once done. On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet. When the preview would be squeezed below six text-widths, or the buttons would leave the screen (a 320px phone, or 130% text and up), the bar gives way like the header: the preview becomes screen-reader-only, the pill takes its room and may wrap to two lines, and the tutor disc never shrinks.
 
 ### Tutor Sheet / Sidebar
 From 768px up the tutor is a sidebar beside the lesson (`role="complementary"`). On phones it is a bottom sheet (70dvh, 16px top corners, Sheet shadow) that slides up over the bottom bar. While closed it is `inert`: no Tab stops off-screen and nothing read aloud. While open it is a modal dialog: it takes focus on itself (not its field, so the keyboard doesn't cover the answer), Tab stays inside, Esc and the phone's back button close it, and focus returns to what opened it or to the tutor disc. The lesson above stays scrollable and selectable. The writing dots bounce only when motion is allowed and are named "המורה כותב תשובה"; a finished answer, or what went wrong, is read aloud once, whole.
