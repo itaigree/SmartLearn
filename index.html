@@ -119,6 +119,10 @@
         /* Placeholders readable at 4.5:1 (the browser default gray is ~2.5:1) */
         input::placeholder, textarea::placeholder { color: #5a7264; opacity: 1; }
         [role="dialog"]:focus { outline: none; }
+        /* Large text (Android font size): the header row gives way - first the name and build number, then the
+           back button's words - so the back and settings buttons never leave the screen (see fitHeader) */
+        .is-tight .brand-name, .is-tighter .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .is-tight .brand-version { display: none; }
         /* A card or row whose whole surface is one real button (keyboard and screen readers reach it); inner controls sit above it */
         .stretched-target::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
         .above-stretched { position: relative; z-index: 1; }
@@ -142,25 +146,25 @@
 <body class="text-slate-800 antialiased flex flex-col overflow-hidden">
 
     <header class="bg-white border-b border-brand-100 z-10 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2 min-w-0">
+        <div id="header-row" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 shrink-0">
                 <!-- The mark and name go home: a real link, so the keyboard and screen readers reach it too -->
-                <a href="./" onclick="event.preventDefault(); app.navigate('dashboard')" aria-label="SmartLearn - לדף הבית" class="flex items-center gap-2 min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-trail-blue">
+                <a href="./" onclick="event.preventDefault(); app.navigate('dashboard')" aria-label="SmartLearn - לדף הבית" class="flex items-center justify-center gap-2 shrink-0 min-w-[44px] min-h-[44px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-trail-blue">
                 <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
                     <rect width="32" height="32" rx="8" fill="#1d2b24"/>
                     <path d="M24 7.5 C12 7.5 9.5 12.5 13 15.5 C16.5 18.5 23 18 21.5 22.5 C20.5 25.5 14 25.5 9 25.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
+                <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="text-xs text-slate-500 font-normal" aria-hidden="true">v58</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v59</span>
             </div>
             
-            <div id="nav-actions" class="flex items-center gap-4">
+            <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
                 <button id="back-btn" class="hidden min-h-[44px] px-2 text-sm font-medium text-slate-600 hover:text-brand-700 transition-colors" onclick="app.goBack()">
-                    <i class="fa-solid fa-arrow-right ml-1" aria-hidden="true"></i> <span id="back-btn-label">הקורסים שלי</span>
+                    <i class="fa-solid fa-arrow-right ml-1" aria-hidden="true"></i> <span id="back-btn-label" class="back-label">הקורסים שלי</span>
                 </button>
                 <button onclick="app.openSettingsModal()" class="w-11 h-11 flex items-center justify-center text-slate-500 hover:text-brand-700 transition-colors" title="הגדרות" aria-label="הגדרות">
                     <i class="fa-solid fa-gear"></i>
@@ -323,9 +327,9 @@
                         <span id="selection-bar-text" class="flex-1 min-w-0 truncate text-xs text-slate-300"></span>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-semibold bg-white text-trail-ink hover:bg-brand-50 rounded-full py-2">תסביר לי</button>
-                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-semibold bg-white text-trail-ink hover:bg-brand-50 rounded-full py-2">תרחיב על זה</button>
-                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-trail-sage hover:bg-white/10 rounded-full py-2">שאלה אחרת</button>
+                        <button onclick="app.askAboutFocus('explain')" class="flex-1 min-h-[44px] text-sm font-semibold bg-white text-trail-ink hover:bg-brand-50 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">תסביר לי</button>
+                        <button onclick="app.askAboutFocus('expand')" class="flex-1 min-h-[44px] text-sm font-semibold bg-white text-trail-ink hover:bg-brand-50 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">תרחיב על זה</button>
+                        <button onclick="app.askAboutFocus('other')" class="flex-1 min-h-[44px] text-sm font-medium border border-trail-sage hover:bg-white/10 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">שאלה אחרת</button>
                     </div>
                 </div>
                 
@@ -396,7 +400,7 @@
                             <p id="lesson-next-title" class="font-bold text-trail-ink truncate"></p>
                         </div>
                         <button id="lesson-next-btn" class="h-11 px-5 rounded-full bg-trail-ink hover:bg-brand-900 text-white font-semibold flex items-center gap-2 shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
-                        <button id="chat-fab" aria-label="שאל את המורה" title="שאל את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors">
+                        <button id="chat-fab" aria-label="שאל את המורה" title="שאל את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-comments" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -414,7 +418,7 @@
                         <h3 id="chat-title" class="font-bold text-slate-800 text-sm">מורה פרטי אישי</h3>
                         <p class="text-xs text-slate-500">שאלות על הטקסט? אני כאן.</p>
                     </div>
-                    <button onclick="app.closeChat()" class="md:hidden mr-auto w-11 h-11 flex items-center justify-center text-slate-500 hover:text-slate-700" title="סגור" aria-label="סגירה">
+                    <button onclick="app.closeChat()" class="md:hidden mr-auto w-11 h-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue" title="סגור" aria-label="סגירה">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
@@ -434,22 +438,22 @@
                     <div class="flex items-start gap-2 bg-brand-50 border border-brand-100 rounded-lg p-2">
                         <i class="fa-solid fa-highlighter text-trail-moss text-xs mt-1"></i>
                         <p id="chat-focus-text" class="flex-1 text-xs text-slate-700 line-clamp-2"></p>
-                        <button onclick="app.clearChatFocus()" class="text-slate-500 hover:text-slate-600 px-1" title="בטל את הסימון">
-                            <i class="fa-solid fa-xmark text-xs"></i>
+                        <button onclick="app.clearChatFocus()" class="-my-2 -ml-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue" title="בטל את הסימון" aria-label="בטל את הסימון">
+                            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="flex gap-2 mt-2">
-                        <button onclick="app.askAboutFocus('explain')" class="flex-1 text-xs font-medium bg-trail-ink hover:bg-brand-900 text-white rounded-full py-1.5">תסביר לי</button>
-                        <button onclick="app.askAboutFocus('expand')" class="flex-1 text-xs font-medium bg-trail-ink hover:bg-brand-900 text-white rounded-full py-1.5">תרחיב על זה</button>
-                        <button onclick="app.askAboutFocus('other')" class="flex-1 text-xs font-medium border border-trail-ink text-trail-ink hover:bg-brand-50 rounded-full py-1.5">אחר...</button>
+                        <button onclick="app.askAboutFocus('explain')" class="flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-white rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תסביר לי</button>
+                        <button onclick="app.askAboutFocus('expand')" class="flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-white rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תרחיב על זה</button>
+                        <button onclick="app.askAboutFocus('other')" class="flex-1 min-h-[44px] text-sm font-medium border border-trail-ink text-trail-ink hover:bg-brand-50 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">אחר...</button>
                     </div>
                 </div>
 
                 <div class="p-3 bg-white border-t border-slate-200">
-                    <form id="chat-form" onsubmit="app.handleChatSubmit(event)" class="relative">
-                        <input type="text" id="chat-input" placeholder="שאל שאלה על השיעור..." class="w-full bg-slate-100 border-none rounded-full py-3 pr-4 pl-12 text-sm focus:ring-2 focus:ring-brand-500 outline-none" required>
-                        <button type="submit" id="chat-submit-btn" aria-label="שליחה" class="absolute left-1.5 top-1.5 bottom-1.5 w-9 bg-brand-700 hover:bg-brand-900 text-white rounded-full flex items-center justify-center transition-colors">
-                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                    <form id="chat-form" onsubmit="app.handleChatSubmit(event)" class="flex items-center gap-2">
+                        <input type="text" id="chat-input" aria-label="שאלה למורה" placeholder="שאל שאלה על השיעור..." class="flex-1 min-w-0 h-11 bg-slate-100 border-none rounded-full px-4 text-base placeholder:text-slate-500 focus:ring-2 focus:ring-trail-blue outline-none" required>
+                        <button type="submit" id="chat-submit-btn" aria-label="שליחה" class="w-11 h-11 shrink-0 bg-brand-700 hover:bg-brand-900 text-white rounded-full flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                            <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 </div>
@@ -644,7 +648,7 @@
                     <div class="pt-4 mt-2 border-t border-slate-100">
                         <h4 class="text-sm font-bold text-slate-800 mb-2">התראות</h4>
                         <label class="flex items-center gap-2 min-h-[44px] text-sm text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="settings-notify" onchange="app.onNotifyToggle()" class="w-4 h-4 accent-brand-600">
+                            <input type="checkbox" id="settings-notify" onchange="app.onNotifyToggle()" class="w-5 h-5 shrink-0 accent-brand-600">
                             שלח לי התראה כשסילבוס או שיעור מוכנים
                         </label>
                         <p class="text-xs text-slate-600 mt-1">ההתראה מגיעה רק אם האפליקציה עדיין רצה ברקע, ובטלפון זה בדרך כלל רק לזמן קצר. הכי בטוח להישאר באפליקציה עד שהיצירה מסתיימת.</p>
@@ -805,8 +809,9 @@
                 window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.syncChatPanel);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
-                window.addEventListener('resize', () => window.app.drawTrail());
-                if (document.fonts) document.fonts.ready.then(() => window.app.drawTrail());
+                window.addEventListener('resize', () => { window.app.drawTrail(); window.app.fitHeader(); });
+                if (document.fonts) document.fonts.ready.then(() => { window.app.drawTrail(); window.app.fitHeader(); });
+                window.app.fitHeader();
                 document.addEventListener('touchstart', window.app.onTouchStart, { passive: true });
                 document.addEventListener('touchend', window.app.onTouchEnd, { passive: true });
                 document.addEventListener('touchcancel', window.app.onTouchEnd, { passive: true });
@@ -1326,7 +1331,7 @@
                             <p class="text-sm text-slate-700 whitespace-pre-wrap break-words">${esc(n.text)}</p>
                             <p class="text-xs text-slate-500 mt-1">${n.lessonIndex == null ? 'מהסילבוס' : `אחרי שיעור ${n.lessonIndex + 1}`} · ${new Date(n.createdAt).toLocaleDateString('he-IL')}</p>
                         </div>
-                        <button type="button" onclick="app.deleteCourseNote(${i})" class="text-slate-500 hover:text-red-600 p-1 shrink-0" title="מחק הערה">
+                        <button type="button" onclick="app.deleteCourseNote(${i})" class="-my-2 -ml-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue" title="מחק הערה" aria-label="מחק הערה">
                             <i class="fa-regular fa-trash-can text-sm"></i>
                         </button>
                     </li>
@@ -1529,8 +1534,20 @@
                     document.getElementById('back-btn-label').textContent = viewId === 'lesson' ? 'למפת הקורס' : 'הקורסים שלי';
                     backBtn.onclick = viewId === 'lesson' ? () => window.app.backToSyllabus() : () => window.app.goBack();
                 }
+                window.app.fitHeader();
             },
             
+            // The header is one row; with large text it gives way step by step (CSS .is-tight / .is-tighter):
+            // the name and build number first (the mark stays, and the link keeps its name), then the back words
+            fitHeader: () => {
+                // (hidden visually only: screen readers still read the name and the back button's words)
+                const row = document.getElementById('header-row');
+                row.classList.remove('is-tight', 'is-tighter');
+                const over = () => row.scrollWidth > row.clientWidth + 1;
+                if (over()) row.classList.add('is-tight');
+                if (over()) row.classList.add('is-tighter');
+            },
+
             goBack: () => {
                 const s = window.app.state;
                 // Same as the phone's back button when we came here through the app
@@ -2391,7 +2408,7 @@ ${JSON.stringify(p.lessons)}
                     card.className = reordering
                         ? 'bg-white rounded-xl shadow-sm border-2 border-dashed border-brand-300 p-5 flex flex-col'
                         : 'relative bg-white rounded-2xl ring-1 ring-brand-100 shadow-sm p-5 hover:shadow-md transition-shadow cursor-pointer flex flex-col focus-within:ring-2 focus-within:ring-trail-blue';
-                    const arrowCls = 'w-10 h-10 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:opacity-30 disabled:pointer-events-none';
+                    const arrowCls = 'w-11 h-11 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:opacity-30 disabled:pointer-events-none';
                     // In reorder mode the icon is replaced with move up / down buttons
                     const corner = reordering ? `
                             <div class="flex items-center gap-1 shrink-0">
@@ -3851,7 +3868,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                         </div>
                         <div class="bg-white border border-red-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm min-w-0">
                             <p>${esc(message)}</p>
-                            <button type="button" class="chat-retry-btn mt-2 inline-flex items-center gap-1.5 bg-brand-700 hover:bg-brand-900 text-white text-xs font-medium px-3 py-1.5 rounded-full transition-colors">
+                            <button type="button" class="chat-retry-btn mt-2 inline-flex items-center gap-1.5 min-h-[44px] bg-brand-700 hover:bg-brand-900 text-white text-sm font-medium px-4 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                                 <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> לנסות שוב
                             </button>
                             ${log ? `
