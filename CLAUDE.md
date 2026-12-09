@@ -12,6 +12,7 @@ Rules:
 - Once per checkout: `npm install`
 - After adding or changing classes or icons in `index.html`, or editing `tailwind.config.js`: `npm run build`
 - Before every commit: `npm run check` (fails if a block is out of date). Never edit the blocks by hand.
+  GitHub runs the same check on every push and pull request (`.github/workflows/css-check.yml`).
 - Class names must appear whole in the source (no `'bg-' + color`), or the build can't see them.
 - Colours live only in `tailwind.config.js`. Use utilities in markup (`fill-trail-orange`, `stroke-trail-sage` on SVG,
   also in SVG built by JS) and `var(--trail-*)` / `var(--slate-*)` in the hand-written CSS. No hex codes except white.
