@@ -44,7 +44,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - **Each learner uses their own Gemini API key.** It comes from Google AI Studio, is stored only on the learner's device, and is never included in backups. No server holds keys or calls the API on the learner's behalf.
 - **Data lives only on the device.** Courses are stored in the browser. Moving to another device, or clearing browser data, means using a backup file.
 
-**Current implementation (may change):** a single-file PWA (`index.html` + `sw.js`) using Tailwind and Font Awesome icons (both compiled into `index.html` by `npm run build`) and Google Fonts (Assistant, Rubik, Suez One). It has no backend; a small build step (`npm run build`) fills the generated CSS, and the result is hosted as static files. CLAUDE.md requires the version to be bumped in two places on every change.
+**Current implementation (may change):** a single-file PWA (`index.html` + `sw.js`) using Tailwind and Font Awesome icons (both compiled into `index.html` by `npm run build`) and self-hosted fonts (Assistant, Rubik, Suez One, in `fonts/`). It has no backend; a small build step (`npm run build`) fills the generated CSS, and the result is hosted as static files. CLAUDE.md requires the version to be bumped in two places on every change.
 
 **Features today:**
 

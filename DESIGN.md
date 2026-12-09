@@ -237,6 +237,7 @@ Two functional state hues outside the world remain from the incumbent build: amb
 **Display Font:** Suez One (with serif)
 **Body Font:** Assistant (with sans-serif)
 **Label/Mono Font:** Rubik (with sans-serif) for numbers and small labels; ui-monospace for code
+**Loading:** all three are self-hosted in `fonts/` (Hebrew, Latin and Latin Extended subsets) with `font-display: swap`, and the service worker caches the Hebrew and Latin files on install, so the trail type holds offline from the first launch.
 
 **Character:** Suez One is a sturdy Hebrew slab that reads like a painted trail sign; Assistant is soft, open and comfortable at length; Rubik's rounded, even numerals suit stop numbers and counters.
 

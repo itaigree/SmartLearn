@@ -15,9 +15,16 @@ Rules:
   GitHub runs the same check on every push and pull request (`.github/workflows/css-check.yml`).
 - Class names must appear whole in the source (no `'bg-' + color`), or the build can't see them.
 - Colours live only in `tailwind.config.js`. Use utilities in markup (`fill-trail-orange`, `stroke-trail-sage` on SVG,
-  also in SVG built by JS) and `var(--trail-*)` / `var(--slate-*)` in the hand-written CSS. No hex codes except white.
+  also in SVG built by JS) and `var(--trail-*)` / `var(--slate-*)` in the hand-written CSS. No hex or rgb() literals except
+  white; for a token at partial strength write `color-mix(in srgb, var(--trail-blue) 45%, transparent)`.
 - Write each icon as its style and name together, `<i class="fa-solid fa-xmark">` (or `fa-regular` /
   `fa-brands`), so the build finds the pair. Any icon in Font Awesome Free 6.4.0 works, including old alias names.
+
+## Fonts
+Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
+licensed under the OFL in `fonts/OFL.txt`), declared with `@font-face` at the top of the hand-written `<style>`. `sw.js`
+precaches the Hebrew and Latin files (`fontsToCache`). A new font file goes in both places. No font CDN, and no preload
+(on a slow link it delays the first paint by about 100ms).
 
 ## Versioning
 On every change, bump the version in **both** places, keeping them equal:

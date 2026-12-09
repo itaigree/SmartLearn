@@ -1,6 +1,9 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v69';
-const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.png', './icon-trail-512.png', './icon-trail-badge.png'];
+const CACHE_NAME = 'smartlearn-cache-v70';
+// The Hebrew and Latin fonts are cached on install, so lessons read offline keep their type from the first launch.
+// The Latin Extended files are cached the first time a page needs them, by the same-origin handler below.
+const fontsToCache = ['assistant', 'rubik', 'suez-one'].flatMap(f => [`./fonts/${f}-hebrew.woff2`, `./fonts/${f}-latin.woff2`]);
+const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.png', './icon-trail-512.png', './icon-trail-badge.png', ...fontsToCache];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -22,32 +25,9 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Fonts the app loads from Google (Tailwind and the icons are compiled into index.html). Kept in the cache so already-written
-// lessons can be read without internet; served from cache and refreshed in the background.
-const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-
-  if (CDN_HOSTS.includes(url.hostname)) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(cache =>
-        cache.match(event.request).then(cached => {
-          const network = fetch(event.request)
-            .then(response => {
-              // Opaque (no-cors) responses have status 0 but are still usable
-              if (response && (response.ok || response.type === 'opaque')) cache.put(event.request, response.clone());
-              return response;
-            })
-            .catch(() => cached);
-          event.waitUntil(network.catch(() => {})); // let the background refresh finish
-          return cached || network;
-        })
-      )
-    );
-    return;
-  }
 
   // Let API calls (e.g. Gemini) and anything else from other origins go straight to the network
   if (url.origin !== self.location.origin) return;
