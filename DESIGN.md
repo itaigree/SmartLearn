@@ -206,7 +206,7 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 - **Forest Ink** (forest-ink): all body and title text, primary buttons, the continue card, the code block ground, the app mark tile, the start dot and the flag pole.
 - **Forest Night** (forest-night): hover state of forest-ink surfaces.
 
-Two functional state hues outside the world remain from the incumbent build: amber-700 for "waiting for retry" status and red-700 for destructive actions and errors. They are legible and consistent but are stock Tailwind hues, not part of the trail palette.
+Two functional state hues outside the world remain from the incumbent build: amber-700 for "waiting for retry" status and red-700 for destructive actions and errors. They are legible and consistent but are stock Tailwind hues, not part of the trail palette. Use only the -700 steps: the waiting clock icons, waiting status text, error icons, the blocked-notifications hint and destructive text buttons. Loading spinners are moss, and the full-screen loader is a moss arc on a mist ring; neither is ever orange or blue.
 
 ### Named Rules
 **The Walked-Is-Orange Rule.** Orange means ground already covered: done stops and the leg leading into each finished lesson, wherever it is on the route (lessons can be finished in any order, so the orange can come in pieces). The leg to "you are here" stays sage until that lesson is done. Nothing unfinished is ever orange, and orange is never used for decoration or calls to action.
@@ -229,7 +229,7 @@ Two functional state hues outside the world remain from the incumbent build: amb
 - **Title** (Suez One 400, 1.25rem, 1.375): course-card titles, the continue card's lesson title, dialog titles, the wordmark.
 - **Lesson body** (Assistant 400, 1.125rem, 1.75, measure 40rem): paragraphs and lists in the lesson (lists at 1.7). Lesson h2 is Assistant 700 at 1.25rem/1.3, h3 Assistant 700 at 1.125rem.
 - **UI body** (Assistant 400-600, 0.875-1rem): forms, dialogs, summaries, settings. Fields are 16px on phones so iOS does not zoom, 14px from 640px.
-- **Label** (Rubik 500-600, 0.75-0.8125rem): the course line in the lesson header, "השיעור הבא · N", stop status lines, "התחלה" / "סוף המסלול" / "אתם כאן" (11px), the info-board header, card progress lines.
+- **Label** (Rubik 500-600, 0.75-0.8125rem): the course line in the lesson header, "השיעור הבא · N", stop status lines, "התחלה" / "סוף המסלול" / "אתם כאן", the info-board header, card progress lines. Nothing in the interface is set below 12px.
 - **Stop numerals** (Rubik 600, 0.75-0.8125rem, tabular): numbers inside route stops.
 
 ### Named Rules
@@ -277,7 +277,9 @@ Confident forest pills, one per view as the way forward.
 - **Primary:** forest ink with white Assistant semibold text; hover deepens to forest night. Label "להמשיך במסלול" with a leading-arrow icon on the route actions.
 - **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סימון כהושלם" and for "קורס חדש" on the dashboard.
 - **Done:** filled rust with white text ("הושלם"); hover darkens to #7d3810.
-- **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700.
+- **Secondary outline:** white with a field-line border and ink or forest text; hover fills mist. A full pill, 44px. Used for utilities inside dialogs (calendar, backup, "סגירה", paste key, open AI Studio).
+- **Ghost:** no border, secondary text, hover fills mist; still a full pill so the hover fill has the same shape ("ביטול", "חזרה", "סיום" in reorder).
+- **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700 ("מחיקת הקורס", "ביטול הבקשה").
 - **Focus:** 2px trail-blue outline at 2px offset.
 
 ### Chips
@@ -286,6 +288,7 @@ Confident forest pills, one per view as the way forward.
 - **Status chip on the continue card:** white at 15% on forest ink, white text, pill.
 
 ### Cards / Containers
+- **Reorder mode:** cards turn to dashed sage outlines and the corner holds two 44px mist buttons, "להקדים" and "לדחות" (named with the course). Arrows point up / down in the phone column and right / left along the RTL grid from 768px. Focus stays on the moved course and its new place is announced ("מקום 2 מתוך 3").
 - **Course card:** white, 16px corners, hairline ring, resting shadow, 20px padding. Suez One title, a mini route, then a Rubik line "N מתוך M הושלמו" and the target level. The whole card is one stretched button; hover lifts to the hover shadow; keyboard focus draws a 2px trail-blue ring.
 - **Continue card:** forest ink, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, translucent white for ahead) and a status chip.
 - **Lesson blockquote and tables:** mist fill, hairline rules, 12px corners on blockquotes.
@@ -311,7 +314,7 @@ The course page drawn as a trail. The route is measured, not drawn by hand: afte
 - **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סימון כהושלם" / "ביטול הסימון" text button.
 
 ### Info Board "על המסלול"
-A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline.
+A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline. Each fact is said once: the Rubik line under the course title gives the size ("6 שיעורים"), the board gives progress ("2 הושלמו, 4 שיעורים לפניכם", "עוד לא התחלתם").
 
 ### Lesson Route Strip
 The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left, with a solid orange leg into each finished lesson's stop (the leg into the first shown stop is not drawn): done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath, ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`.
@@ -323,7 +326,7 @@ A small non-interactive route on course cards and the continue card, spanning th
 When a lesson is finished, the orange leg into its stop draws in from the previous stop instead of appearing at once. That happens wherever the route next shows it: in the lesson route strip right after "להמשיך במסלול" or "סמן כהושלם", on the course map after "סמן כהושלם" there or on returning from a lesson, and on the dashboard's course card and continue card. Several legs finished since a route was last seen draw in one after another, in route order. 200ms delay, then 600ms for one leg up to 1200ms in all (linear between legs, the last on cubic-bezier(0.25, 1, 0.5, 1)). Stops and the "you are here" ring take their new state at once; only the line moves. What each route last showed is remembered for the visit only, so opening the app, resizing, redrawing, moving between lessons and undoing never play it. Reduced motion shows the new leg at once.
 
 ### Arrival (a finished course)
-Finishing the last lesson is the one celebrated moment, and it is told in the route's own language, not with confetti. The leg from the last stop into the finish flag turns orange like any finished leg; when it is new, the course map scrolls the flag into view (centred, smooth) and the line draws through the last stop into the flag. The finish label becomes "הגעתם לסוף המסלול" in ember, the header reads "N שיעורים · המסלול הושלם" and the info board "כל N השיעורים הושלמו". The toast says "הגעתם לסוף המסלול. כל הכבוד!" with undo. On the dashboard a finished course's mini route is orange end to end with a small flag planted at its end (in place of the last dot), and its status line is "המסלול הושלם" in ember with a checkered-flag icon. The map keeps 7rem of ground under the flag so the toast never covers the arrival. Under reduced motion nothing draws or scrolls; the finished state is simply there.
+Finishing the last lesson is the one celebrated moment, and it is told in the route's own language, not with confetti. The leg from the last stop into the finish flag turns orange like any finished leg; when it is new, the course map scrolls the flag into view (centred, smooth) and the line draws through the last stop into the flag. The finish label becomes "הגעתם לסוף המסלול" in ember, the header reads "N שיעורים · המסלול הושלם" and the info board "כל השיעורים הושלמו". The toast says "הגעתם לסוף המסלול. כל הכבוד!" with undo. On the dashboard a finished course's mini route is orange end to end with a small flag planted at its end (in place of the last dot), and its status line is "המסלול הושלם" in ember with a checkered-flag icon. The map keeps 7rem of ground under the flag so the toast never covers the arrival. Under reduced motion nothing draws or scrolls; the finished state is simply there.
 
 ### Folding Lesson Header
 The map-ground lesson header with contour lines. Once the reader scrolls past 48px the title folds away (grid rows to 0 and fade, 220ms on cubic-bezier(0.16, 1, 0.3, 1)) and returns above 12px; the course line and the route strip stay. Reduced motion turns the fold into an instant switch.
@@ -353,7 +356,7 @@ White, 16px corners, floating shadow, a mist header band with a Suez One title a
 A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1), used only behind the course-map route area. The course-map header and the lesson header draw their own stretched contour lines in trail-topo.
 
 ### First-Run Trailhead
-A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run section below the topic chips, with no text over it. Nested contour ellipses and two contour lines in trail-topo, and a dashed sage route (3px, 5 / 7 dash) winding from a forest-ink start dot on the right to an orange flag on an ink pole on the left: the trail the learner is about to start.
+A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run section below the topic chips, with no text over it. Nested contour ellipses and two contour lines in trail-topo, and a dashed sage route (3px, 5 / 7 dash) winding from a forest-ink start dot on the right to an orange flag on an ink pole on the left: the trail the learner is about to start. From 1024px the section becomes two columns: the question, field and chips in a 36rem column on the right, and the drawing beside them at its natural ratio, so the start dot sits next to the field and the route runs off into what would otherwise be empty ground.
 
 ## Do's and Don'ts
 

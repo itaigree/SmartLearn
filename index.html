@@ -33,7 +33,6 @@
                             50: '#eef3ef',
                             100: '#dbe5dd',
                             300: '#9fb3a6',
-                            500: '#1e5fa8',
                             600: '#2f4a3c',
                             700: '#1d2b24',
                             900: '#0b140f',
@@ -80,7 +79,7 @@
         /* Loader Animation */
         .loader {
             border: 4px solid #dbe5dd;
-            border-top: 4px solid #e2621b;
+            border-top: 4px solid #3c5246;
             border-radius: 50%;
             width: 40px;
             height: 40px;
@@ -167,7 +166,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v63</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v64</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -193,7 +192,7 @@
                     <div>
                         <div class="flex items-center gap-3">
                             <h2 class="font-display text-2xl text-trail-ink">הקורסים שלי</h2>
-                            <button id="reorder-btn" onclick="app.toggleReorder()" class="hidden text-sm font-medium text-brand-700 hover:text-brand-900 hover:bg-brand-50 px-2 min-h-[44px] rounded-lg transition-colors">
+                            <button id="reorder-btn" onclick="app.toggleReorder()" class="hidden text-sm font-medium text-brand-700 hover:text-brand-900 hover:bg-brand-50 px-3 min-h-[44px] rounded-full transition-colors">
                                 <i class="fa-solid fa-sort ml-1"></i> סדר מחדש
                             </button>
                         </div>
@@ -206,7 +205,10 @@
                 <div id="course-request-card" class="hidden mb-6"></div>
 
                 <!-- First use (or every course deleted): ask for a topic first; the Gemini key comes only after it -->
-                <section id="no-courses-msg" class="hidden max-w-xl pt-2 pb-10 sm:pt-10">
+                <!-- On lg+ the trailhead drawing sits beside the form, its start dot next to it, so the route runs into the empty side -->
+                <section id="no-courses-msg" class="hidden pt-2 pb-10 sm:pt-10">
+                    <div class="max-w-xl lg:max-w-none lg:grid lg:grid-cols-[36rem_minmax(0,1fr)] lg:gap-x-12 lg:items-center">
+                    <div>
                     <h2 id="first-run-title" class="font-display text-3xl sm:text-4xl text-trail-ink leading-tight text-balance">מה בא לך ללמוד?</h2>
                     <p class="mt-3 text-base text-slate-600 leading-relaxed text-pretty">כתבו נושא, ו-SmartLearn יבנה לכם קורס אישי: סילבוס שאתם מאשרים, ושיעורים שנכתבים בשבילכם אחד אחרי השני, ברמה ובסגנון שתבחרו.</p>
                     <form class="mt-6 flex gap-2" onsubmit="app.startFromTopic(event)">
@@ -220,8 +222,9 @@
                         <button type="button" onclick="app.startFromTopic(null, this.textContent)" class="first-topic-chip">איך עובד המוח</button>
                         <button type="button" onclick="app.startFromTopic(null, this.textContent)" class="first-topic-chip">יסודות הצילום</button>
                     </div>
+                    </div>
                     <!-- The trailhead: contour lines and a route that starts here and runs off ahead; decoration only, no text over it -->
-                    <svg class="mt-10 w-full h-28" viewBox="0 0 400 112" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+                    <svg class="mt-10 w-full h-28 lg:mt-6 lg:h-auto" viewBox="0 0 400 112" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
                         <g fill="none" stroke="#d2dcd4" stroke-width="1">
                             <ellipse cx="300" cy="62" rx="88" ry="30" transform="rotate(-8 300 62)"/>
                             <ellipse cx="300" cy="62" rx="58" ry="18" transform="rotate(-8 300 62)"/>
@@ -233,6 +236,7 @@
                         <circle cx="376" cy="30" r="6" fill="#1d2b24"/>
                         <g transform="translate(14 60)"><path d="M2 1 V25" stroke="#1d2b24" stroke-width="2"/><path d="M3 2 H16 L12 7 L16 12 H3 Z" fill="#e2621b"/></g>
                     </svg>
+                    </div>
                 </section>
 
                 <div id="courses-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -282,7 +286,7 @@
                         <button onclick="app.downloadCourseForNotebook()" class="min-h-[44px] inline-flex items-center gap-1.5 text-trail-moss hover:text-trail-ink transition-colors" title="קובץ עם כל השיעורים שנכתבו, להעלאה כמקור ב-NotebookLM">
                             <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> הורדה ל-NotebookLM
                         </button>
-                        <button onclick="app.deleteCurrentCourse()" class="min-h-[44px] inline-flex items-center gap-1.5 text-red-700 hover:text-red-800 transition-colors" title="מחק קורס">
+                        <button onclick="app.deleteCurrentCourse()" class="min-h-[44px] inline-flex items-center gap-1.5 text-red-700 hover:text-red-800 transition-colors">
                             <i class="fa-regular fa-trash-can" aria-hidden="true"></i> מחיקת הקורס
                         </button>
                     </div>
@@ -346,7 +350,7 @@
                     
                     <div id="lesson-loading" class="absolute inset-0 bg-white flex flex-col items-center justify-center z-10 hidden">
                         <div id="lesson-loading-spinner" class="loader mb-4"></div>
-                        <div id="lesson-loading-icon" class="text-amber-600 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                        <div id="lesson-loading-icon" class="text-amber-700 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
                         <h3 id="lesson-loading-title" class="text-xl font-bold text-slate-700">הבינה המלאכותית כותבת את השיעור...</h3>
                         <p id="lesson-loading-text" class="text-slate-500 text-sm mt-2 text-center max-w-sm">השיעור יתחיל להופיע כאן תוך כמה שניות וימשיך להיכתב תוך כדי קריאה.</p>
                         <details id="lesson-error-details" class="hidden mt-2 text-xs text-slate-600 max-w-sm"><summary class="cursor-pointer select-none">פרטים טכניים</summary><p id="lesson-error-raw" dir="ltr" class="mt-1 text-left break-words"></p></details>
@@ -526,7 +530,7 @@
                 </div>
 
                 <div class="mt-8 flex justify-end gap-3">
-                    <button type="button" onclick="app.closeCreateModal()" class="h-11 px-4 font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">ביטול</button>
+                    <button type="button" onclick="app.closeCreateModal()" class="h-11 px-4 font-medium text-slate-700 hover:bg-slate-100 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">ביטול</button>
                     <button type="submit" id="btn-submit-course" class="h-11 px-5 font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                         <span>לבנות סילבוס</span>
                     </button>
@@ -568,7 +572,7 @@
                         <span class="key-step-num" aria-hidden="true">1</span>
                         <div class="flex-1 min-w-0">
                             <p>פתחו את Google AI Studio והתחברו עם חשבון Google.</p>
-                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-2 h-11 px-4 rounded-lg border border-slate-300 bg-white text-brand-700 font-medium hover:border-brand-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-2 h-11 px-4 rounded-full border border-slate-300 bg-white text-brand-700 font-medium hover:border-brand-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                                 פתיחת Google AI Studio <i class="fa-solid fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i>
                             </a>
                         </div>
@@ -583,7 +587,7 @@
                             <label for="key-input">חזרו לכאן והדביקו את המפתח:</label>
                             <div class="mt-2 flex gap-2">
                                 <input type="text" id="key-input" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="AIza..." aria-describedby="key-status" onpaste="setTimeout(() => app.submitKey(), 0)" class="flex-1 min-w-0 h-11 bg-white border border-slate-300 rounded-lg px-3 font-mono text-base text-slate-900 placeholder:text-slate-500 focus:border-trail-blue focus:ring-1 focus:ring-trail-blue outline-none">
-                                <button type="button" id="key-paste-btn" onclick="app.pasteKey()" class="hidden h-11 shrink-0 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:border-brand-700 hover:text-brand-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">הדבקה</button>
+                                <button type="button" id="key-paste-btn" onclick="app.pasteKey()" class="hidden h-11 shrink-0 px-4 rounded-full border border-slate-300 bg-white text-slate-700 font-medium hover:border-brand-700 hover:text-brand-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">הדבקה</button>
                             </div>
                             <p id="key-status" role="status" aria-live="polite" class="mt-2 text-sm text-slate-600"></p>
                         </div>
@@ -592,7 +596,7 @@
                 <p class="mt-5 text-sm text-slate-600 leading-relaxed">המפתח נשמר רק במכשיר הזה ונשלח רק ל-Google. הבקשה לקורס כבר שמורה, אז אפשר לצאת לרגע ולחזור.</p>
                 <!-- Pinned to the bottom of the dialog: on a phone the steps scroll, the action stays in reach -->
                 <div class="sticky bottom-0 -mx-6 mt-6 px-6 py-4 bg-white border-t border-slate-100 flex flex-wrap-reverse justify-between items-center gap-2">
-                    <button type="button" onclick="app.backFromKeyStep()" class="h-11 px-3 text-slate-700 font-medium hover:bg-slate-100 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                    <button type="button" onclick="app.backFromKeyStep()" class="h-11 px-4 text-slate-700 font-medium hover:bg-slate-100 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                         <i class="fa-solid fa-arrow-right ml-1" aria-hidden="true"></i> חזרה לטופס
                     </button>
                     <button type="submit" id="key-check-btn" class="h-11 px-5 bg-brand-700 hover:bg-brand-900 text-white rounded-full font-medium transition-colors disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">בדיקה והמשך</button>
@@ -602,14 +606,14 @@
             <!-- Loading State inside Modal -->
             <div id="modal-loading" class="hidden absolute inset-0 bg-white z-10 flex flex-col items-center justify-center p-6">
                 <div id="modal-spinner" class="loader mb-4"></div>
-                <div id="modal-error-icon" class="text-amber-600 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div id="modal-error-icon" class="text-amber-700 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
                 <h4 id="modal-title" class="font-bold text-slate-800">הבינה המלאכותית מתכננת את הקורס...</h4>
                 <p id="modal-subtitle" class="text-sm text-slate-600 text-center mt-2 max-w-sm text-pretty"></p>
                 <p id="modal-retry-note" class="hidden text-sm text-brand-700 text-center mt-3"></p>
                 <div class="mt-6 flex flex-wrap justify-center gap-2">
-                    <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden bg-brand-700 hover:bg-brand-900 text-white px-5 py-2 rounded-full font-medium shadow-sm transition-colors">לנסות שוב עכשיו</button>
-                    <button onclick="app.closeCreateModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-medium transition-colors">סגירה</button>
-                    <button onclick="app.cancelCourseRequest()" class="text-slate-500 hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg font-medium transition-colors">ביטול הבקשה</button>
+                    <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden h-11 bg-brand-700 hover:bg-brand-900 text-white px-5 rounded-full font-medium shadow-sm transition-colors">לנסות שוב עכשיו</button>
+                    <button onclick="app.closeCreateModal()" class="h-11 px-5 rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-medium transition-colors">סגירה</button>
+                    <button onclick="app.cancelCourseRequest()" class="h-11 px-4 rounded-full text-red-700 hover:bg-red-50 font-medium transition-colors">ביטול הבקשה</button>
                 </div>
             </div>
         </div>
@@ -663,7 +667,7 @@
                             התראה כשסילבוס או שיעור מוכנים
                         </label>
                         <p class="text-xs text-slate-600 mt-1">ההתראה מגיעה רק אם האפליקציה עדיין רצה ברקע, ובטלפון זה בדרך כלל רק לזמן קצר. הכי בטוח להישאר באפליקציה עד שהיצירה מסתיימת.</p>
-                        <p id="notify-blocked" class="hidden text-xs text-red-600 mt-1"></p>
+                        <p id="notify-blocked" class="hidden text-xs text-red-700 mt-1"></p>
                     </div>
 
                     <div class="pt-4 mt-2 border-t border-slate-100">
@@ -680,10 +684,10 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2 mt-3">
-                            <button type="button" onclick="app.addReminderGoogle('general')" class="h-11 px-3 text-sm font-medium text-brand-700 border border-brand-700 hover:bg-brand-50 rounded-lg transition-colors">
+                            <button type="button" onclick="app.addReminderGoogle('general')" class="h-11 px-3 text-sm font-medium text-brand-700 border border-brand-700 hover:bg-brand-50 rounded-full transition-colors">
                                 <i class="fa-brands fa-google ml-1"></i> הוספה ל-Google Calendar
                             </button>
-                            <button type="button" onclick="app.downloadReminderIcs('general')" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
+                            <button type="button" onclick="app.downloadReminderIcs('general')" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-full transition-colors">
                                 <i class="fa-regular fa-calendar-plus ml-1"></i> קובץ יומן (ICS)
                             </button>
                         </div>
@@ -695,10 +699,10 @@
                         <p class="text-xs text-slate-500 mb-1">הקורסים נשמרים רק בדפדפן במכשיר הזה. כדאי לשמור גיבוי מדי פעם, ובמיוחד לפני ניקוי הדפדפן או מעבר לטלפון חדש.</p>
                         <p id="storage-info" class="text-xs text-slate-500 mb-3"></p>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="app.exportBackup()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
+                            <button type="button" onclick="app.exportBackup()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-full transition-colors">
                                 <i class="fa-solid fa-download ml-1"></i> שמירת גיבוי
                             </button>
-                            <button type="button" onclick="document.getElementById('backup-file').click()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
+                            <button type="button" onclick="document.getElementById('backup-file').click()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-full transition-colors">
                                 <i class="fa-solid fa-upload ml-1"></i> שחזור מגיבוי
                             </button>
                             <input type="file" id="backup-file" accept=".json,application/json" class="hidden" onchange="app.importBackup(event)">
@@ -742,7 +746,7 @@
                     <button type="button" onclick="app.addReminderGoogle('course')" class="h-11 px-3 text-sm font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full shadow-sm transition-colors">
                         <i class="fa-brands fa-google ml-1"></i> Google Calendar
                     </button>
-                    <button type="button" onclick="app.downloadReminderIcs('course')" class="h-11 px-3 text-sm font-medium text-brand-700 border border-brand-700 hover:bg-brand-50 rounded-lg transition-colors">
+                    <button type="button" onclick="app.downloadReminderIcs('course')" class="h-11 px-3 text-sm font-medium text-brand-700 border border-brand-700 hover:bg-brand-50 rounded-full transition-colors">
                         <i class="fa-regular fa-calendar-plus ml-1"></i> קובץ יומן (ICS)
                     </button>
                 </div>
@@ -763,7 +767,7 @@
             <form onsubmit="app.saveCourseNote(event)" class="p-6">
                 <p class="text-sm text-slate-600 mb-4">משהו לא עבד במה שנכתב עד עכשיו? כותבים כאן, וכל שיעור שייכתב מעכשיו בקורס הזה ייקח את זה בחשבון. שיעורים שכבר נפתחו לא משתנים.</p>
                 <label for="notes-input" id="notes-input-label" class="block text-sm font-medium text-slate-700 mb-1">הערה חדשה</label>
-                <textarea id="notes-input" rows="3" maxlength="1000" required placeholder="לדוגמה: יותר דוגמאות מעשיות, פחות היסטוריה, שיעורים קצרים יותר..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none"></textarea>
+                <textarea id="notes-input" rows="3" maxlength="1000" required placeholder="לדוגמה: יותר דוגמאות מעשיות, פחות היסטוריה, שיעורים קצרים יותר..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-trail-blue focus:ring-1 focus:ring-trail-blue outline-none resize-none"></textarea>
                 <div class="mt-3 flex justify-end">
                     <button type="submit" class="h-11 px-4 text-sm font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full shadow-sm transition-colors">
                         <i class="fa-solid fa-check ml-1"></i> שמירת ההערה
@@ -1881,7 +1885,7 @@
                     sub = 'עוד צעד אחד: מדביקים את המפתח, והסילבוס נכתב.';
                 } else if (req && req.running) {
                     cls = 'bg-white border-brand-100 hover:bg-brand-50';
-                    icon = '<i class="fa-solid fa-circle-notch fa-spin text-brand-500"></i>';
+                    icon = '<i class="fa-solid fa-circle-notch fa-spin text-trail-moss" aria-hidden="true"></i>';
                     title = req.type === 'revise' ? `מעדכן את הסילבוס לקורס "${esc(topic)}"...` : `כותב סילבוס לקורס "${esc(topic)}"...`;
                     sub = 'בדרך כלל פחות מדקה. הסילבוס יחכה כאן לאישור שלכם.';
                 } else if (req) {
@@ -2370,7 +2374,7 @@ ${JSON.stringify(p.lessons)}
                 const p = window.app.state.pendingCourse;
                 const esc = window.app.escapeHtml;
                 // The settings it was planned from, in the form's own short words
-                const label = (id, value) => [...document.getElementById(id).options].find(o => o.value === value)?.textContent.trim();
+                const label = (id, value) => window.app.optionLabel(id, value).trim();
                 const from = label('input-current-level', p.currentLevel), to = label('input-target-level', p.targetLevel);
                 document.getElementById('review-topic').textContent = p.topic;
                 document.getElementById('review-meta').textContent = [`${p.lessons.length} שיעורים`, from && to ? `${from} ← ${to}` : '',
@@ -2453,14 +2457,15 @@ ${JSON.stringify(p.lessons)}
                 courses.forEach((course, i) => {
                     const card = document.createElement('div');
                     card.className = reordering
-                        ? 'bg-white rounded-xl shadow-sm border-2 border-dashed border-brand-300 p-5 flex flex-col'
+                        ? 'bg-white rounded-2xl shadow-sm border-2 border-dashed border-brand-300 p-5 flex flex-col'
                         : 'relative bg-white rounded-2xl ring-1 ring-brand-100 shadow-sm p-5 hover:shadow-md transition-shadow cursor-pointer flex flex-col focus-within:ring-2 focus-within:ring-trail-blue';
                     const arrowCls = 'w-11 h-11 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:opacity-30 disabled:pointer-events-none';
-                    // In reorder mode the icon is replaced with move up / down buttons
+                    // In reorder mode the icon is replaced with earlier / later buttons. One column on phones reads top to bottom
+                    // (up / down); the md+ grid reads right to left, so the arrows point along the row there.
                     const corner = reordering ? `
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="app.moveCourse(${i}, -1)" class="${arrowCls}" title="הזז למעלה" ${i === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
-                                <button onclick="app.moveCourse(${i}, 1)" class="${arrowCls}" title="הזז למטה" ${i === courses.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+                                <button onclick="app.moveCourse(${i}, -1)" class="${arrowCls}" aria-label="להקדים את ${window.app.escapeHtml(course.topic)}" ${i === 0 ? 'disabled' : ''}><span class="md:hidden" aria-hidden="true"><i class="fa-solid fa-arrow-up"></i></span><span class="hidden md:inline" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></button>
+                                <button onclick="app.moveCourse(${i}, 1)" class="${arrowCls}" aria-label="לדחות את ${window.app.escapeHtml(course.topic)}" ${i === courses.length - 1 ? 'disabled' : ''}><span class="md:hidden" aria-hidden="true"><i class="fa-solid fa-arrow-down"></i></span><span class="hidden md:inline" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span></button>
                             </div>` : '';
 
                     // Each course is a trail: its title, and the route walked so far instead of a progress bar
@@ -2497,6 +2502,11 @@ ${JSON.stringify(p.lessons)}
                 [courses[index], courses[target]] = [courses[target], courses[index]];
                 window.app.saveCoursesToStorage();
                 window.app.renderDashboard();
+                // The cards were rebuilt: keep focus on the moved course so arrow presses can continue
+                const btn = (d) => document.querySelector(`#courses-grid button[onclick="app.moveCourse(${target}, ${d})"]`);
+                const next = btn(dir) && !btn(dir).disabled ? btn(dir) : btn(-dir);
+                if (next) next.focus();
+                window.app.announce(`${courses[target].topic}: מקום ${target + 1} מתוך ${courses.length}`);
             },
 
             // The lesson to continue with: the last one opened if unfinished, otherwise the next unfinished one
@@ -2541,7 +2551,7 @@ ${JSON.stringify(p.lessons)}
             // The visible name of a stored choice (level, learning style); an older value with no match shows as stored
             optionLabel: (selectId, value) => {
                 const option = Array.from(document.getElementById(selectId).options).find(o => o.value === value);
-                return option ? option.textContent : (value || '');
+                return option ? option.textContent.trim() : (value || '');
             },
 
             // A small, non-interactive picture of a course's route. The trail keeps one gentle winding shape whatever the
@@ -2702,8 +2712,9 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('syllabus-persona').textContent = label('input-persona', course.persona);
                 // Arrived: the last leg runs into the flag (and draws in, like any finished leg), and the map says so
                 const arrived = course.syllabus.length > 0 && course.progress === course.syllabus.length;
-                document.getElementById('syllabus-progress-text').textContent = arrived ? `כל ${course.syllabus.length} השיעורים הושלמו`
-                    : `${course.progress} מתוך ${course.syllabus.length} שיעורים הושלמו`;
+                const left = course.syllabus.length - course.progress;
+                document.getElementById('syllabus-progress-text').textContent = arrived ? 'כל השיעורים הושלמו'
+                    : course.progress === 0 ? 'עוד לא התחלתם' : `${course.progress} הושלמו, ${left === 1 ? 'שיעור אחד' : `${left} שיעורים`} לפניכם`;
                 document.querySelector('#trail-map [data-trail-point="finish"]').dataset.walked = arrived ? '1' : '0';
                 const finishLabel = document.getElementById('trail-finish-label');
                 finishLabel.textContent = arrived ? 'הגעתם לסוף המסלול' : 'סוף המסלול';
@@ -2712,7 +2723,7 @@ ${JSON.stringify(p.lessons)}
 
                 const list = document.getElementById('lessons-list');
                 list.innerHTML = '';
-                document.getElementById('syllabus-meta').textContent = `${course.syllabus.length} שיעורים · ${arrived ? 'המסלול הושלם' : `${course.progress} הושלמו`}`;
+                document.getElementById('syllabus-meta').textContent = `${course.syllabus.length} שיעורים${arrived ? ' · המסלול הושלם' : ''}`;
 
                 // Each lesson is a stop on the route; "you are here" is the lesson the continue card points at.
                 // Every lesson is open - it can be generated and read in any order
@@ -3162,7 +3173,7 @@ ${notes}` : ''}`;
 
                 const quiz = window.app.validQuiz(lessonData.quiz);
                 if (quiz.length === 0) {
-                    status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-brand-500"></i> מכין שאלות לבוחן...';
+                    status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-trail-moss" aria-hidden="true"></i> מכין שאלות לבוחן...';
                     status.classList.remove('hidden');
                     document.getElementById('quiz-reset-btn').classList.add('hidden');
                     if (!window.app.generations[window.app.lessonKey(course.id, lessonIndex) + ':quiz']) {
@@ -3292,7 +3303,7 @@ ${lessonText}
                 if (!window.app.isViewingLesson(course.id, lessonIndex)) return;
                 if (failed) {
                     const status = document.getElementById('quiz-status');
-                    status.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-600"></i> לא הצלחנו ליצור בוחן לשיעור הזה.
+                    status.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-700" aria-hidden="true"></i> לא הצלחנו ליצור בוחן לשיעור הזה.
                         <button onclick="app.resetQuiz()" class="text-brand-700 font-medium hover:underline">לנסות שוב</button>`;
                     status.classList.remove('hidden');
                 } else {
@@ -3539,7 +3550,7 @@ ${lessonText}
                         style="left:${(p.x / W * 100).toFixed(2)}%;top:${p.y}px" aria-label="שיעור ${p.i + 1}: ${esc(course.syllabus[p.i].title)}${done ? ' (נעשה)' : ''}">
                         <span class="${dot} rounded-full flex items-center justify-center font-num text-xs font-semibold" aria-hidden="true">${p.i + 1}</span></button>`;
                 }).join('');
-                const label = here >= 0 ? `<span class="absolute -translate-x-1/2 top-[56px] font-num text-[11px] font-semibold text-trail-blue whitespace-nowrap" style="left:${(pts[here].x / W * 100).toFixed(2)}%" aria-hidden="true">אתם כאן</span>` : '';
+                const label = here >= 0 ? `<span class="absolute -translate-x-1/2 top-[56px] font-num text-xs font-semibold text-trail-blue whitespace-nowrap" style="left:${(pts[here].x / W * 100).toFixed(2)}%" aria-hidden="true">אתם כאן</span>` : '';
                 nav.innerHTML = svg + stops + label;
                 const edge = (k) => `inset(0 0 0 calc(${(pts[k].x / W * 100).toFixed(2)}% - 4px))`;
                 window.app.walkSteps(freshLegs.map(k => ({ el: nav.querySelector(`[data-strip-leg="${k}"]`), from: { clipPath: edge(k - 1) }, to: { clipPath: edge(k) } })));
