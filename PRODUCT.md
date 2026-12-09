@@ -54,12 +54,12 @@ Success means learners keep coming back to a course and work through it. A cours
 - A lesson left partway reopens where the learner stopped, also after the app was closed; the continue card names the section.
 - All lessons are unlocked. Moving on with "להמשיך במסלול" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
 - Optional quiz per lesson that does not affect progress.
-- Personal tutor chat (מורה פרטי אישי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
+- Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards.
 - Courses can be reordered on the dashboard.
 - Settings hold defaults for new courses.
 
-**Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), מורה פרטי אישי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
+**Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
 
 **Known tension (open):** the app is aimed at the general public, but every learner must create a Gemini API key before anything works. For a curious, non-technical adult this is the biggest barrier to a first lesson. Future work has to treat getting the key as part of the product, not as a settings detail.
 

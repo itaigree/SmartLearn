@@ -167,7 +167,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v62</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v63</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -199,7 +199,7 @@
                         </div>
                     </div>
                     <button onclick="app.openCreateModal()" class="h-11 bg-white border border-brand-700 text-brand-700 hover:bg-brand-50 px-5 rounded-full font-medium transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i> צור קורס חדש
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> קורס חדש
                     </button>
                 </div>
 
@@ -280,7 +280,7 @@
                             <i class="fa-regular fa-bell" aria-hidden="true"></i> תזכורת
                         </button>
                         <button onclick="app.downloadCourseForNotebook()" class="min-h-[44px] inline-flex items-center gap-1.5 text-trail-moss hover:text-trail-ink transition-colors" title="קובץ עם כל השיעורים שנכתבו, להעלאה כמקור ב-NotebookLM">
-                            <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> הורד ל-NotebookLM
+                            <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> הורדה ל-NotebookLM
                         </button>
                         <button onclick="app.deleteCurrentCourse()" class="min-h-[44px] inline-flex items-center gap-1.5 text-red-700 hover:text-red-800 transition-colors" title="מחק קורס">
                             <i class="fa-regular fa-trash-can" aria-hidden="true"></i> מחיקת הקורס
@@ -386,16 +386,16 @@
                             <i class="fa-regular fa-comment-dots text-brand-700 text-lg shrink-0"></i>
                             <span class="flex-1 min-w-0">
                                 <span class="block text-sm font-medium text-slate-800">הערות להמשך הקורס</span>
-                                <span class="block text-xs text-slate-500">משהו לא עבד לך? כתוב, והשיעורים הבאים ייכתבו בהתאם.</span>
+                                <span class="block text-xs text-slate-500">משהו לא עבד? כותבים כאן, והשיעורים הבאים ייכתבו בהתאם.</span>
                             </span>
                             <span id="lesson-notes-count" class="hidden text-xs font-bold bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 shrink-0"></span>
                         </button>
                         <div class="flex flex-wrap justify-between items-center gap-3 mt-5 text-sm">
                             <button onclick="app.backToSyllabus()" class="min-h-[44px] font-medium text-slate-600 hover:text-brand-700 transition-colors">
-                                <i class="fa-solid fa-list-ul ml-1"></i> חזרה לסילבוס
+                                <i class="fa-solid fa-list-ul ml-1"></i> למפת הקורס
                             </button>
                             <button onclick="app.downloadLessonForNotebook()" class="min-h-[44px] font-medium text-slate-600 hover:text-brand-700 transition-colors" title="קובץ להעלאה כמקור ב-NotebookLM">
-                                <i class="fa-solid fa-file-arrow-down ml-1"></i> הורד ל-NotebookLM
+                                <i class="fa-solid fa-file-arrow-down ml-1"></i> הורדה ל-NotebookLM
                             </button>
                         </div>
                     </div>
@@ -408,7 +408,7 @@
                             <p id="lesson-next-title" class="font-bold text-trail-ink truncate"></p>
                         </div>
                         <button id="lesson-next-btn" class="h-11 px-5 rounded-full bg-trail-ink hover:bg-brand-900 text-white font-semibold flex items-center gap-2 shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
-                        <button id="chat-fab" aria-label="שאל את המורה" title="שאל את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                        <button id="chat-fab" aria-label="לשאול את המורה" title="לשאול את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden w-11 h-11 rounded-full bg-white ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-comments" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -423,7 +423,7 @@
                         <i class="fa-solid fa-compass"></i>
                     </div>
                     <div>
-                        <h3 id="chat-title" class="font-bold text-slate-800 text-sm">מורה פרטי אישי</h3>
+                        <h3 id="chat-title" class="font-bold text-slate-800 text-sm">המורה הפרטי</h3>
                         <p class="text-xs text-slate-500">שאלות על הטקסט? אני כאן.</p>
                     </div>
                     <button onclick="app.closeChat()" class="md:hidden mr-auto w-11 h-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue" title="סגור" aria-label="סגירה">
@@ -437,7 +437,7 @@
                             <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                         </div>
                         <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm">
-                            היי! אני כאן כדי לעזור לך להבין את החומר. אם משהו בשיעור הזה לא ברור, פשוט שאל אותי.
+                            אפשר לשאול כאן כל שאלה על השיעור. קטע לא ברור? מסמנים אותו בשיעור ובוחרים 'תסביר לי'.
                         </div>
                     </div>
                 </div>
@@ -459,7 +459,7 @@
 
                 <div class="p-3 bg-white border-t border-slate-200">
                     <form id="chat-form" onsubmit="app.handleChatSubmit(event)" class="flex items-center gap-2">
-                        <input type="text" id="chat-input" aria-label="שאלה למורה" placeholder="שאל שאלה על השיעור..." class="flex-1 min-w-0 h-11 bg-slate-100 border-none rounded-full px-4 text-base placeholder:text-slate-500 focus:ring-2 focus:ring-trail-blue outline-none" required>
+                        <input type="text" id="chat-input" aria-label="שאלה למורה" placeholder="שאלה על השיעור..." class="flex-1 min-w-0 h-11 bg-slate-100 border-none rounded-full px-4 text-base placeholder:text-slate-500 focus:ring-2 focus:ring-trail-blue outline-none" required>
                         <button type="submit" id="chat-submit-btn" aria-label="שליחה" class="w-11 h-11 shrink-0 bg-brand-700 hover:bg-brand-900 text-white rounded-full flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true"></i>
                         </button>
@@ -474,7 +474,7 @@
     <div id="create-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="relative bg-white rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="create-modal-content" role="dialog" aria-modal="true" aria-labelledby="create-modal-title" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
-                <h3 id="create-modal-title" class="font-display text-xl text-trail-ink">צור קורס חדש</h3>
+                <h3 id="create-modal-title" class="font-display text-xl text-trail-ink">קורס חדש</h3>
                 <button onclick="app.closeCreateModal()" aria-label="סגירה" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue">
                     <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                 </button>
@@ -528,7 +528,7 @@
                 <div class="mt-8 flex justify-end gap-3">
                     <button type="button" onclick="app.closeCreateModal()" class="h-11 px-4 font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">ביטול</button>
                     <button type="submit" id="btn-submit-course" class="h-11 px-5 font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
-                        <span>צור סילבוס עכשיו</span>
+                        <span>לבנות סילבוס</span>
                     </button>
                 </div>
             </form>
@@ -628,15 +628,15 @@
             <form onsubmit="app.saveSettings(event)" class="p-6">
                 <div class="space-y-4">
                     <p class="text-sm text-slate-600">
-                        כדי שהאפליקציה תייצר קורסים מותאמים אישית, יש להזין מפתח Google Gemini API. המפתח נשמר במכשיר שלך בלבד!
+                        SmartLearn כותב את הקורסים בעזרת Gemini של Google, עם המפתח שלכם. המפתח נשמר רק במכשיר הזה.
                     </p>
                     <div>
                         <label for="input-api-key" class="block text-sm font-medium text-slate-700 mb-1">מפתח Gemini</label>
-                        <input type="password" id="input-api-key" required placeholder="AIzaSy..." class="create-field">
+                        <input type="password" id="input-api-key" placeholder="AIzaSy..." autocomplete="off" class="create-field">
                     </div>
                     <div class="text-xs text-brand-700">
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="inline-flex items-center min-h-[44px] hover:underline">
-                            <i class="fa-solid fa-external-link-alt ml-1"></i> לחץ כאן כדי להפיק מפתח בחינם (Google AI Studio)
+                            <i class="fa-solid fa-external-link-alt ml-1"></i> יצירת מפתח ב-Google AI Studio
                         </a>
                         <p class="text-xs text-slate-600">העלות תלויה בתוכנית שלכם ב-Gemini: כברירת מחדל השימוש בחינם, כל עוד לא מוסיפים שם כרטיס אשראי.</p>
                     </div>
@@ -660,7 +660,7 @@
                         <h4 class="text-sm font-bold text-slate-800 mb-2">התראות</h4>
                         <label class="flex items-center gap-2 min-h-[44px] text-sm text-slate-700 cursor-pointer">
                             <input type="checkbox" id="settings-notify" onchange="app.onNotifyToggle()" class="w-5 h-5 shrink-0 accent-brand-600">
-                            שלח לי התראה כשסילבוס או שיעור מוכנים
+                            התראה כשסילבוס או שיעור מוכנים
                         </label>
                         <p class="text-xs text-slate-600 mt-1">ההתראה מגיעה רק אם האפליקציה עדיין רצה ברקע, ובטלפון זה בדרך כלל רק לזמן קצר. הכי בטוח להישאר באפליקציה עד שהיצירה מסתיימת.</p>
                         <p id="notify-blocked" class="hidden text-xs text-red-600 mt-1"></p>
@@ -668,7 +668,7 @@
 
                     <div class="pt-4 mt-2 border-t border-slate-100">
                         <h4 class="text-sm font-bold text-slate-800 mb-1">תזכורת כללית</h4>
-                        <p class="text-xs text-slate-500 mb-3">תזכורת קבועה ביומן של הטלפון: "רוצה ללמוד משהו?". לתזכורת לקורס מסוים, לחץ על הפעמון בראש הקורס.</p>
+                        <p class="text-xs text-slate-500 mb-3">תזכורת קבועה ביומן של הטלפון: "רוצים ללמוד משהו?". לתזכורת לקורס מסוים: "תזכורת" בראש הקורס.</p>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label for="reminder-days" class="block text-sm font-medium text-slate-700 mb-1">כל כמה ימים</label>
@@ -681,7 +681,7 @@
                         </div>
                         <div class="flex flex-wrap gap-2 mt-3">
                             <button type="button" onclick="app.addReminderGoogle('general')" class="h-11 px-3 text-sm font-medium text-brand-700 border border-brand-700 hover:bg-brand-50 rounded-lg transition-colors">
-                                <i class="fa-brands fa-google ml-1"></i> הוסף ל-Google Calendar
+                                <i class="fa-brands fa-google ml-1"></i> הוספה ל-Google Calendar
                             </button>
                             <button type="button" onclick="app.downloadReminderIcs('general')" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
                                 <i class="fa-regular fa-calendar-plus ml-1"></i> קובץ יומן (ICS)
@@ -696,10 +696,10 @@
                         <p id="storage-info" class="text-xs text-slate-500 mb-3"></p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="app.exportBackup()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
-                                <i class="fa-solid fa-download ml-1"></i> שמור גיבוי
+                                <i class="fa-solid fa-download ml-1"></i> שמירת גיבוי
                             </button>
                             <button type="button" onclick="document.getElementById('backup-file').click()" class="h-11 px-3 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors">
-                                <i class="fa-solid fa-upload ml-1"></i> שחזר מגיבוי
+                                <i class="fa-solid fa-upload ml-1"></i> שחזור מגיבוי
                             </button>
                             <input type="file" id="backup-file" accept=".json,application/json" class="hidden" onchange="app.importBackup(event)">
                         </div>
@@ -708,7 +708,7 @@
 
                 <div class="mt-8 flex justify-end">
                     <button type="submit" class="h-11 px-5 text-sm font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full shadow-sm transition-colors">
-                        שמור הגדרות
+                        שמירה
                     </button>
                 </div>
             </form>
@@ -761,12 +761,12 @@
                 </button>
             </div>
             <form onsubmit="app.saveCourseNote(event)" class="p-6">
-                <p class="text-sm text-slate-600 mb-4">משהו לא אהבת במה שנכתב עד עכשיו? כתוב כאן, וכל שיעור שייכתב מעכשיו בקורס הזה ייקח את זה בחשבון. שיעורים שכבר פתחת לא משתנים.</p>
+                <p class="text-sm text-slate-600 mb-4">משהו לא עבד במה שנכתב עד עכשיו? כותבים כאן, וכל שיעור שייכתב מעכשיו בקורס הזה ייקח את זה בחשבון. שיעורים שכבר נפתחו לא משתנים.</p>
                 <label for="notes-input" id="notes-input-label" class="block text-sm font-medium text-slate-700 mb-1">הערה חדשה</label>
                 <textarea id="notes-input" rows="3" maxlength="1000" required placeholder="לדוגמה: יותר דוגמאות מעשיות, פחות היסטוריה, שיעורים קצרים יותר..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none"></textarea>
                 <div class="mt-3 flex justify-end">
                     <button type="submit" class="h-11 px-4 text-sm font-medium text-white bg-brand-700 hover:bg-brand-900 rounded-full shadow-sm transition-colors">
-                        <i class="fa-solid fa-check ml-1"></i> שמור הערה
+                        <i class="fa-solid fa-check ml-1"></i> שמירת ההערה
                     </button>
                 </div>
                 <div id="notes-existing" class="hidden mt-5 pt-4 border-t border-slate-100">
@@ -960,7 +960,7 @@
                 } catch (e) {
                     // Usually the browser's storage quota (a few MB). Keep working in memory and tell the user.
                     console.error("Saving courses failed", e);
-                    window.app.showToast('האחסון במכשיר מלא - השינוי לא נשמר. מחק קורס ישן כדי לפנות מקום.', 6000);
+                    window.app.showToast('האחסון במכשיר מלא - השינוי לא נשמר. אפשר למחוק קורס ישן כדי לפנות מקום.', 6000);
                     return false;
                 }
             },
@@ -1004,6 +1004,7 @@
                 document.getElementById('reminder-days').value = r.days;
                 document.getElementById('reminder-time').value = r.time;
                 window.app.updateStorageInfo();
+                window.app.settingsBaseline = window.app.settingsSnapshot();
 
                 m.classList.remove('hidden');
                 void m.offsetWidth; // trigger reflow
@@ -1013,9 +1014,13 @@
                 window.app.dialogOpened('settings-modal-content');
             },
 
+            // Closing keeps what was typed: a pasted key or a changed default is saved, not silently dropped.
             closeSettingsModal: (fromHistory = false) => {
                 const m = document.getElementById('settings-modal');
                 if (m.classList.contains('opacity-0')) return; // already closed / closing
+                const f = window.app.readSettingsForm();
+                if (!f.key) f.key = (JSON.parse(window.app.settingsBaseline || '{}').key) || ''; // an emptied key is kept on close
+                if (window.app.settingsBaseline && JSON.stringify(f) !== window.app.settingsBaseline) window.app.storeSettings(false);
                 if (!fromHistory) window.app.popModalState();
                 const c = document.getElementById('settings-modal-content');
                 m.classList.add('opacity-0');
@@ -1024,20 +1029,37 @@
                 window.app.dialogClosed();
             },
 
+            settingsBaseline: '',
+
+            readSettingsForm: () => ({
+                key: document.getElementById('input-api-key').value.trim(),
+                numLessons: Math.min(30, Math.max(1, parseInt(document.getElementById('settings-lessons').value) || 5)),
+                persona: document.getElementById('settings-persona').value,
+                notify: document.getElementById('settings-notify').checked
+            }),
+
+            settingsSnapshot: () => JSON.stringify(window.app.readSettingsForm()),
+
+            // explicit: the Save button. Only an explicit save with an empty field removes the stored key;
+            // closing with the field emptied keeps it, since that is more often an accident than a decision.
+            storeSettings: (explicit) => {
+                const f = window.app.readSettingsForm();
+                const hadKey = !!window.app.getApiKey();
+                let toast = 'ההגדרות נשמרו';
+                if (f.key) localStorage.setItem('smartlearn_api_key', f.key);
+                else if (explicit && hadKey) { localStorage.removeItem('smartlearn_api_key'); toast = 'ההגדרות נשמרו. המפתח נמחק מהמכשיר הזה.'; }
+                localStorage.setItem('smartlearn_defaults', JSON.stringify({ numLessons: f.numLessons, persona: f.persona }));
+                localStorage.setItem('smartlearn_notify', f.notify ? '1' : '0');
+                window.app.settingsBaseline = window.app.settingsSnapshot();
+                window.app.applyCourseDefaults();
+                window.app.showToast(toast);
+                if (f.key) window.app.resumePending(); // maybe the key was what they were waiting for
+            },
+
             saveSettings: (e) => {
                 e.preventDefault();
-                const key = document.getElementById('input-api-key').value.trim();
-                if (key) {
-                    localStorage.setItem('smartlearn_api_key', key);
-                    const numLessons = Math.min(30, Math.max(1, parseInt(document.getElementById('settings-lessons').value) || 5));
-                    const persona = document.getElementById('settings-persona').value;
-                    localStorage.setItem('smartlearn_defaults', JSON.stringify({ numLessons, persona }));
-                    localStorage.setItem('smartlearn_notify', document.getElementById('settings-notify').checked ? '1' : '0');
-                    window.app.applyCourseDefaults();
-                    window.app.showToast('ההגדרות נשמרו בהצלחה!');
-                    window.app.closeSettingsModal();
-                    window.app.resumePending(); // maybe the key was what they were waiting for
-                }
+                window.app.storeSettings(true);
+                window.app.closeSettingsModal();
             },
 
             // --- Backup: everything lives only in this browser, so let the user save / restore it as a file ---
@@ -1161,7 +1183,7 @@
             },
 
             // --- Study reminders (added to the phone's calendar, which handles the alerts) ---
-            // scope 'general': "רוצה ללמוד משהו?" from settings; scope 'course': "בוא נלמד X!" from the bell in a course
+            // scope 'general': "רוצים ללמוד משהו?" from settings; scope 'course': "בואו נלמד X!" from the bell in a course
             getReminderPrefs: (course = null) => {
                 let saved = course ? course.reminder : null;
                 if (!course) {
@@ -1189,14 +1211,14 @@
                     window.app.updateReminderBell(course);
                     return {
                         days, start, end,
-                        title: `בוא נלמד ${course.topic}! 📚`,
+                        title: `בואו נלמד ${course.topic}! 📚`,
                         // The link in the calendar event opens this course
                         url: `${window.app.appUrl()}?open=${encodeURIComponent('course:' + course.id)}`,
                         details: `ממשיכים בקורס "${course.topic}"`
                     };
                 }
                 localStorage.setItem('smartlearn_reminder', JSON.stringify({ days, time }));
-                return { days, start, end, title: 'רוצה ללמוד משהו? 📚', url: window.app.appUrl(), details: 'ממשיכים ללמוד ב-SmartLearn' };
+                return { days, start, end, title: 'רוצים ללמוד משהו? 📚', url: window.app.appUrl(), details: 'ממשיכים ללמוד ב-SmartLearn' };
             },
 
             calendarTime: (d) => {
@@ -1261,7 +1283,7 @@
                 window.app.downloadFile(scope === 'course' ? 'smartlearn-course-reminder.ics' : 'smartlearn-reminder.ics',
                     lines.map(fold).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8');
                 if (scope === 'course') window.app.closeReminderModal();
-                window.app.showToast('הקובץ ירד - פתח אותו כדי להוסיף את התזכורת ליומן');
+                window.app.showToast('הקובץ ירד. פותחים אותו כדי להוסיף את התזכורת ליומן');
             },
 
             // Bell in the course header: solid once a reminder was created for this course
@@ -1274,7 +1296,7 @@
             openReminderModal: () => {
                 const course = window.app.getCurrentCourse();
                 const r = window.app.getReminderPrefs(course);
-                document.getElementById('course-reminder-title').textContent = `"בוא נלמד ${course.topic}!"`;
+                document.getElementById('course-reminder-title').textContent = `"בואו נלמד ${course.topic}!"`;
                 document.getElementById('course-reminder-days').value = r.days;
                 document.getElementById('course-reminder-time').value = r.time;
                 const m = document.getElementById('reminder-modal');
@@ -1340,7 +1362,7 @@
                     <li class="flex items-start gap-2 bg-slate-50 border border-slate-100 rounded-lg p-3">
                         <div class="flex-1 min-w-0">
                             <p class="text-sm text-slate-700 whitespace-pre-wrap break-words">${esc(n.text)}</p>
-                            <p class="text-xs text-slate-500 mt-1">${n.lessonIndex == null ? 'מהסילבוס' : `אחרי שיעור ${n.lessonIndex + 1}`} · ${new Date(n.createdAt).toLocaleDateString('he-IL')}</p>
+                            <p class="text-xs text-slate-500 mt-1">${n.lessonIndex == null ? 'ממפת הקורס' : `אחרי שיעור ${n.lessonIndex + 1}`} · ${new Date(n.createdAt).toLocaleDateString('he-IL')}</p>
                         </div>
                         <button type="button" onclick="app.deleteCourseNote(${i})" class="-my-2 -ml-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue" title="מחק הערה" aria-label="מחק הערה">
                             <i class="fa-regular fa-trash-can text-sm"></i>
@@ -1658,7 +1680,7 @@
                 document.getElementById('create-course-form').classList.toggle('hidden', step !== 'form');
                 document.getElementById('syllabus-review').classList.toggle('hidden', step !== 'review');
                 document.getElementById('key-step').classList.toggle('hidden', step !== 'key');
-                document.getElementById('create-modal-title').textContent = { review: 'הסילבוס מוכן לאישור', key: 'עוד צעד אחד' }[step] || 'צור קורס חדש';
+                document.getElementById('create-modal-title').textContent = { review: 'הסילבוס מוכן לאישור', key: 'עוד צעד אחד' }[step] || 'קורס חדש';
                 if (step === 'review') window.app.renderSyllabusReview();
                 if (step === 'key') window.app.renderKeyStep();
             },
@@ -1870,7 +1892,7 @@
                 } else {
                     cls = 'bg-white border-brand-100 hover:bg-brand-50';
                     icon = '<i class="fa-solid fa-list-check text-brand-700"></i>';
-                    title = `הסילבוס לקורס "${esc(topic)}" מחכה לאישור שלך`;
+                    title = `הסילבוס לקורס "${esc(topic)}" מחכה לאישור שלכם`;
                     sub = 'אפשר לעבור עליו, לשנות ולצאת לדרך.';
                 }
                 box.innerHTML = `
@@ -2121,7 +2143,7 @@
                             const textData = await response.text();
 
                             if (textData.trim().startsWith('<')) {
-                                throw new Error(`השרת החזיר דף אינטרנט במקום נתונים. ודא שהמודל נתמך במפתח שלך.`);
+                                throw new Error(`השרת החזיר דף אינטרנט במקום נתונים. כדאי לוודא שהמודל נתמך במפתח.`);
                             }
 
                             const result = JSON.parse(textData);
@@ -2285,11 +2307,11 @@
                         document.getElementById('review-feedback').value = '';
                         window.app.renderSyllabusReview();
                         window.app.showToast('הסילבוס עודכן!');
-                        window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${topic}" עודכן ומחכה לאישור שלך.`, 'syllabus');
+                        window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${topic}" עודכן ומחכה לאישור שלכם.`, 'syllabus');
                     } else {
                         window.app.showCreateStep('review');
-                        if (!dialogOpen) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלך`, 4000);
-                        window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלך.`, 'syllabus');
+                        if (!dialogOpen) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלכם`, 4000);
+                        window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלכם.`, 'syllabus');
                     }
                 } catch (error) {
                     if (window.app.courseRequest !== req) return;
@@ -2635,7 +2657,9 @@ ${JSON.stringify(p.lessons)}
             },
 
             deleteCurrentCourse: () => {
-                if (confirm('האם אתה בטוח שברצונך למחוק קורס זה? הפעולה בלתי הפיכה.')) {
+                const course = window.app.getCurrentCourse();
+                if (!course) return;
+                if (confirm(`למחוק את הקורס "${course.topic}"? השיעורים וההערות שלו יימחקו, ואי אפשר לבטל.`)) {
                     window.app.forgetReadingPosition(window.app.state.currentCourseId);
                     window.app.state.courses = window.app.state.courses.filter(c => c.id !== window.app.state.currentCourseId);
                     window.app.saveCoursesToStorage();
@@ -2706,7 +2730,7 @@ ${JSON.stringify(p.lessons)}
 
                     // Mark as done (or undo) right here, without opening the lesson - also one that was never written
                     const doneBtn = `<button type="button" onclick="event.stopPropagation(); app.toggleLessonCompleteAt(${index})" class="above-stretched -my-3 inline-flex items-center gap-1.5 min-h-[44px] px-1 text-xs font-medium text-trail-moss hover:text-trail-ink">
-                               <i class="${done ? 'fa-solid fa-rotate-left' : 'fa-regular fa-circle-check'}" aria-hidden="true"></i> ${done ? 'בטל סימון' : 'סמן כהושלם'}
+                               <i class="${done ? 'fa-solid fa-rotate-left' : 'fa-regular fa-circle-check'}" aria-hidden="true"></i> ${done ? 'ביטול הסימון' : 'סימון כהושלם'}
                            </button>`;
                     const go = here ? `<button type="button" onclick="event.stopPropagation(); app.startLesson(${index})" class="above-stretched mt-2 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-trail-ink hover:bg-brand-900 text-white font-semibold transition-colors">להמשיך במסלול <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i></button>` : '';
 
@@ -2846,7 +2870,7 @@ ${JSON.stringify(p.lessons)}
                             <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                         </div>
                         <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm">
-                            היי! עכשיו קוראים את ${window.app.escapeHtml(lesson.title)}. אם משהו לא ברור, שאל אותי.
+                            עכשיו קוראים את ${window.app.escapeHtml(lesson.title)}. אפשר לשאול כאן כל שאלה. קטע לא ברור? מסמנים אותו בשיעור ובוחרים 'תסביר לי'.
                         </div>
                     </div>
                 `;
@@ -3269,7 +3293,7 @@ ${lessonText}
                 if (failed) {
                     const status = document.getElementById('quiz-status');
                     status.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-600"></i> לא הצלחנו ליצור בוחן לשיעור הזה.
-                        <button onclick="app.resetQuiz()" class="text-brand-700 font-medium hover:underline">נסה שוב</button>`;
+                        <button onclick="app.resetQuiz()" class="text-brand-700 font-medium hover:underline">לנסות שוב</button>`;
                     status.classList.remove('hidden');
                 } else {
                     window.app.renderQuizSection(course, lessonIndex);
@@ -3545,8 +3569,8 @@ ${lessonText}
                     : 'h-11 px-5 rounded-full font-semibold transition-colors flex items-center gap-2 bg-white hover:bg-brand-50 text-trail-ink border border-trail-ink';
                 btn.innerHTML = done
                     ? '<i class="fa-solid fa-circle-check"></i> הושלם'
-                    : '<i class="fa-regular fa-circle-check"></i> סמן כהושלם';
-                btn.title = done ? 'לחץ כדי לבטל את הסימון' : '';
+                    : '<i class="fa-regular fa-circle-check"></i> סימון כהושלם';
+                btn.title = done ? 'לחיצה מבטלת את הסימון' : '';
             },
 
             setLessonCompleted: (course, index, done, toast = true) => {
@@ -3604,7 +3628,7 @@ ${lessonText}
                     window.app.setLessonCompleted(course, index, true, false);
                     const all = course.progress === course.syllabus.length;
                     window.app.showToast(all ? 'הגעתם לסוף המסלול. כל הכבוד!' : `שיעור ${index + 1} הושלם`, 6000, {
-                        label: 'בטל',
+                        label: 'ביטול',
                         run: () => {
                             window.app.setLessonCompleted(course, index, false, false);
                             window.app.refreshProgress(course);
@@ -3698,7 +3722,7 @@ ${lessonText}
                 window.app.state.focusLocked = false;
                 document.getElementById('chat-focus').classList.add('hidden');
                 document.getElementById('selection-bar').classList.add('hidden');
-                document.getElementById('chat-input').placeholder = 'שאל שאלה על השיעור...';
+                document.getElementById('chat-input').placeholder = 'שאלה על השיעור...';
             },
 
             askAboutFocus: (kind) => {
@@ -3710,7 +3734,7 @@ ${lessonText}
                 window.app.openChat();
                 if (kind === 'other') {
                     const input = document.getElementById('chat-input');
-                    input.placeholder = 'מה תרצה לשאול על הקטע המסומן?';
+                    input.placeholder = 'מה לשאול על הקטע המסומן?';
                     input.focus();
                     return;
                 }
@@ -3895,7 +3919,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 });
                 // The input stays usable on purpose - disabling it closes the keyboard on a phone,
                 // so the next question can be typed while this answer is still coming in.
-                if (input) input.placeholder = busy ? 'רגע, אני עונה...' : 'שאל שאלה על השיעור...';
+                if (input) input.placeholder = busy ? 'רגע, אני עונה...' : 'שאלה על השיעור...';
             },
 
             appendChatMessage: (role, text) => window.app.putChatMessage(window.app.chatMessageHtml(role, text)),

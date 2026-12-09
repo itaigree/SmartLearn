@@ -265,7 +265,7 @@ Mostly flat with tonal layering: white paper sits on pale map ground, separated 
 
 ## Shapes
 
-Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "צור קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
+Round and soft, like waypoints and painted signs. Everything a learner presses to move along the trail is a full pill or a circle: primary and outline buttons (including "קורס חדש"), topic chips, status chips, the tutor disc, the tutor quick-action buttons, every route stop. Containers have generous corners: 16px for course cards, the continue card and dialogs; 12px for the info board, the "you are here" card, blockquotes and the selection bar; 8px for fields, code blocks and small icon buttons.
 
 Route geometry is curved, never straight: cubic segments between stops, a gentle two-height wave in the lesson strip, a fixed five-knot winding curve in mini routes, round caps on every line. The ahead route is dashed (5 / 7 on the map and strip, 3 / 4 on mini routes); the walked route is solid and heavier (4.5px against 3px). The finish is a small flag on a pole; the start is a 12px forest dot.
 
@@ -275,7 +275,7 @@ Route geometry is curved, never straight: cubic segments between stops, a gentle
 Confident forest pills, one per view as the way forward.
 - **Shape:** full pill, 44px tall (48px beside the first-run field), 20px side padding.
 - **Primary:** forest ink with white Assistant semibold text; hover deepens to forest night. Label "להמשיך במסלול" with a leading-arrow icon on the route actions.
-- **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סמן כהושלם" and for "צור קורס חדש" on the dashboard.
+- **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סימון כהושלם" and for "קורס חדש" on the dashboard.
 - **Done:** filled rust with white text ("הושלם"); hover darkens to #7d3810.
 - **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700.
 - **Focus:** 2px trail-blue outline at 2px offset.
@@ -308,7 +308,7 @@ The course page drawn as a trail. The route is measured, not drawn by hand: afte
 - **Current stop:** 36px white circle, 3.5px trail-blue ring, blue numeral, blue halo; its row becomes the "you are here" card (white, 12px corners, hairline ring, resting shadow) with "אתם כאן · <status>" in blue and the primary pill.
 - **Ahead stop:** 28px white circle with a 2px sage ring and a moss numeral; status in moss (amber-700 while waiting for a retry).
 - **Finish:** an orange pennant on an ink pole, labelled "סוף המסלול".
-- **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סמן כהושלם" / "בטל סימון" text button.
+- **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סימון כהושלם" / "ביטול הסימון" text button.
 
 ### Info Board "על המסלול"
 A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline.
@@ -344,7 +344,7 @@ A reopened lesson that was left partway (and not finished) scrolls back to the b
 The planned course before it exists, drawn as the route it will become: the topic in Suez One, a Rubik moss line with what it was planned from ("6 שיעורים · מתחיל לגמרי ← שליטה טובה · מעשי עם דוגמאות") and an underlined "שינוי ההגדרות" that goes back to the form filled with those settings. On a map-ground panel, one dashed sage line runs top to bottom on the right through a forest-ink start dot ("התחלה"), white ahead-stops with a sage ring and moss numeral, each with its bold title and one-line summary, and the finish flag ("סוף המסלול"). Changes are asked for in words under it ("רוצים לשנות משהו?" + an outlined "לעדכן את הסילבוס"). The one way on is a full-width forest-ink pill pinned under the scroll: "יוצאים לדרך" with a forward arrow. From the first-run screen a topic goes straight to writing the syllabus with the default settings; they are shown, and changeable, here. While it is written, the dialog and the dashboard card say the same thing: usually under a minute, the app can be used meanwhile, and leaving keeps the request.
 
 ### Toast
-A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "בטל") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
+A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "ביטול") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
 
 ### Dialogs
 White, 16px corners, floating shadow, a mist header band with a Suez One title and a 44px close button. They open with a scale from 95% (300ms), carry `role="dialog"` and `aria-modal`, take focus on open, trap Tab, close on Esc, and return focus to the opener.
@@ -368,6 +368,8 @@ A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run
 - **Do** say changes nobody is looking at out loud: the lesson being written, ready or failed, and the tutor's answer go through one polite, visually hidden status region.
 - **Do** give a code block that scrolls sideways a Tab stop and a name ("קוד").
 - **Do** draw routes right to left, starting at the right edge, like the text.
+- **Do** address the learner in the plural or impersonally ("כותבים כאן", "אפשר למחוק"), never in the masculine singular; name buttons with a verbal noun or infinitive ("שמירה", "לנסות שוב", "סימון כהושלם").
+- **Do** keep what was typed in Settings when the dialog closes any way (×, Esc, back): changes are saved and confirmed with "ההגדרות נשמרו". Only the Save button with an emptied key removes the stored key.
 
 ### Don't:
 - **Don't** put contour lines or route graphics behind the lesson's reading column or intro text; contours live only in the course-map header, lesson header, course-map route area and first-run trailhead.
