@@ -52,7 +52,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - Review the syllabus and ask for revisions in free text before the course is created.
 - Lessons stream in as they are written, and the next lesson is written ahead of time.
 - A lesson left partway reopens where the learner stopped, also after the app was closed; the continue card names the section.
-- All lessons are unlocked. Moving on with "להמשיך במסלול" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
+- All lessons are unlocked. Moving on with "לשיעור הבא" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
 - Optional quiz per lesson that does not affect progress.
 - Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards.
