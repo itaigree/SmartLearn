@@ -3,12 +3,18 @@
 Single-file PWA (`index.html` + `sw.js`) that builds personal courses with the Google Gemini API.
 
 ## Building the CSS
-Tailwind is compiled ahead of time into the `<style id="tailwind">` block in `index.html`'s head; there is
-no Tailwind in the browser. The config is `tailwind.config.js`; `build.js` does the compiling.
+Two generated blocks in `index.html`'s head hold all the CSS the page doesn't write by hand; nothing is
+compiled in the browser and no CSS framework is fetched. `build.js` fills them:
+- `<style id="tailwind">`: the Tailwind classes used in `index.html`, compiled with `tailwind.config.js`.
+- `<style id="icons">`: the Font Awesome Free icons used in `index.html`, as CSS masks from the package's SVGs.
+
+Rules:
 - Once per checkout: `npm install`
-- After adding or changing Tailwind classes in `index.html`, or editing `tailwind.config.js`: `npm run build`
-- Before every commit: `npm run check` (fails if the block is out of date). Never edit the block by hand.
+- After adding or changing classes or icons in `index.html`, or editing `tailwind.config.js`: `npm run build`
+- Before every commit: `npm run check` (fails if a block is out of date). Never edit the blocks by hand.
 - Class names must appear whole in the source (no `'bg-' + color`), or the build can't see them.
+- Write each icon as its style and name together, `<i class="fa-solid fa-xmark">` (or `fa-regular` /
+  `fa-brands`), so the build finds the pair. Any icon in Font Awesome Free 6.4.0 works, including old alias names.
 
 ## Versioning
 On every change, bump the version in **both** places, keeping them equal:

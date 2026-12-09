@@ -4,8 +4,8 @@
 module.exports = {
   content: {
     files: ['./index.html'],
-    // Leave the compiled block out of the scan, so a build never reads its own output
-    transform: { html: (src) => src.replace(/<style id="tailwind">[\s\S]*?<\/style>/, '') },
+    // Leave the generated blocks out of the scan, so a build never reads its own output
+    transform: { html: (src) => src.replace(/<style id="(tailwind|icons)">[\s\S]*?<\/style>/g, '') },
   },
   theme: {
     extend: {
