@@ -103,6 +103,7 @@
         .lesson-content ol { list-style-type: decimal; padding-right: 1.5rem; margin-bottom: 1.1rem; color: #1d2b24; font-size: 1.125rem; line-height: 1.7; }
         .lesson-content blockquote { background: #eef3ef; border: 1px solid #dbe5dd; padding: 0.875rem 1rem; margin-bottom: 1.1rem; border-radius: 0.75rem; }
         .lesson-content blockquote p:last-child { margin-bottom: 0; }
+        .lesson-content pre:focus-visible { outline: 2px solid #1e5fa8; outline-offset: 2px; }
         .lesson-content pre { direction: ltr; text-align: left; background: #1d2b24; color: #eef3ef; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 1rem; font-size: 0.875rem; }
         .lesson-content code { font-family: ui-monospace, monospace; unicode-bidi: isolate; direction: ltr; }
         .lesson-content table { display: block; overflow-x: auto; border-collapse: collapse; margin-bottom: 1rem; }
@@ -142,14 +143,19 @@
 
     <header class="bg-white border-b border-brand-100 z-10 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2 cursor-pointer" onclick="app.navigate('dashboard')">
+            <div class="flex items-center gap-2 min-w-0">
+                <!-- The mark and name go home: a real link, so the keyboard and screen readers reach it too -->
+                <a href="./" onclick="event.preventDefault(); app.navigate('dashboard')" aria-label="SmartLearn - לדף הבית" class="flex items-center gap-2 min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-trail-blue">
                 <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
                     <rect width="32" height="32" rx="8" fill="#1d2b24"/>
                     <path d="M24 7.5 C12 7.5 9.5 12.5 13 15.5 C16.5 18.5 23 18 21.5 22.5 C20.5 25.5 14 25.5 9 25.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
                     <circle cx="24.2" cy="7.5" r="3.1" fill="#e2621b"/>
                     <path d="M7.2 21 V28.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M7.9 21.2 H12.8 L11.3 23.1 L12.8 25 H7.9 Z" fill="#e2621b"/>
                 </svg>
-                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span> <span class="text-xs text-slate-500 font-normal">v57</span></h1>
+                <h1 class="font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
+                </a>
+                <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
+                <span class="text-xs text-slate-500 font-normal" aria-hidden="true">v58</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-4">
@@ -399,13 +405,13 @@
 
             <!-- AI Tutor Sidebar -->
 
-            <div id="chat-panel" onpointerdown="app.onChatPointerDown()" class="fixed inset-x-0 bottom-0 z-30 h-[70dvh] rounded-t-2xl shadow-2xl translate-y-full transition-transform duration-300 md:static md:z-auto md:h-auto md:w-80 lg:w-96 md:rounded-none md:shadow-none md:translate-y-0 border-r border-slate-200 bg-slate-50 flex flex-col shrink-0 overflow-hidden">
+            <div id="chat-panel" role="complementary" aria-labelledby="chat-title" tabindex="-1" onpointerdown="app.onChatPointerDown()" class="outline-none fixed inset-x-0 bottom-0 z-30 h-[70dvh] rounded-t-2xl shadow-2xl translate-y-full transition-transform duration-300 md:static md:z-auto md:h-auto md:w-80 lg:w-96 md:rounded-none md:shadow-none md:translate-y-0 border-r border-slate-200 bg-slate-50 flex flex-col shrink-0 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-white flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-brand-50 text-trail-ink flex items-center justify-center text-lg">
                         <i class="fa-solid fa-compass"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm">מורה פרטי אישי</h3>
+                        <h3 id="chat-title" class="font-bold text-slate-800 text-sm">מורה פרטי אישי</h3>
                         <p class="text-xs text-slate-500">שאלות על הטקסט? אני כאן.</p>
                     </div>
                     <button onclick="app.closeChat()" class="md:hidden mr-auto w-11 h-11 flex items-center justify-center text-slate-500 hover:text-slate-700" title="סגור" aria-label="סגירה">
@@ -758,6 +764,9 @@
 
     <!-- Toast Notification -->
     <!-- Holding the pointer or focus on it keeps it up (it may carry an undo) -->
+    <!-- Spoken only: the lesson being written / ready / failed, and the tutor's answers (screen readers) -->
+    <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+
     <div id="toast" role="status" aria-live="polite" onpointerenter="app.holdToast()" onpointerleave="app.armToast()" onfocusin="app.holdToast()" onfocusout="app.armToast()" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] flex items-center gap-3 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50" style="visibility: hidden">
         <span id="toast-text"></span>
         <button id="toast-action" type="button" class="hidden -my-2 -ml-2 h-11 px-3 rounded-md font-bold underline underline-offset-4 decoration-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"></button>
@@ -792,6 +801,8 @@
                 const open = new URLSearchParams(location.search).get('open');
                 history.replaceState(window.app.historyEntry(), '', location.pathname);
                 window.addEventListener('popstate', window.app.onPopState);
+                window.app.syncChatPanel();
+                window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.syncChatPanel);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
                 window.addEventListener('resize', () => window.app.drawTrail());
@@ -1417,6 +1428,14 @@
                 window.app.armToast();
             },
             // On the lesson screen it sits above the bottom bar, so it never covers "להמשיך במסלול"
+            // Says something to screen readers without showing it (cleared first, so the same words are said again)
+            announce: (text) => {
+                const el = document.getElementById('sr-status');
+                el.textContent = '';
+                clearTimeout(window.app.announceTimer);
+                window.app.announceTimer = setTimeout(() => { el.textContent = text; }, 100);
+            },
+
             placeToast: () => {
                 const bar = document.getElementById('lesson-bar');
                 const above = window.app.state.view === 'lesson' && bar.offsetParent !== null;
@@ -1446,6 +1465,7 @@
 
             onPopState: (e) => {
                 window.app.closeAllModals();
+                window.app.closeChat(true);
                 const st = e.state;
                 const s = window.app.state;
                 if (!st || !st.app || st.view === 'dashboard') {
@@ -1548,13 +1568,15 @@
             },
 
             onKeyDown: (e) => {
-                const modal = window.app.openDialog();
+                const dialog = window.app.openDialog();
+                const modal = dialog || window.app.openSheet();
                 if (e.key === 'Escape') {
-                    if (modal) {
+                    if (dialog) {
                         e.preventDefault();
                         ({ 'create-modal': window.app.closeCreateModal, 'settings-modal': window.app.closeSettingsModal,
-                           'reminder-modal': window.app.closeReminderModal, 'notes-modal': window.app.closeNotesModal })[modal.id]();
-                    } else if (!document.getElementById('chat-panel').classList.contains('translate-y-full') && window.innerWidth < 768) {
+                           'reminder-modal': window.app.closeReminderModal, 'notes-modal': window.app.closeNotesModal })[dialog.id]();
+                    } else if (modal) {
+                        e.preventDefault();
                         window.app.closeChat();
                     }
                     return;
@@ -1564,7 +1586,7 @@
                     .filter(el => el.offsetParent !== null);
                 if (!items.length) return;
                 const first = items[0], last = items[items.length - 1], inside = modal.contains(document.activeElement);
-                if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement.getAttribute('role') === 'dialog')) {
+                if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === modal || document.activeElement.getAttribute('role') === 'dialog')) {
                     e.preventDefault();
                     last.focus();
                 } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
@@ -2759,7 +2781,7 @@ ${JSON.stringify(p.lessons)}
 
                 window.app.state.chatHistory = [];
                 window.app.clearChatFocus();
-                window.app.closeChat();
+                window.app.closeChat(true);
                 document.getElementById('chat-messages').innerHTML = `
                     <div class="flex items-start gap-2">
                         <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
@@ -2781,6 +2803,7 @@ ${JSON.stringify(p.lessons)}
                 if (lesson.contentData) {
                     window.app.renderLesson(course, lessonIndex);
                 } else if (gen && !gen.stale) {
+                    window.app.announce('השיעור נכתב עכשיו. הוא יופיע כאן תוך כמה שניות.');
                     // Already being written (e.g. user left and came back, or written ahead) - just re-attach to the stream
                     // (a stale one, written ahead before the latest note, is replaced by a new one instead)
                     gen.background = false; // the user is waiting for it now
@@ -2790,6 +2813,7 @@ ${JSON.stringify(p.lessons)}
                     }
                     if (gen.text) window.app.renderStreamingContent(gen.text);
                 } else {
+                    window.app.announce('השיעור נכתב עכשיו. הוא יופיע כאן תוך כמה שניות.');
                     window.app.ensureNotifyPermission();
                     await window.app.generateLesson(lessonIndex, course);
                 }
@@ -2829,6 +2853,7 @@ ${JSON.stringify(p.lessons)}
                     ? () => { window.app.openSettingsModal(); setTimeout(() => document.getElementById('input-api-key').select(), 350); }
                     : () => window.app.startLesson(window.app.state.currentLessonIndex);
                 btn.classList.remove('hidden');
+                window.app.announce(`השיעור עוד לא נכתב. ${document.getElementById('lesson-loading-text').textContent} ${note.textContent}`);
             },
 
             // An error for people: our own (Hebrew) messages as they are; a raw technical one (English, from the API)
@@ -2868,6 +2893,11 @@ ${JSON.stringify(p.lessons)}
                 .replace(/\s*```\s*$/, '')
                 .trim(),
 
+            // A code block scrolls sideways when it is wider than the screen: give it a Tab stop and a name
+            reachableCode: (root) => root.querySelectorAll('pre').forEach(pre => {
+                pre.tabIndex = 0; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', 'קוד');
+            }),
+
             renderStreamingContent: (text) => {
                 // Drop a half-written tag at the end so it doesn't flash as raw text
                 const html = window.app.cleanLessonHtml(text).replace(/<[^>]*$/, '');
@@ -2875,6 +2905,7 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-loading').classList.add('hidden');
                 document.getElementById('lesson-content').innerHTML = window.app.sanitizeHtml(html);
                 window.app.isolateLatin(document.getElementById('lesson-content'));
+                window.app.reachableCode(document.getElementById('lesson-content'));
                 document.getElementById('lesson-streaming').classList.remove('hidden');
             },
 
@@ -2950,6 +2981,7 @@ ${notes}` : ''}`;
 
                     if (window.app.isViewingLesson(course.id, lessonIndex)) {
                         window.app.renderLesson(course, lessonIndex);
+                        window.app.announce(`שיעור ${lessonIndex + 1} מוכן: ${currentLesson.title}`);
                     } else {
                         // A lesson resumed from an earlier visit can finish while the user is in another course
                         const where = window.app.state.currentCourseId === course.id ? '' : ` ב"${course.topic}"`;
@@ -2993,6 +3025,7 @@ ${notes}` : ''}`;
                 document.getElementById('lesson-content').innerHTML = window.app.sanitizeHtml(lessonData.content);
 
                 window.app.isolateLatin(document.getElementById('lesson-content'));
+                window.app.reachableCode(document.getElementById('lesson-content'));
                 window.app.updateLessonButtons(course, lessonIndex);
                 window.app.updateLessonBar(course, lessonIndex); // written now: on the last lesson the bar can offer "סיום המסלול"
                 document.getElementById('lesson-nav').classList.remove('hidden');
@@ -3056,7 +3089,7 @@ ${notes}` : ''}`;
                     qDiv.innerHTML = `
                         <h4 class="font-bold text-slate-800 mb-4">${qIndex + 1}. ${esc(q.question)}</h4>
                         <div>${optionsHtml}</div>
-                        <p id="feedback_${qIndex}" class="text-sm mt-3 hidden"></p>
+                        <p id="feedback_${qIndex}" tabindex="-1" class="text-sm mt-3 hidden outline-none"></p>
                     `;
                     container.appendChild(qDiv);
                 });
@@ -3074,22 +3107,30 @@ ${notes}` : ''}`;
                     btn.disabled = true;
                     btn.classList.remove('hover:bg-brand-50', 'hover:border-brand-300');
                 });
-                // Base white/slate classes win over green/red in Tailwind's CSS order, so swap them out
-                const mark = (i, ...cls) => {
+                // Base white/slate classes win over the answer colors in Tailwind's CSS order, so swap them out.
+                // Each marked option also says in words (and an icon) what it is - never color alone.
+                const mark = (i, label, ...cls) => {
                     const btn = document.getElementById(`q${qIndex}_opt${i}`);
                     btn.classList.remove('bg-white', 'border-slate-200');
                     btn.classList.add(...cls);
+                    btn.insertAdjacentHTML('beforeend', label);
                 };
-                mark(q.correctIndex, 'border-green-400', 'bg-green-50');
-                if (!isCorrect) mark(optIndex, 'border-red-400', 'bg-red-50');
+                mark(q.correctIndex, '<span class="mr-auto shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-trail-moss"><i class="fa-solid fa-check" aria-hidden="true"></i> התשובה הנכונה</span>',
+                    'border-trail-moss', 'bg-brand-50');
+                if (!isCorrect) mark(optIndex, '<span class="mr-auto shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-red-700"><i class="fa-solid fa-xmark" aria-hidden="true"></i> הבחירה שלך</span>',
+                    'border-red-400', 'bg-red-50');
 
                 const feedback = document.getElementById(`feedback_${qIndex}`);
                 const explanation = q.explanation ? ` ${window.app.escapeHtml(q.explanation)}` : '';
                 feedback.innerHTML = isCorrect
-                    ? `<b class="text-green-600"><i class="fa-solid fa-check ml-1"></i>צדקת!</b>${explanation}`
-                    : `<b class="text-red-600"><i class="fa-solid fa-xmark ml-1"></i>לא מדויק - התשובה הנכונה מסומנת בירוק.</b>${explanation}`;
+                    ? `<b class="text-trail-moss"><i class="fa-solid fa-check ml-1" aria-hidden="true"></i>צדקת!</b>${explanation}`
+                    : `<b class="text-red-700"><i class="fa-solid fa-xmark ml-1" aria-hidden="true"></i>לא מדויק - התשובה הנכונה מסומנת.</b>${explanation}`;
                 feedback.classList.remove('hidden');
                 feedback.classList.add('text-slate-600');
+                // The answered option was disabled under the focus: keep the learner here, on the result (read aloud on focus)
+                feedback.focus({ preventScroll: true });
+                const box = feedback.getBoundingClientRect(), area = document.getElementById('lesson-scroll-area').getBoundingClientRect();
+                if (box.bottom > area.bottom - 8) feedback.scrollIntoView({ block: 'nearest' });
             },
 
             resetQuiz: () => {
@@ -3624,11 +3665,50 @@ ${lessonText}
             openChat: () => {
                 // A focus that wasn't taken to the chat (selection cancelled / stale) is dropped -> general chat
                 if (!window.app.state.focusLocked) window.app.clearChatFocus();
-                document.getElementById('chat-panel').classList.remove('translate-y-full');
+                const panel = document.getElementById('chat-panel');
+                const wasOpen = !!window.app.openSheet();
+                panel.classList.remove('translate-y-full');
+                window.app.syncChatPanel();
+                if (!window.app.isPhoneLayout() || wasOpen) return;
+                // A sheet over the lesson: back closes it, and focus goes into it (the panel itself, not the field:
+                // a focused field would pop up the keyboard over the answer)
+                window.app.chatReturnFocus = document.activeElement;
+                window.app.pushModalState();
+                setTimeout(() => { if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true }); }, 50);
             },
 
-            closeChat: () => {
-                document.getElementById('chat-panel').classList.add('translate-y-full');
+            closeChat: (fromHistory = false) => {
+                const panel = document.getElementById('chat-panel');
+                const wasOpen = !!window.app.openSheet();
+                panel.classList.add('translate-y-full');
+                window.app.syncChatPanel();
+                if (!wasOpen) return;
+                if (!fromHistory) window.app.popModalState();
+                const back = window.app.chatReturnFocus;
+                window.app.chatReturnFocus = null;
+                // Back to what opened it - or to the tutor button, so focus doesn't drop to the top of the page
+                if (panel.contains(document.activeElement) || document.activeElement === document.body) {
+                    const to = back && document.contains(back) && back.offsetParent !== null && !panel.contains(back) ? back : document.getElementById('chat-fab');
+                    to.focus({ preventScroll: true });
+                }
+            },
+
+            // Below md the tutor is a bottom sheet: closed, it is out of reach (no Tab stops off-screen, nothing
+            // read aloud); open, it is a dialog over the lesson. From md up it is a sidebar beside the lesson.
+            chatReturnFocus: null,
+            isPhoneLayout: () => window.matchMedia('(max-width: 767px)').matches,
+            openSheet: () => {
+                const panel = document.getElementById('chat-panel');
+                return window.app.isPhoneLayout() && !panel.classList.contains('translate-y-full') ? panel : null;
+            },
+            syncChatPanel: () => {
+                const panel = document.getElementById('chat-panel');
+                const phone = window.app.isPhoneLayout();
+                const open = !panel.classList.contains('translate-y-full');
+                panel.inert = phone && !open;
+                panel.setAttribute('role', phone ? 'dialog' : 'complementary');
+                if (phone && open) panel.setAttribute('aria-modal', 'true'); else panel.removeAttribute('aria-modal');
+                document.getElementById('chat-fab').setAttribute('aria-expanded', phone && open ? 'true' : 'false');
             },
 
             handleChatSubmit: (e) => {
@@ -3684,10 +3764,10 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                         <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                         </div>
-                        <div id="${typingId}-body" class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1">
-                            <div class="w-2 h-2 bg-slate-300 rounded-full animate-bounce"></div>
-                            <div class="w-2 h-2 bg-slate-300 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
-                            <div class="w-2 h-2 bg-slate-300 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        <div id="${typingId}-body" class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1" role="img" aria-label="המורה כותב תשובה">
+                            <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce"></div>
+                            <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.1s"></div>
+                            <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.2s"></div>
                         </div>
                     </div>
                 `, slot);
@@ -3698,6 +3778,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 const onText = (soFar) => {
                     if (!bubble.isConnected) return;
                     bubble.className = 'bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm whitespace-pre-wrap';
+                    bubble.removeAttribute('role'); bubble.removeAttribute('aria-label'); // words now, not the "writing" dots
                     bubble.textContent = soFar;
                     // Follow the text only when it is the newest message (a retry higher up stays put)
                     if (document.getElementById(typingId) === msgContainer.lastElementChild) msgContainer.scrollTop = msgContainer.scrollHeight;
@@ -3710,10 +3791,12 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                     if (!typing()) return;
                     window.app.state.chatHistory.push({ role: 'user', text: userQuery }, { role: 'bot', text: responseText });
                     window.app.putChatMessage(window.app.chatMessageHtml('bot', responseText), typing()); // re-render for **bold** and Latin isolation
+                    window.app.announce(`המורה: ${responseText.replace(/\*\*/g, '')}`); // once, whole - not word by word as it streams
                 } catch(error) {
                     console.error("Chat error", error);
                     if (!typing()) return;
                     const el = window.app.putChatMessage(window.app.chatErrorHtml(error), typing());
+                    window.app.announce(window.app.errorText(error, 'התשובה לא הגיעה הפעם.'));
                     el.querySelector('.chat-retry-btn').addEventListener('click', () => {
                         window.app.answerTutor(userQuery, instruction, focus, el);
                     });

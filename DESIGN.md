@@ -325,6 +325,12 @@ The map-ground lesson header with contour lines. Once the reader scrolls past 48
 ### Bottom Bar with Tutor Disc
 A white bar with a hairline top border under the reading column. Right: a Rubik moss label "השיעור הבא · N" over the next lesson's title in bold ink (or "סוף המסלול" on the last lesson). Then the primary pill "להמשיך במסלול", which also marks the lesson done when it was written and shown (never while it is being written or failed), with an undo toast. On the last lesson it becomes "סיום המסלול" with a checkered flag (marks it done, then the course map), or "למפת הקורס" once done. On phones, a 44px white disc with a 2px forest-ink ring opens the tutor sheet.
 
+### Tutor Sheet / Sidebar
+From 768px up the tutor is a sidebar beside the lesson (`role="complementary"`). On phones it is a bottom sheet (70dvh, 16px top corners, Sheet shadow) that slides up over the bottom bar. While closed it is `inert`: no Tab stops off-screen and nothing read aloud. While open it is a modal dialog: it takes focus on itself (not its field, so the keyboard doesn't cover the answer), Tab stays inside, Esc and the phone's back button close it, and focus returns to what opened it or to the tutor disc. The lesson above stays scrollable and selectable. The writing dots bounce only when motion is allowed and are named "המורה כותב תשובה"; a finished answer, or what went wrong, is read aloud once, whole.
+
+### Quiz
+Numbered option rows (white, hairline border, 8px corners) inside a mist card. An answered option is never marked by color alone: the right one gets a moss border, mist fill and a trailing "✓ התשובה הנכונה" (icon plus words, moss 12px semibold); a wrong pick gets a red-700 tint and "✕ הבחירה שלך". The result line ("צדקת!" in moss, or "לא מדויק - התשובה הנכונה מסומנת." in red-700) takes focus so keyboard and screen-reader users stay on the question they answered.
+
 ### Resume Mark "המשכתם מכאן"
 A reopened lesson that was left partway (and not finished) scrolls back to the block being read, with a mark just above it: a blue bookmark icon and "המשכתם מכאן" in Rubik 12px semibold trail-blue, followed by a 1.5px dashed blue line across the column. Blue because it is a you-are-here. The mark takes focus without scrolling so screen readers continue from there, and fades out (keeping its space, so nothing jumps) once the reader is 1.5 screens past it. The continue card then reads "המשך לקרוא · <section heading>". Positions are kept per lesson on the device, by block rather than pixels, so a different screen width lands on the same paragraph; a finished lesson, or one written again, reopens at its start.
 
@@ -350,6 +356,8 @@ A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run
 - **Do** keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול).
 - **Do** keep every target at least 44px and all text at 4.5:1 or better; muted green-gray (#5a7264) is the lightest text colour.
 - **Do** give every dialog `role="dialog"`, a focus trap, Esc to close and focus return.
+- **Do** say changes nobody is looking at out loud: the lesson being written, ready or failed, and the tutor's answer go through one polite, visually hidden status region.
+- **Do** give a code block that scrolls sideways a Tab stop and a name ("קוד").
 - **Do** draw routes right to left, starting at the right edge, like the text.
 
 ### Don't:
