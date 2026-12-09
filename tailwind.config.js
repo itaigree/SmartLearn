@@ -1,6 +1,8 @@
 // SmartLearn's Tailwind config. `npm run build` compiles the classes used in index.html into the
 // <style id="tailwind"> block in its <head>; nothing is compiled in the browser.
 // The trail world: map ground, forest ink, trail orange (walked), trail blue (you are here).
+const plugin = require('tailwindcss/plugin');
+
 module.exports = {
   content: {
     files: ['./index.html'],
@@ -45,9 +47,22 @@ module.exports = {
           orange: '#e2621b',
           ember: '#c2520f',
           rust: '#9a4612',
+          'rust-deep': '#7d3810', // hover on rust
+          dawn: '#f8d9c6', // text selection
           blue: '#1e5fa8',
         },
       },
     },
   },
+  plugins: [
+    // The trail and green-gray palettes as CSS variables (--trail-ink, --slate-200 ...), so the hand-written CSS
+    // in index.html reads the same values as the utilities instead of copying hex codes
+    plugin(({ addBase, theme }) => {
+      const vars = {};
+      for (const group of ['trail', 'slate']) {
+        for (const [name, value] of Object.entries(theme(`colors.${group}`))) vars[`--${group}-${name}`] = value;
+      }
+      addBase({ ':root': vars });
+    }),
+  ],
 };

@@ -18,6 +18,8 @@ colors:
   trail-orange: "#e2621b"
   trail-ember: "#c2520f"
   trail-rust: "#9a4612"
+  trail-rust-deep: "#7d3810"
+  trail-dawn: "#f8d9c6"
   trail-blue: "#1e5fa8"
 typography:
   display:
@@ -198,6 +200,8 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 - **Trail Orange** (trail-orange): the walked route. Solid route lines on the course map, the lesson route strip and the mini routes; done dots in mini routes; the flag on the finish marker and the dot in the app mark. A line and fill colour only: at 3.5:1 against white it never carries text.
 - **Ember** (trail-ember): the text-bearing orange. Numbered done stops (white numerals on ember, 4.66:1) and the "Learn" half of the wordmark on the white header.
 - **Rust** (trail-rust): the deep orange for small text and solid controls. The "נעשה" status on done stops and the filled "הושלם" button.
+- **Rust Deep** (trail-rust-deep): hover on rust surfaces only.
+- **Dawn** (trail-dawn): the text-selection tint, with forest-ink text. Never a surface or a state.
 
 ### Secondary
 - **Trail Blue** (trail-blue): "you are here". The ringed current stop, the "אתם כאן" label, its 12% blue halo, and every focus ring. It appears nowhere else as meaning.
@@ -223,6 +227,8 @@ Two functional state hues outside the world remain from the incumbent build: amb
 **The Walked-Is-Orange Rule.** Orange means ground already covered: done stops and the leg leading into each finished lesson, wherever it is on the route (lessons can be finished in any order, so the orange can come in pieces). The leg to "you are here" stays sage until that lesson is done. Nothing unfinished is ever orange, and orange is never used for decoration or calls to action.
 
 **The One Walker Rule.** Trail blue marks exactly one thing per route, the current stop, plus focus rings. A second blue element on a route screen breaks the map.
+
+**The One Source Rule.** Every colour is defined once, in `tailwind.config.js`. Markup uses the utilities (`text-trail-moss`, and `fill-*` / `stroke-*` on SVG shapes, including SVG built in JS); the hand-written CSS uses the generated variables (`var(--trail-ink)`, `var(--slate-200)`). Only white is written as a literal. A hex code anywhere else is a bug.
 
 **The Retinted Gray Rule.** Every neutral comes from the green-gray scale. Tailwind's stock slate is overridden in the config, so `slate-*` utilities already render green-gray; never paste a cool gray hex.
 
@@ -287,7 +293,7 @@ Confident forest pills, one per view as the way forward.
 - **Shape:** full pill, 44px tall (48px beside the first-run field), 20px side padding.
 - **Primary:** forest ink with white Assistant semibold text; hover deepens to forest night. Label "להמשיך במסלול" with a leading-arrow icon on the route actions.
 - **Outline:** white with a 1px forest-ink border and ink text; hover fills mist. Used for "סימון כהושלם" and for "קורס חדש" on the dashboard.
-- **Done:** filled rust with white text ("הושלם"); hover darkens to #7d3810.
+- **Done:** filled rust with white text ("הושלם"); hover darkens to rust deep.
 - **Secondary outline:** white with a field-line border and ink or forest text; hover fills mist. A full pill, 44px. Used for utilities inside dialogs (calendar, backup, "סגירה", paste key, open AI Studio).
 - **Ghost:** no border, secondary text, hover fills mist; still a full pill so the hover fill has the same shape ("ביטול", "חזרה", "סיום" in reorder).
 - **Text buttons:** moss or secondary green-gray Assistant 500 at 14px with a small icon, 44px minimum height (reminder, NotebookLM export, back links). Destructive text buttons use red-700 ("מחיקת הקורס", "ביטול הבקשה").
