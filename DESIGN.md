@@ -337,6 +337,9 @@ Numbered option rows (white, hairline border, 8px corners) inside a mist card. A
 ### Resume Mark "המשכתם מכאן"
 A reopened lesson that was left partway (and not finished) scrolls back to the block being read, with a mark just above it: a blue bookmark icon and "המשכתם מכאן" in Rubik 12px semibold trail-blue, followed by a 1.5px dashed blue line across the column. Blue because it is a you-are-here. The mark takes focus without scrolling so screen readers continue from there, and fades out (keeping its space, so nothing jumps) once the reader is 1.5 screens past it. The continue card then reads "המשך לקרוא · <section heading>". Positions are kept per lesson on the device, by block rather than pixels, so a different screen width lands on the same paragraph; a finished lesson, or one written again, reopens at its start.
 
+### Syllabus Review "הסילבוס מוכן לאישור"
+The planned course before it exists, drawn as the route it will become: the topic in Suez One, a Rubik moss line with what it was planned from ("6 שיעורים · מתחיל לגמרי ← שליטה טובה · מעשי עם דוגמאות") and an underlined "שינוי ההגדרות" that goes back to the form filled with those settings. On a map-ground panel, one dashed sage line runs top to bottom on the right through a forest-ink start dot ("התחלה"), white ahead-stops with a sage ring and moss numeral, each with its bold title and one-line summary, and the finish flag ("סוף המסלול"). Changes are asked for in words under it ("רוצים לשנות משהו?" + an outlined "לעדכן את הסילבוס"). The one way on is a full-width forest-ink pill pinned under the scroll: "יוצאים לדרך" with a forward arrow. From the first-run screen a topic goes straight to writing the syllabus with the default settings; they are shown, and changeable, here. While it is written, the dialog and the dashboard card say the same thing: usually under a minute, the app can be used meanwhile, and leaving keeps the request.
+
 ### Toast
 A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "בטל") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
 
@@ -356,7 +359,7 @@ A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run
 - **Do** keep trail blue (#1e5fa8) for the single current stop, its "אתם כאן" label, and focus rings; every focus-visible outline is 2px trail blue. Hover states use forest ink or mist, never blue.
 - **Do** put text that sits on orange in ember (#c2520f) or rust (#9a4612), never on trail orange (#e2621b) itself.
 - **Do** keep the lesson body at 18px / 1.75 in a 40rem white column.
-- **Do** keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול).
+- **Do** keep the product nouns קורס and שיעור; trail words belong to frame labels only (התחלה, סוף המסלול, על המסלול, אתם כאן, להמשיך במסלול, יוצאים לדרך).
 - **Do** keep every target at least 44px and all text at 4.5:1 or better; muted green-gray (#5a7264) is the lightest text colour.
 - **Do** give every dialog `role="dialog"`, a focus trap, Esc to close and focus return.
 - **Do** say changes nobody is looking at out loud: the lesson being written, ready or failed, and the tutor's answer go through one polite, visually hidden status region.
