@@ -181,7 +181,7 @@ components:
 
 A course is a trail walked one marked stop at a time. The system is drawn from hiking-map material: a pale green-white map ground, faint contour lines, a forest-green information board, and a route line that turns from dashed sage to solid orange leg by leg as the learner finishes lessons. Its one job on every screen is to show the route and where the learner stands on it, replacing the category's progress bars and percent rings with a picture of a path. These are generic hiking trails, not any specific national trail, and the system carries no trail-blaze symbol.
 
-The world is light and daytime only, Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in frames: the course-map header, the lesson header, the course-map route area and the first-run trailhead drawing. They never sit under the lesson's paragraphs or under intro text.
+The world is a daytime map by default, with a night variant of the same trail (see Night below). It is Hebrew-first and right-to-left: routes run right to left like the text, starting at the right edge. Reading is protected from the map. The lesson body sits in a plain white column at a calm 18px with generous leading, and contours, colour and route graphics stay in frames: the course-map header, the lesson header, the course-map route area and the first-run trailhead drawing. They never sit under the lesson's paragraphs or under intro text.
 
 Density is phone-first and unhurried: one column at 390px, wide gutters, 44px targets everywhere, and a bottom bar that always names the next stop. Depth is quiet: white cards with a hairline ring and a small shadow on the map ground, with forest-ink as the one heavy surface.
 
@@ -212,13 +212,14 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 - **Mist** (mist): hover fills, the tutor avatar disc, blockquote and table-head fills in lessons, chip fills on the dark card.
 - **Hairline** (hairline): card rings, header and bar borders, table and blockquote rules.
 - **Field Line** (field-line): field and chip borders.
-- **Contour** (trail-topo): contour strokes drawn into the course-map header, the lesson header and the first-run trailhead. The tiled pattern under the course-map route uses a lighter stroke (#dfe7e1) so it stays texture behind the stop rows.
+- **Contour** (trail-topo): contour strokes drawn into the course-map header, the lesson header and the first-run trailhead. The tiled pattern under the course-map route uses the lighter trail-contour so it stays texture behind the stop rows.
 - **Sage** (trail-sage): the route ahead (dashed), rings of stops not yet reached, scrollbar thumb, underline decoration on the notes link. Graphic only (2.2:1), never text.
 - **Muted Green-Gray** (muted-green-gray): the lightest text colour allowed, used for placeholders, version tag and secondary meta (5.2:1 on white, 4.9:1 on map ground).
 - **Secondary Green-Gray** (secondary-green-gray): supporting copy and quiet text buttons.
 - **Moss** (trail-moss): labels and summaries on the map: course meta line, info-board terms, stop summaries, ahead-stop numerals.
 - **Board Green** (trail-board): the header strip of the "על המסלול" info board.
-- **Forest Ink** (forest-ink): all body and title text, primary buttons, the continue card, the code block ground, the app mark tile, the start dot and the flag pole.
+- **Forest Ink** (forest-ink): all body and title text, primary buttons, the code block ground, the start dot and the flag pole.
+- **Deep** (trail-deep): the surfaces that stay dark at night too: the continue card, the learner's own question in the tutor, the app mark tile. Equal to forest ink by day; hover is trail-deep-hover (forest night by day).
 - **Forest Night** (forest-night): hover state of forest-ink surfaces.
 
 Two functional state hues outside the world remain from the incumbent build: amber-700 for "waiting for retry" status and red-700 for destructive actions and errors. They are legible and consistent but are stock Tailwind hues, not part of the trail palette. Use only the -700 steps: the waiting clock icons, waiting status text, error icons, the blocked-notifications hint and destructive text buttons. Loading spinners are moss, and the full-screen loader is a moss arc on a mist ring; neither is ever orange or blue.
@@ -230,7 +231,19 @@ Two functional state hues outside the world remain from the incumbent build: amb
 
 **The One Source Rule.** Every colour is defined once, in `tailwind.config.js`. Markup uses the utilities (`text-trail-moss`, and `fill-*` / `stroke-*` on SVG shapes, including SVG built in JS); the hand-written CSS uses the generated variables (`var(--trail-ink)`, `var(--slate-200)`). Only white is written as a literal. A hex code anywhere else is a bug.
 
+**The Night Trail Rule.** Night is the same map after dark, not a second design. Every token keeps its name and role and takes a night value: paper and ink swap, the green-gray scale inverts, and the accents lighten until text on them and in them holds 4.5:1. The route language is unchanged: orange walked, dashed sage ahead, one blue walker.
+
 **The Retinted Gray Rule.** Every neutral comes from the green-gray scale. Tailwind's stock slate is overridden in the config, so `slate-*` utilities already render green-gray; never paste a cool gray hex.
+
+### Night
+A forest at night, for reading in the evening or in the dark. Settings > מראה offers "לפי המכשיר" (the default: follows the device's dark mode, live), "בהיר" and "כהה"; the choice is kept on the device (`smartlearn_theme`) and applied by a script in the head before the first paint, so a dark phone never flashes white. The values live beside the day ones in `tailwind.config.js`; the main ones:
+- **Ground** #0e1712 and **paper** #16211b: green-black, the paper a step lighter so cards still sit on the map. Mist #1f2d26, hairline #2c3c33, field line #44584c.
+- **Ink** #e4ece6, a soft green-white (13.8:1 on paper, not pure white). Moss #b5c6ba, secondary #a3b7aa, muted #8fa597 (6.3:1 on paper, still the lightest text).
+- **Inverted surfaces:** primary pills, the selection bar, the toast and status chips turn light with paper (dark) text. Ember #f0935c and rust #f5a879 turn light the same way, with paper numerals and labels on them.
+- **Kept dark:** the continue card and the learner's tutor bubble (trail-deep #1f3a2d), the info-board strip (#2c4a3a), each with white text, and the app mark.
+- **Accents:** trail orange #ea7434, trail blue #7ab1ef (7.4:1 on paper; the halo follows it), selection dawn #5c3218. Red-700 #f39a91 and amber-700 #efb764 for errors and waiting.
+- **Code** sits in a well darker than the page (ground with a hairline), not a light slab. The scrim behind dialogs is black.
+- Native controls follow `color-scheme`, and the browser bar takes the paper colour.
 
 ## Typography
 
@@ -308,7 +321,7 @@ Confident forest pills, one per view as the way forward.
 ### Cards / Containers
 - **Reorder mode:** cards turn to dashed sage outlines and the corner holds two 44px mist buttons, "להקדים" and "לדחות" (named with the course). Arrows point up / down in the phone column and right / left along the RTL grid from 768px. Focus stays on the moved course and its new place is announced ("מקום 2 מתוך 3").
 - **Course card:** white, 16px corners, hairline ring, resting shadow, 20px padding. Suez One title, a mini route, then a Rubik line "N מתוך M הושלמו" and the target level. The whole card is one stretched button; hover lifts to the hover shadow; keyboard focus draws a 2px trail-blue ring.
-- **Continue card:** forest ink, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, translucent white for ahead) and a status chip.
+- **Continue card:** trail-deep, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, translucent white for ahead) and a status chip.
 - **Lesson blockquote and tables:** mist fill, hairline rules, 12px corners on blockquotes.
 - **Code:** forest-ink ground with mist text, 8px corners, left-to-right inside the right-to-left page.
 
@@ -317,7 +330,7 @@ Confident forest pills, one per view as the way forward.
 - **Focus:** border and a 1px ring in trail blue.
 
 ### Navigation
-- **App header:** white, hairline bottom border, 64px tall. The browser and installed-app chrome match it: theme colour white (#ffffff), app background map ground. App mark is the S-trail: a forest-ink 8px-rounded tile holding a white S-shaped trail (the S of SmartLearn) from an orange start dot to a small orange flag. The same mark, full-bleed on forest ink at 72% scale, is the home-screen and favicon icon (icon-trail-192.png, icon-trail-512.png; manifest lists each for both "any" and "maskable"), and a white silhouette of it on transparent (icon-trail-badge.png) is the notification badge; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
+- **App header:** white, hairline bottom border, 64px tall. The browser and installed-app chrome match it: theme colour paper (white by day, set from the theme at night), app background map ground. App mark is the S-trail: a forest-ink 8px-rounded tile holding a white S-shaped trail (the S of SmartLearn) from an orange start dot to a small orange flag. The same mark, full-bleed on forest ink at 72% scale, is the home-screen and favicon icon (icon-trail-192.png, icon-trail-512.png; manifest lists each for both "any" and "maskable"), and a white silhouette of it on transparent (icon-trail-badge.png) is the notification badge; the wordmark is Suez One "Smart" in ink and "Learn" in ember, with a small muted version tag. Back link and settings sit on the other side as 44px text and icon buttons.
 
 - **Header row under large text:** the mark and name are one home link (`aria-label` "SmartLearn - לדף הבית", 44px minimum); the build number sits beside the name, outside the h1. The row never wraps and never pushes a control off-screen: when it overflows (Android font size, a 320px phone with the back button showing) the name and build number give way first (hidden from sight, still read aloud), then the back button's words, leaving its arrow. Back and settings are always on screen at 44px.
 - **Lesson tools on phones:** the selection bar's three actions, the tutor's focus actions and the send disc are 44px tall, 14px text; small × buttons (clear selection, delete note) are 44px squares pulled into their box's padding so the box doesn't grow. The tutor field is 16px so iOS doesn't zoom on focus.
@@ -365,13 +378,13 @@ A reopened lesson that was left partway (and not finished) scrolls back to the b
 The planned course before it exists, drawn as the route it will become: the topic in Suez One, a Rubik moss line with what it was planned from ("6 שיעורים · מתחיל לגמרי ← שליטה טובה · מעשי עם דוגמאות") and an underlined "שינוי ההגדרות" that goes back to the form filled with those settings. On a map-ground panel, one dashed sage line runs top to bottom on the right through a forest-ink start dot ("התחלה"), white ahead-stops with a sage ring and moss numeral, each with its bold title and one-line summary, and the finish flag ("סוף המסלול"). Changes are asked for in words under it ("רוצים לשנות משהו?" + an outlined "לעדכן את הסילבוס"). The one way on is a full-width forest-ink pill pinned under the scroll: "יוצאים לדרך" with a forward arrow. From the first-run screen a topic goes straight to writing the syllabus with the default settings; they are shown, and changeable, here. While it is written, the dialog and the dashboard card say the same thing: usually under a minute, the app can be used meanwhile, and leaving keeps the request.
 
 ### Toast
-A small slate-800 (#2a3b32) note with white text, 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "ביטול") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
+A small slate-800 note with paper text (it turns light at night), 8px corners and a lifted shadow, centred at the bottom; on the lesson screen it sits 12px above the bottom bar so it never covers the primary pill. Plain notes last 3s and ignore the pointer. A note with an action ("שיעור 3 הושלם" + "ביטול") lasts 6s, holds while pointed at or focused, and its action is a 44px bold underlined text button. Once faded it is hidden from Tab and screen readers.
 
 ### Dialogs
 White, 16px corners, floating shadow, a mist header band with a Suez One title and a 44px close button. They open with a scale from 95% (300ms), carry `role="dialog"` and `aria-modal`, take focus on open, trap Tab, close on Esc, and return focus to the opener.
 
 ### Topo Ground
-A tiled 420x340 SVG of faint contour curves and ellipses (1px, #dfe7e1), used only behind the course-map route area. The course-map header and the lesson header draw their own stretched contour lines in trail-topo.
+A tiled 420x340 SVG of faint contour curves and ellipses (1px, trail-contour), drawn as a mask over a pseudo-element so the colour follows the theme, used only behind the course-map route area. The course-map header and the lesson header draw their own stretched contour lines in trail-topo.
 
 ### First-Run Trailhead
 A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run section below the topic chips, with no text over it. Nested contour ellipses and two contour lines in trail-topo, and a dashed sage route (3px, 5 / 7 dash) winding from a forest-ink start dot on the right to an orange flag on an ink pole on the left: the trail the learner is about to start. From 1024px the section becomes two columns: the question, field and chips in a 36rem column on the right, and the drawing beside them at its natural ratio, so the start dot sits next to the field and the route runs off into what would otherwise be empty ground.
@@ -400,4 +413,5 @@ A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run
 - **Don't** rename lessons and courses as segments, stages or hikes in content or controls.
 - **Don't** add a trail-blaze symbol or the marks of any real named trail.
 - **Don't** use cool stock grays; use the retinted green-gray scale.
-- **Don't** add a dark theme; the world is daytime only.
+- **Don't** add `dark:` variants or a second set of classes for night; give the token a night value in `tailwind.config.js` instead.
+- **Don't** use `bg-white` or `text-white` for paper: white stays white at night and is only for text on trail-deep and trail-board.

@@ -57,7 +57,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards.
 - Courses can be reordered on the dashboard.
-- Settings hold defaults for new courses.
+- Settings hold defaults for new courses, and the look: light, dark, or the device's setting (the default).
 
 **Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
 
