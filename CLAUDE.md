@@ -17,6 +17,11 @@ Rules:
 - Colours live only in `tailwind.config.js`. Use utilities in markup (`fill-trail-orange`, `stroke-trail-sage` on SVG,
   also in SVG built by JS) and `var(--trail-*)` / `var(--slate-*)` in the hand-written CSS. No hex or rgb() literals except
   white; for a token at partial strength write `color-mix(in srgb, var(--trail-blue) 45%, transparent)`.
+- Every colour has a day and a night value under one name (`day` and `night` in `tailwind.config.js`; night applies on
+  `<html data-theme="dark">`), so no `dark:` variants. Both sets must name the same colours (the config throws if not).
+  Pick tokens by role so both themes hold: surfaces are `bg-paper` (never `bg-white`); text on an ink, brand-700,
+  ember or rust fill is `text-paper`, since those fills turn light at night; `white` is only for things on surfaces that
+  stay dark at night (`trail-deep`, `trail-board`). Check a change in both themes (Settings > מראה, or the device's mode).
 - Write each icon as its style and name together, `<i class="fa-solid fa-xmark">` (or `fa-regular` /
   `fa-brands`), so the build finds the pair. Any icon in Font Awesome Free 6.4.0 works, including old alias names.
 

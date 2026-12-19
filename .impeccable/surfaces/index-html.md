@@ -9,7 +9,7 @@ related_targets: []
 
 Scope: the whole app's visual world (dashboard, course map, lesson, dialogs). Visitor mode: Read for the lesson; Operate for the dashboard, course map and dialogs. Replaces the incumbent stock-Tailwind sky-blue look; product truth, content, functions and the accessibility/continuity work of v37-v43 stay.
 
-Audience and job: curious Hebrew-speaking adults, phone first, short daytime sessions on the go (PRODUCT.md). Owner priorities: text comfort and always knowing where you are in the course. Light only (daytime scene). Keep: the name SmartLearn; nothing else visual is binding.
+Audience and job: curious Hebrew-speaking adults, phone first, short daytime sessions on the go (PRODUCT.md). Owner priorities: text comfort and always knowing where you are in the course. Light by default (daytime scene), with a night variant of the same world for evening reading (owner request, v71). Keep: the name SmartLearn; nothing else visual is binding.
 
 Chosen direction: generic hiking trails (not the Israel National Trail; no trail-blaze symbol). Owner-approved through HTML mocks (lesson screen + course map).
 
