@@ -215,7 +215,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v74</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v75</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -474,11 +474,11 @@
                 <!-- The way forward, always in reach: a button that names the next lesson, and on phones the tutor -->
                 <div id="lesson-bar" class="shrink-0 border-t border-brand-100 bg-paper">
                     <div class="mx-auto max-w-[45rem] sm:max-w-[44rem] md:max-w-[45rem] px-5 sm:px-8 md:px-10 py-2.5 flex items-center justify-end gap-[12px]">
-                        <button id="lesson-next-btn" class="min-w-0 min-h-[44px] py-2 px-[18px] rounded-full bg-trail-ink hover:bg-brand-900 text-paper font-semibold flex items-center gap-[8px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
-                        <!-- A note for the rest of the course, from anywhere in the lesson (the end of the lesson has one too) -->
+                        <!-- A note for the rest of the course, from anywhere in the lesson (the end of the lesson has one too); on the pill's other side from the tutor -->
                         <button id="notes-fab" aria-label="הערה להמשך הקורס" title="הערה להמשך הקורס" onclick="app.openNotesModal()" class="shrink-0 w-11 h-11 rounded-full bg-paper ring-1 ring-slate-300 text-trail-moss hover:text-trail-ink hover:ring-trail-ink hover:bg-brand-50 flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                         </button>
+                        <button id="lesson-next-btn" class="min-w-0 min-h-[44px] py-2 px-[18px] rounded-full bg-trail-ink hover:bg-brand-900 text-paper font-semibold flex items-center gap-[8px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"></button>
                         <button id="chat-fab" aria-label="לשאול את המורה" title="לשאול את המורה" onpointerdown="app.onChatPointerDown()" onclick="app.openChat()" class="md:hidden relative shrink-0 w-11 h-11 rounded-full bg-paper ring-2 ring-trail-ink text-trail-ink hover:bg-brand-50 flex items-center justify-center shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-comments" aria-hidden="true"></i>
                             <span id="chat-fab-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-trail-ember text-paper font-num text-[11px] font-bold leading-5 text-center" aria-hidden="true"></span>
