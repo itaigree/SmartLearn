@@ -1,5 +1,5 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v73';
+const CACHE_NAME = 'smartlearn-cache-v75';
 // The Hebrew and Latin fonts are cached on install, so lessons read offline keep their type from the first launch.
 // The Latin Extended files are cached the first time a page needs them, by the same-origin handler below.
 const fontsToCache = ['assistant', 'rubik', 'suez-one'].flatMap(f => [`./fonts/${f}-hebrew.woff2`, `./fonts/${f}-latin.woff2`]);
