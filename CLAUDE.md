@@ -25,6 +25,14 @@ Rules:
 - Write each icon as its style and name together, `<i class="fa-solid fa-xmark">` (or `fa-regular` /
   `fa-brands`), so the build finds the pair. Any icon in Font Awesome Free 6.4.0 works, including old alias names.
 
+## Hebrew with English and code
+English and code inside Hebrew are isolated automatically: `watchDirection` runs `isolateLatin` on everything put on
+screen, so text set with `textContent` or `innerHTML` needs no extra call. A paragraph, list item, heading, cell or
+button with no Hebrew reads left to right as a whole; give any other element whose whole text is one unit (a quiz
+option, a chat bubble, a toast) `data-bidi-unit`. Text from Gemini outside lessons marks code with backticks: render it
+with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Don't build markup that splits one English
+or code phrase across elements.
+
 ## Fonts
 Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
 licensed under the OFL in `fonts/OFL.txt`), declared with `@font-face` at the top of the hand-written `<style>`. `sw.js`

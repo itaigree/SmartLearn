@@ -122,7 +122,10 @@
         .lesson-content pre:focus-visible { outline: 2px solid var(--trail-blue); outline-offset: 2px; }
         .lesson-content pre { direction: ltr; text-align: left; background: var(--trail-ink); color: var(--slate-100); padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 1rem; font-size: 0.875rem; }
         :root[data-theme="dark"] .lesson-content pre { background: var(--trail-ground); color: var(--trail-ink); box-shadow: inset 0 0 0 1px var(--slate-200); }
-        .lesson-content code { font-family: ui-monospace, monospace; unicode-bidi: isolate; direction: ltr; }
+        .lesson-content code, #quiz-section code, #chat-messages code { font-family: ui-monospace, monospace; unicode-bidi: isolate; direction: ltr; }
+        /* Code blocks in the tutor's answers, like the lesson's */
+        #chat-messages pre { direction: ltr; text-align: left; white-space: pre; overflow-x: auto; margin: 0.5rem 0; padding: 0.625rem 0.75rem; border-radius: 0.5rem; background: var(--trail-ink); color: var(--slate-100); font-size: 0.8125rem; line-height: 1.5; }
+        :root[data-theme="dark"] #chat-messages pre { background: var(--trail-ground); color: var(--trail-ink); box-shadow: inset 0 0 0 1px var(--slate-200); }
         /* A line of code that is only a Hebrew comment wraps inside the block, from its right edge (isolateCodeComments) */
         .lesson-content pre bdi.code-note { display: inline-block; vertical-align: top; white-space: pre-wrap; text-align: start; }
         .lesson-content table { display: block; overflow-x: auto; border-collapse: collapse; margin-bottom: 1rem; }
@@ -215,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v75</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v76</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -403,7 +406,7 @@
                 <div id="selection-bar" class="hidden md:hidden absolute top-2 inset-x-3 z-20 bg-trail-ink text-paper rounded-xl shadow-xl p-2">
                     <div class="flex items-center gap-2 px-1 mb-2">
                         <i class="fa-solid fa-highlighter text-trail-sage text-xs"></i>
-                        <span id="selection-bar-text" class="flex-1 min-w-0 truncate text-xs text-slate-300"></span>
+                        <span id="selection-bar-text" data-bidi-unit class="flex-1 min-w-0 truncate text-xs text-slate-300"></span>
                     </div>
                     <div class="flex gap-2">
                         <button onclick="app.askAboutFocus('explain')" class="flex-1 min-h-[44px] text-sm font-semibold bg-paper text-trail-ink hover:bg-brand-50 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper">תסביר לי</button>
@@ -531,7 +534,7 @@
 
                 <div class="p-3 bg-paper border-t border-slate-200">
                     <form id="chat-form" onsubmit="app.handleChatSubmit(event)" class="flex items-center gap-2">
-                        <input type="text" id="chat-input" aria-label="שאלה למורה" placeholder="שאלה על השיעור..." class="flex-1 min-w-0 h-11 bg-slate-100 border-none rounded-full px-4 text-base placeholder:text-slate-500 focus:ring-2 focus:ring-trail-blue outline-none" required>
+                        <input type="text" id="chat-input" dir="auto" aria-label="שאלה למורה" placeholder="שאלה על השיעור..." class="flex-1 min-w-0 h-11 bg-slate-100 border-none rounded-full px-4 text-base placeholder:text-slate-500 focus:ring-2 focus:ring-trail-blue outline-none" required>
                         <button type="submit" id="chat-submit-btn" aria-label="שליחה" class="w-11 h-11 shrink-0 bg-brand-700 hover:bg-brand-900 text-paper rounded-full flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                             <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true"></i>
                         </button>
@@ -890,7 +893,7 @@
     <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
 
     <div id="toast" role="status" aria-live="polite" onpointerenter="app.holdToast()" onpointerleave="app.armToast()" onfocusin="app.holdToast()" onfocusout="app.armToast()" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] flex items-center gap-3 bg-slate-800 text-paper px-4 py-2 rounded-lg shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50" style="visibility: hidden">
-        <span id="toast-text"></span>
+        <span id="toast-text" data-bidi-unit></span>
         <button id="toast-action" type="button" class="hidden -my-2 -ml-2 h-11 px-3 rounded-md font-bold underline underline-offset-4 decoration-paper/60 hover:bg-paper/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper"></button>
     </div>
 
@@ -908,6 +911,7 @@
             },
             
             init: () => {
+                window.app.watchDirection(); // English and code inside Hebrew, everywhere (see isolateLatin)
                 // Settings offers the same learning styles as the create-course form
                 document.getElementById('settings-persona').innerHTML = document.getElementById('input-persona').innerHTML;
                 window.app.applyCourseDefaults();
@@ -2200,13 +2204,13 @@
             },
 
             // --- Gemini API Call ---
-            // options: { schema, maxOutputTokens, onText (enables streaming), retries, timeout, budget, maxModels }
+            // options: { schema, maxOutputTokens, onText (enables streaming), retries, timeout, budget, maxModels, maxBusy }
             // timeout: how long one request may stay silent. budget: how long the whole call may take -
             // without it a key that is out of quota walks the entire model list and the UI waits minutes.
             callGemini: async (prompt, options = {}) => {
                 const {
                     schema = null, maxOutputTokens = 8192, onText = null, retries = 2,
-                    timeout = onText ? 25000 : 60000, budget = 180000, maxModels = 3
+                    timeout = onText ? 25000 : 60000, budget = 180000, maxModels = 3, maxBusy = 8
                 } = options;
                 const started = Date.now();
                 const deadline = started + budget;
@@ -2244,8 +2248,20 @@
 
                 let lastError = null;
                 let failedModels = 0;
+                // A busy model (HTTP 503, "high demand") turns the request away at once, so trying more of them is
+                // cheap: they don't count toward maxModels (up to maxBusy of them). Versions of one kind and
+                // generation (the 3.x flash models, say) seem to be busy together, so after a busy one the next try
+                // is of another kind or generation (flash-lite, an older flash) before the rest of that kind. Pro
+                // stays last, as in the list: slower, and dearer on a paid key.
+                const familyOf = (m) => `${/flash-lite/.test(m) ? 'lite' : /flash/.test(m) ? 'flash' : /pro/.test(m) ? 'pro' : 'other'}:${(m.match(/^gemini-(\d+)/) || [])[1] || '?'}`;
+                const queue = [...models];
+                const busyFamilies = new Set();
+                let busyModels = 0;
                 attempts:
-                for (const model of models) {
+                while (queue.length) {
+                    const pick = queue.findIndex(m => !busyFamilies.has(familyOf(m)) && !familyOf(m).startsWith('pro'));
+                    const model = queue.splice(pick < 0 ? 0 : pick, 1)[0];
+                    let busy = false;
                     const apiUrl = onText
                         ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`
                         : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -2342,12 +2358,19 @@
                             // model is rarely free a second later, and a second wait on it can spend the whole
                             // budget before any other model is tried (a chat question once used its 45s that way).
                             if (e.timeout) break;
+                            // Busy: asking the same model again a second later only gets "busy" again
+                            if (e.status === 503) { busy = true; break; }
                             if (i < retries - 1) await new Promise(r => setTimeout(r, 1000));
                         } finally {
                             clock.done();
                         }
                     }
                     if (lastError instanceof TypeError) break; // network failure - same for every model
+                    if (busy) {
+                        busyFamilies.add(familyOf(model));
+                        if (++busyModels >= maxBusy) { log.push(`stopped: ${busyModels} models were busy`); break; }
+                        continue;
+                    }
                     // A retired model costs nothing to skip; a model that really failed does, so give up
                     // after a few of those instead of marching down a list that can hold dozens of models.
                     if (!window.app.unavailableModels.has(model) && ++failedModels >= maxModels) break;
@@ -3382,6 +3405,15 @@ ${notes}` : ''}`;
             },
 
             // --- Optional Quiz ---
+            // Quiz and tutor text: `code` in backticks becomes <code> (left to right, in a code font). With wholeCode, a
+            // string that is all code - no Hebrew, no backticks, and brackets or operators in it - is code as a whole:
+            // quizzes written before they were asked for backticks have options like df_sorted <- df[order(df$Age), ]
+            richText: (text, wholeCode = false) => {
+                const safe = window.app.escapeHtml(String(text));
+                if (wholeCode && !window.app.bidi.hebrew.test(text) && !text.includes('`') && /[()[\]{}$<>=;]|::/.test(text)) return `<code>${safe}</code>`;
+                return safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+            },
+
             validQuiz: (quiz) => (Array.isArray(quiz) ? quiz : []).filter(q =>
                 q && q.question && Array.isArray(q.options) && q.options.length >= 2 &&
                 Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length),
@@ -3412,14 +3444,14 @@ ${notes}` : ''}`;
                         <button type="button" id="q${qIndex}_opt${optIndex}" onclick="app.answerQuiz(${qIndex}, ${optIndex})"
                             class="quiz-option-${qIndex} w-full text-right flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-paper hover:bg-brand-50 hover:border-brand-300 transition-colors mb-2 text-sm text-slate-700 disabled:cursor-default">
                             <span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs shrink-0">${optIndex + 1}</span>
-                            <span>${esc(opt)}</span>
+                            <span data-bidi-unit class="min-w-0 break-words">${window.app.richText(opt, true)}</span>
                         </button>
                     `).join('');
 
                     const qDiv = document.createElement('div');
                     qDiv.className = 'bg-slate-50 border border-slate-200 rounded-xl p-5';
                     qDiv.innerHTML = `
-                        <h4 class="font-bold text-slate-800 mb-4">${qIndex + 1}. ${esc(q.question)}</h4>
+                        <h4 class="font-bold text-slate-800 mb-4">${qIndex + 1}. ${window.app.richText(q.question)}</h4>
                         <div>${optionsHtml}</div>
                         <p id="feedback_${qIndex}" tabindex="-1" class="text-sm mt-3 hidden outline-none"></p>
                     `;
@@ -3453,7 +3485,7 @@ ${notes}` : ''}`;
                     'border-red-400', 'bg-red-50');
 
                 const feedback = document.getElementById(`feedback_${qIndex}`);
-                const explanation = q.explanation ? ` ${window.app.escapeHtml(q.explanation)}` : '';
+                const explanation = q.explanation ? ` ${window.app.richText(q.explanation)}` : '';
                 feedback.innerHTML = isCorrect
                     ? `<b class="text-trail-moss"><i class="fa-solid fa-check ml-1" aria-hidden="true"></i>צדקת!</b>${explanation}`
                     : `<b class="text-red-700"><i class="fa-solid fa-xmark ml-1" aria-hidden="true"></i>לא מדויק - התשובה הנכונה מסומנת.</b>${explanation}`;
@@ -3480,6 +3512,7 @@ ${notes}` : ''}`;
                 const prompt = `לפניך שיעור בנושא '${lesson.title}' מתוך קורס על '${course.topic}'.
 חבר בוחן קצר של 3 שאלות אמריקאיות בעברית שבודקות הבנה של החומר בשיעור.
 לכל שאלה: 4 אפשרויות, אינדקס התשובה הנכונה (מתחיל מ-0), והסבר קצר (משפט אחד) למה זו התשובה הנכונה.
+כל קוד (שם של פונקציה, משתנה או פקודה, או ביטוי שלם) כתוב בין backticks, למשל \`order()\` - בשאלה, באפשרויות ובהסבר.
 ${notes ? `
 הערות שהלומד כתב על הקורס. התחשב רק במה שנוגע לבוחן (רמת קושי, סוג או מספר השאלות) - שם הן גוברות על ההנחיות שלמעלה. אם שתי הערות סותרות, המאוחרת קובעת.
 ${notes}
@@ -3534,34 +3567,140 @@ ${lessonText}
             },
 
             // --- Mixed Hebrew / English text ---
-            // In right-to-left text, English words next to periods or parentheses get visually reordered
-            // ("R ו-RStudio. R" / "(The Language Interpreter)"). Wrapping each English run in <bdi>
-            // isolates it, so punctuation around it follows the Hebrew sentence.
+            // Right-to-left text reorders English and code around it: "order()" shows as "()order", a line of R such as
+            // df_sorted <- df[order(df$Age), ] comes out back to front, and a period after an English word lands on the
+            // wrong side. isolateLatin fixes a subtree in place (idempotent); watchDirection runs it on everything the app
+            // puts on screen. Two cases:
+            // - A unit of text with no Hebrew at all (a paragraph, list item, heading, cell, button, or an element marked
+            //   data-bidi-unit such as a quiz option or a chat bubble) is shown left to right as one piece.
+            // - Inside Hebrew, each stretch of English or code is isolated left to right: it starts at its first Latin
+            //   letter (with what is glued to it, such as "(", "$" or "3" in 3D) and runs through what follows - numbers
+            //   ("Python 3.12"), brackets and operators ("df$Age", "x <- 5") - but not the sentence punctuation after it
+            //   or a closing bracket that belongs to the Hebrew, and it stops at ". " or ", " outside brackets.
+            bidi: {
+                hebrew: /[\u0590-\u05FF\uFB1D-\uFB4F]/,
+                stretch: /[^\u0590-\u05FF\uFB1D-\uFB4F]+/g,
+                skip: 'pre, code, bdi, script, style, textarea, select, option, svg, [dir="ltr"], [contenteditable]',
+                inline: new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SMALL', 'MARK', 'SUB', 'SUP', 'A', 'ABBR', 'Q', 'CITE', 'DFN', 'KBD', 'VAR', 'SAMP', 'TIME', 'DEL', 'INS', 'SPAN']),
+                units: new Set(['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TD', 'TH', 'DT', 'DD', 'FIGCAPTION', 'CAPTION', 'SUMMARY', 'LABEL', 'BUTTON', 'BLOCKQUOTE']),
+                notInline: /^(DIV|P|UL|OL|LI|TABLE|PRE|BLOCKQUOTE|H[1-6]|SECTION|FORM|DL|DETAILS|FIGURE|HR|I|SVG|IMG|BUTTON|INPUT|SELECT|TEXTAREA)$/
+            },
+
+            // The [start, end) ranges of `text` to isolate; split: whether the text sits among Hebrew
+            ltrRanges: (text, split) => {
+                const out = [];
+                const pairs = { ')': '(', ']': '[', '}': '{' };
+                const add = (from, to) => {
+                    let a = from, b = to;
+                    if (split) {
+                        // Start at the first Latin letter, keeping only what is glued to it (no hyphen: "ב-df")
+                        const first = text.slice(a, b).search(/[A-Za-z]/);
+                        if (first < 0) return;
+                        let g = a + first;
+                        while (g > a && !/[\s\-\u2013\u2014]/.test(text[g - 1])) g--;
+                        a = g;
+                    }
+                    // Trim what belongs to the sentence around it, and brackets or quotes left unpaired
+                    for (let changed = true; changed && a < b;) {
+                        changed = false;
+                        const piece = text.slice(a, b);
+                        const head = piece[0], tail = piece[piece.length - 1];
+                        const count = (c) => piece.split(c).length - 1;
+                        if (/[\s\-\u2013\u2014]/.test(head)) { a++; changed = true; continue; }
+                        if (/[\s.,;:!?\-\u2013\u2014]/.test(tail)) { b--; changed = true; continue; }
+                        if ('([{'.includes(head) && count(head) > count({ '(': ')', '[': ']', '{': '}' }[head])) { a++; changed = true; continue; }
+                        if (')]}'.includes(tail) && count(tail) > count(pairs[tail])) { b--; changed = true; continue; }
+                        if ('"\''.includes(head) && count(head) % 2) { a++; changed = true; continue; }
+                        if ('"\''.includes(tail) && count(tail) % 2) { b--; changed = true; continue; }
+                    }
+                    if (b > a && /[A-Za-z]/.test(text.slice(a, b))) out.push([a, b]);
+                };
+                for (const m of text.matchAll(window.app.bidi.stretch)) {
+                    if (!/[A-Za-z]/.test(m[0])) continue;
+                    const base = m.index, str = m[0];
+                    if (!split) { add(base, base + str.length); continue; }
+                    // Among Hebrew, ". " or ", " outside brackets ends a phrase: "RStudio. R היא"
+                    let from = 0, depth = 0;
+                    for (let i = 0; i < str.length; i++) {
+                        const c = str[i];
+                        if ('([{'.includes(c)) depth++;
+                        else if (')]}'.includes(c)) depth = Math.max(0, depth - 1);
+                        else if (depth === 0 && '.,;:!?'.includes(c) && /\s/.test(str[i + 1] || '')) {
+                            add(base + from, base + i + 1);
+                            from = i + 1;
+                        }
+                    }
+                    add(base + from, base + str.length);
+                }
+                return out;
+            },
+
             isolateLatin: (root) => {
-                const token = "[A-Za-z](?:[A-Za-z0-9+#'._-]*[A-Za-z0-9+#])?";
-                const run = new RegExp(`${token}(?:[ \\u00A0]+(?:${token}|[0-9]+(?:[.,][0-9]+)*))*`, 'g');
-                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-                    acceptNode: (n) => (/[A-Za-z]/.test(n.nodeValue) && !n.parentElement.closest('pre, code, bdi, script, style'))
-                        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
-                });
+                const B = window.app.bidi;
+                if (!root || (root.nodeType !== 1 && root.nodeType !== 11 && root.nodeType !== 3)) return;
                 const nodes = [];
-                while (walker.nextNode()) nodes.push(walker.currentNode);
+                if (root.nodeType === 3) nodes.push(root);
+                else {
+                    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                        acceptNode: (n) => /[A-Za-z]/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+                    });
+                    while (walker.nextNode()) nodes.push(walker.currentNode);
+                }
+                const hasHebrew = new Map(); // per unit, for this run: a unit can be a whole list
                 nodes.forEach(node => {
+                    const parent = node.parentElement;
+                    if (!parent || parent.closest(B.skip) || !/[A-Za-z]/.test(node.nodeValue)) return;
+                    // The unit of text this node belongs to: up through inline formatting to a paragraph, cell, button...
+                    let unit = parent;
+                    while (B.inline.has(unit.tagName) && !unit.hasAttribute('data-bidi-unit') && unit.parentElement) unit = unit.parentElement;
+                    if (!hasHebrew.has(unit)) hasHebrew.set(unit, B.hebrew.test(unit.textContent));
+                    const hebrew = hasHebrew.get(unit);
+                    // English only: the whole unit left to right, in one piece (when it holds only text and inline formatting)
+                    if (!hebrew && (B.units.has(unit.tagName) || unit.hasAttribute('data-bidi-unit'))
+                        && ![...unit.children].some(c => B.notInline.test(c.tagName))) {
+                        const bdi = document.createElement('bdi');
+                        bdi.dir = 'ltr';
+                        while (unit.firstChild) bdi.appendChild(unit.firstChild);
+                        unit.appendChild(bdi);
+                        return;
+                    }
                     const text = node.nodeValue;
+                    const ranges = window.app.ltrRanges(text, hebrew);
+                    if (!ranges.length) return;
                     const frag = document.createDocumentFragment();
                     let last = 0;
-                    for (const m of text.matchAll(run)) {
-                        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+                    ranges.forEach(([a, b]) => {
+                        if (a > last) frag.appendChild(document.createTextNode(text.slice(last, a)));
                         const bdi = document.createElement('bdi');
-                        bdi.textContent = m[0];
-                        // Keep short phrases like "(The Language Interpreter)" on one line instead of split across two
-                        if (m[0].length <= 30) bdi.style.whiteSpace = 'nowrap';
+                        bdi.dir = 'ltr';
+                        bdi.textContent = text.slice(a, b);
+                        // Keep a short phrase like "(The Language Interpreter)" on one line rather than split across two
+                        if (b - a <= 30) bdi.style.whiteSpace = 'nowrap';
                         frag.appendChild(bdi);
-                        last = m.index + m[0].length;
-                    }
+                        last = b;
+                    });
                     if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
                     node.parentNode.replaceChild(frag, node);
                 });
+            },
+
+            // Everything the app puts on screen gets the same treatment, so a new screen can't forget it. Runs before
+            // the browser paints (mutation callbacks do), and drops the records of its own changes.
+            watchDirection: () => {
+                window.app.isolateLatin(document.body);
+                const observer = new MutationObserver((records) => {
+                    const seen = new Set();
+                    records.forEach(r => {
+                        const targets = r.type === 'characterData' ? [r.target] : [...r.addedNodes];
+                        targets.forEach(n => {
+                            if (seen.has(n) || !n.isConnected) return;
+                            seen.add(n);
+                            if (n.nodeType === 1 || n.nodeType === 3) window.app.isolateLatin(n);
+                        });
+                    });
+                    observer.takeRecords();
+                });
+                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
             },
 
             downloadFile: (filename, content, type) => {
@@ -4177,7 +4316,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
 
 הנחיות:
 1. ענה בעברית בלבד. תשובה ממוקדת וקצרה, אלא אם התבקשת להרחיב.
-2. השתמש במידע מהשיעור.${how ? `\n3. ${how}` : ''}`;
+2. השתמש במידע מהשיעור.
+3. כתוב קוד בין backticks: \`קוד\` בתוך משפט, ובלוק של כמה שורות בין \`\`\` לבין \`\`\`.${how ? `\n4. ${how}` : ''}`;
             },
 
             // Asks a saved question with the chat open, the answer streaming into its bubble. slot: the bubble it
@@ -4201,7 +4341,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                     if (!bubble.isConnected) return;
                     bubble.className = 'bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm whitespace-pre-wrap';
                     bubble.removeAttribute('role'); bubble.removeAttribute('aria-label'); // words now, not the "writing" dots
-                    bubble.textContent = soFar;
+                    bubble.innerHTML = window.app.chatFormat(soFar); // code shows as code while it streams
                     // Follow the text only when it is the newest message (a retry higher up stays put)
                     if (document.getElementById(typingId) === msgContainer.lastElementChild) msgContainer.scrollTop = msgContainer.scrollHeight;
                 };
@@ -4522,9 +4662,22 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
             },
 
             // attrs: on the message's root (data-ask / data-answer tie it to its saved question). label: html above a bot answer
+            // The tutor's text, escaped, with **bold**, `code`, and ``` blocks of code (left to right). A block still
+            // being streamed, with no closing ```, runs to the end. Nothing inside code is read as bold.
+            chatFormat: (text) => {
+                const esc = window.app.escapeHtml;
+                const inline = (t) => t.split(/(`[^`\n]+`)/).map(part => /^`[^`\n]+`$/.test(part)
+                    ? `<code>${esc(part.slice(1, -1))}</code>`
+                    : esc(part).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).join('');
+                return String(text).split(/(```[\s\S]*?(?:```|$))/).map(part => part.startsWith('```')
+                    ? `<pre dir="ltr"><code>${esc(part.replace(/^```[\w+.-]*[^\S\n]*\n?/, '').replace(/```$/, '').replace(/\n$/, ''))}</code></pre>`
+                    : inline(part)).join('')
+                    // The bubble keeps line breaks: none extra around a block
+                    .replace(/\n?(<pre dir="ltr">)/g, '$1').replace(/(<\/pre>)\n?/g, '$1');
+            },
+
             chatMessageHtml: (role, text, attrs = '', label = '') => {
-                // Escape, then allow simple **bold** from the model
-                const safe = window.app.escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+                const safe = window.app.chatFormat(text);
                 let html = '';
                 if (role === 'user') {
                     html = `
@@ -4532,7 +4685,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                             <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center shrink-0 text-slate-500">
                                 <i class="fa-solid fa-user text-xs"></i>
                             </div>
-                            <div class="bg-trail-deep text-white rounded-2xl rounded-tl-none p-3 text-sm shadow-sm">
+                            <div data-bidi-unit class="bg-trail-deep text-white rounded-2xl rounded-tl-none p-3 text-sm shadow-sm">
                                 ${safe}
                             </div>
                         </div>
@@ -4543,7 +4696,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                             <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                             </div>
-                            <div class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm whitespace-pre-wrap">${label}${safe}</div>
+                            <div data-bidi-unit class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm whitespace-pre-wrap">${label}${safe}</div>
                         </div>
                     `;
                 }
