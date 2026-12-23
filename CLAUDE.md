@@ -33,6 +33,13 @@ option, a chat bubble, a toast) `data-bidi-unit`. Text from Gemini outside lesso
 with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Don't build markup that splits one English
 or code phrase across elements.
 
+## Calling Gemini
+Every request goes through `callGemini(job, prompt, options)`; `jobs` holds, per kind of request, which models come first
+and how much they think. Chat and quizzes run on flash-lite and lessons and the syllabus on flash, because a free key allows
+each flash model only about 20 requests a day (flash-lite: about 500). Pass `system: teacherSystem(course)` for anything a
+learner reads. Always send a thinking level: left out, a model thinks at length and sends nothing meanwhile. Models refuse
+some levels (3.7 flash and later: `minimal`), so check Google's table before changing one. Only `finishReason: STOP` is a whole answer.
+
 ## Fonts
 Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
 licensed under the OFL in `fonts/OFL.txt`), declared with `@font-face` at the top of the hand-written `<style>`. `sw.js`

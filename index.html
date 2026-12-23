@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v76</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v77</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -971,7 +971,9 @@
             // `requested: true`, the syllabus lives in smartlearn_course_request). A failed one is tried
             // again by itself - at once when the connection comes back - and whatever was still waiting
             // when the app was closed is sent again the next time it opens.
-            retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'manual', at, last, timer }
+            // hold: { until, key } keeps it from being sent when the app comes back to the front: Gemini refused it, or the
+            // key is out of quota until then. The learner's own "try again now" still sends it.
+            retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'manual' | 'blocked', at, last, timer, hold }
             retryDelays: [15, 30, 60, 120, 300, 300], // seconds; after these it waits for the app to open again, or a tap
 
             scheduleRetry: (key, error, run) => {
@@ -979,12 +981,15 @@
                 clearTimeout(r.timer);
                 r.fails++;
                 r.last = Date.now();
+                r.hold = error.blocked || error.retryAt ? { until: error.blocked ? Infinity : error.retryAt, key: window.app.getApiKey() } : null;
                 const keyProblem = !window.app.getApiKey() || error.keyProblem || [401, 403].includes(error.status) || /api key|מפתח ה-API/i.test(error.message || '');
                 if (keyProblem) r.wait = 'key';
                 else if (!navigator.onLine) r.wait = 'online';
+                else if (error.blocked) r.wait = 'blocked';
                 else if (error.status === 400 || r.fails > window.app.retryDelays.length) r.wait = 'manual'; // the same request would fail the same way
                 else {
-                    const delay = window.app.retryDelays[r.fails - 1] * 1000;
+                    // Out of quota: not before Google said it is back
+                    const delay = Math.max(window.app.retryDelays[r.fails - 1] * 1000, (error.retryAt || 0) - Date.now());
                     r.wait = 'time';
                     r.at = Date.now() + delay;
                     r.timer = setTimeout(run, delay);
@@ -1001,9 +1006,11 @@
                 const r = window.app.retries[key];
                 if (!r) return `${what} שמורה ותישלח שוב.`;
                 if (r.wait === 'online') return `${what} שמורה, וננסה שוב לבד כשהחיבור לאינטרנט יחזור.`;
+                if (r.wait === 'blocked') return 'לא ננסה שוב לבד, רק בלחיצה על הכפתור.';
                 if (r.wait === 'key') return `${what} שמורה, וננסה שוב לבד אחרי שיישמר מפתח תקין.`;
                 if (r.wait === 'time') {
                     const s = Math.max(1, Math.round((r.at - Date.now()) / 1000));
+                    if (s > 3600) return `${what} שמורה, וננסה שוב לבד בשעה ${window.app.clockTime(r.at)}.`;
                     return `${what} שמורה, וננסה שוב לבד בעוד ${s < 60 ? `${s} שניות` : s < 90 ? 'דקה' : `${Math.round(s / 60)} דקות`}.`;
                 }
                 return `${what} שמורה. ננסה שוב בפעם הבאה שתפתחו את האפליקציה, או עכשיו בכפתור "לנסות שוב עכשיו".`;
@@ -1013,7 +1020,10 @@
             resumePending: (minIdle = 0) => {
                 if (!window.app.getApiKey()) return;
                 const now = Date.now();
-                const recent = (key) => now - (window.app.retries[key]?.last || 0) < minIdle;
+                const recent = (key) => {
+                    const { last = 0, hold } = window.app.retries[key] || {};
+                    return now - last < minIdle || (!!hold && hold.until > now && hold.key === window.app.getApiKey());
+                };
                 const req = window.app.courseRequest;
                 if (req && !req.running && !recent('course')) window.app.runCourseRequest();
                 window.app.state.courses.forEach(course => course.syllabus.forEach((lesson, i) => {
@@ -1581,6 +1591,36 @@
             notesForPrompt: (course) => (course.notes || []).map(n =>
                 `- ${n.lessonIndex == null ? '' : `(נכתבה בשיעור ${n.lessonIndex + 1}) `}${n.text.replace(/\s+/g, ' ')}`).join('\n'),
 
+            // --- What Gemini is told in every lesson, quiz and tutor answer, so they read like one teacher ---
+            teacherSystem: (course) => {
+                const learner = [['הרמה בתחילת הקורס', course.currentLevel], ['הרמה הרצויה בסוף הקורס', course.targetLevel], ['סגנון הלמידה שבחר', course.persona]]
+                    .filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`); // a course from an old backup may lack one
+                return `אתה המורה בקורס אישי בעברית בנושא "${course.topic}": כותב את השיעורים, את הבחנים ואת התשובות לשאלות.
+${learner.length ? `
+הלומד:
+${learner.join('\n')}
+` : ''}
+איך לכתוב:
+- עברית טבעית ועכשווית, כמו מורה ישראלי טוב ולא כמו תרגום מאנגלית.
+- מונח מקצועי: בעברית אם הוא מקובל, ובפעם הראשונה גם באנגלית בסוגריים. קוד, ומילים בשפה שהקורס מלמד, נשארים בשפתם.
+- פנה ללומד בלשון רבים ("נסו", "שימו לב") או באופן סתמי.
+- בלי ביטויי מילוי כמו "בואו נצלול", "חשוב לציין" ו"בעולם של היום", ובלי מחמאות.
+- היה מדויק. אל תמציא נתונים, ציטוטים, מחקרים או שמות. דוגמה בדויה הצג כדוגמה.
+- בלי LaTeX: נוסחה נכתבת כמו קוד, בתווים רגילים, למשל (a + b) / 2 או x².
+סגנון הלמידה שהלומד בחר וההערות שלו גוברים על ההנחיות האלה.`;
+            },
+
+            // The lessons before this one, by their headings: what a new lesson can recall, and needn't explain again
+            earlierLessons: (course, lessonIndex) => course.syllabus.slice(0, lessonIndex).map((l, i) => {
+                const headings = l.contentData ? [...new DOMParser().parseFromString(l.contentData.content, 'text/html').querySelectorAll('h2')]
+                    .map(h => h.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+                return `- שיעור ${i + 1}, "${l.title}": ${headings.length ? headings.join(' | ') : l.completed ? 'הלומד דילג עליו' : 'עוד לא נקרא'}`;
+            }).join('\n'),
+
+            // How long a lesson should be, by the learning style: a concise lesson of 1500 words is not concise
+            lessonLength: (persona) => /תמציתי/.test(persona) ? '600 עד 900 מילים' : /בן 10/.test(persona) ? '800 עד 1200 מילים'
+                : '1500 עד 2000 מילים, כ-10 דקות קריאה',
+
             // --- UI Navigation ---
             // A short message at the bottom. With an action ({ label, run }, e.g. undo) it can be tapped.
             showToast: (msg, duration = 3000, action = null) => {
@@ -2060,47 +2100,81 @@
                 return cleaned.trim();
             },
 
-            workingModel: null,
-            discoveredModels: null,
-            unavailableModels: new Set(),
-            noThinkingConfig: new Set(),
+            discoveredModels: null, // text models this key can use, as Google listed them
+            unavailableModels: new Set(), // retired, or not offered to this key
+            restingModels: new Map(), // model -> when to ask it again: it was busy or out of quota a moment ago. 'chat:model' when it was too slow for that job only
+            refusedThinking: new Map(), // model -> thinking levels it turned down
+            modelsKey: null, // the key all of this was learned with: another key has models and quotas of its own
 
-            // Fallback list used only when ListModels fails - fast "flash" models first
-            fallbackModels: ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.1-pro-preview'],
-
-            // Lower is better: flash first (fast), then flash-lite, then pro (slow); newer versions first
-            rankModel: (name) => {
-                const version = parseFloat((name.match(/^gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
-                const tier = /flash-lite/.test(name) ? 1 : /flash/.test(name) ? 0 : /pro/.test(name) ? 2 : 3;
-                return tier * 100 - version;
+            // What each kind of request needs. first: which models are asked first; the other kind stands by.
+            // On a free key every flash model allows about 20 requests a day and every flash-lite about 500 (measured
+            // by users; Google publishes no numbers), each model on its own count. So flash is kept for what it writes
+            // best, the syllabus and the lessons, while the chat and the quizzes, which ask far more often and about a
+            // text they are given, run on flash-lite. thinking: 3.8 flash starts writing after about 2 seconds on 'low'
+            // and about 13 on 'medium'. Only the chat has someone waiting for every answer; lessons are mostly written
+            // ahead and a quiz while its lesson is read, so those can take the time to get it right.
+            jobs: {
+                syllabus: { first: 'flash', thinking: 'medium' },
+                lesson: { first: 'flash', thinking: 'medium' },
+                quiz: { first: 'lite', thinking: 'medium' },
+                chat: { first: 'lite', thinking: 'low' }
             },
 
+            // Used only when ListModels fails
+            fallbackModels: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
+
+            // Flash, flash-lite and pro, by their plain names: no speech, image or live variants, no dated copies or
+            // "-latest" aliases of a model already listed, and not the families that cost several times more on a paid
+            // key (gemini-4-...). Version 2 names only lead to newer models by now.
+            isTextModel: (name) => /^gemini-(?:[3-9]|\d\d)(?:\.\d+)?-(?:flash|flash-lite|pro)(?:-preview)?$/.test(name),
+
+            // Lower is better: the kind the job asks for, then the other one, then pro (slow, and not on a free key);
+            // newer versions first
+            rankModel: (name, first = 'flash') => {
+                const version = parseFloat((name.match(/^gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+                const kind = /flash-lite/.test(name) ? 'lite' : /flash/.test(name) ? 'flash' : 'pro';
+                return (kind === first ? 0 : kind === 'pro' ? 2 : 1) * 100 - version;
+            },
+
+            restsUntil: (model, job) => Math.max(window.app.restingModels.get(model) || 0, window.app.restingModels.get(`${job}:${model}`) || 0),
+
+            // The models to ask for a job, best first, without those that are resting. When all of them are, the two
+            // that rest the shortest: they may be free earlier than expected.
             // The list carries .source, where it came from, for the attempt log: a list Google sent a moment
             // ago shows the connection to Google was working when a model then failed to answer.
-            getAvailableModels: async (apiKey) => {
-                const usable = (list, source) => Object.assign(list.filter(m => !window.app.unavailableModels.has(m)), { source });
-                if (window.app.workingModel) {
-                    const rest = window.app.discoveredModels || window.app.fallbackModels;
-                    return usable([window.app.workingModel, ...rest.filter(m => m !== window.app.workingModel)], 'remembered');
+            getAvailableModels: async (apiKey, job) => {
+                const { first } = window.app.jobs[job];
+                if (window.app.modelsKey !== apiKey) {
+                    window.app.modelsKey = apiKey;
+                    window.app.discoveredModels = null;
+                    window.app.unavailableModels.clear();
+                    window.app.restingModels.clear();
                 }
+                const usable = (list, source) => {
+                    const models = list.filter(m => !window.app.unavailableModels.has(m))
+                        .sort((a, b) => window.app.rankModel(a, first) - window.app.rankModel(b, first));
+                    const until = (m) => window.app.restsUntil(m, job);
+                    const awake = models.filter(m => until(m) <= Date.now());
+                    const resting = models.filter(m => !awake.includes(m)).sort((a, b) => until(a) - until(b));
+                    return Object.assign(awake.length ? awake : resting.slice(0, 2), { source, resting });
+                };
+                if (window.app.discoveredModels) return usable(window.app.discoveredModels, 'remembered');
                 const clock = window.app.withTimeout(8000);
                 try {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, { signal: clock.signal });
+                    // Without pageSize Google sends the first 50 only, and the list is longer than that
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=${apiKey}`, { signal: clock.signal });
                     if (res.ok) {
                         const data = await res.json();
-                        if (data.models && Array.isArray(data.models)) {
-                            const ordered = data.models
-                                .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
-                                .map(m => m.name.replace(/^models\//, ''))
-                                // Text models only (skip TTS / image / audio / live / embedding variants)
-                                .filter(m => m.startsWith('gemini-') && !/(tts|image|audio|live|embedding|computer-use|robotics|native)/.test(m))
-                                .sort((a, b) => window.app.rankModel(a) - window.app.rankModel(b));
-
-                            if (ordered.length > 0) {
-                                console.log("Gemini ListModels successfully discovered available models:", ordered);
-                                window.app.discoveredModels = ordered;
-                                return usable(ordered, 'listed by Google');
-                            }
+                        const names = (Array.isArray(data.models) ? data.models : [])
+                            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+                            .map(m => m.name.replace(/^models\//, ''));
+                        let found = names.filter(window.app.isTextModel);
+                        // None by these names any more: Google's own "the current one" names
+                        if (!found.length) found = names.filter(m => /^gemini-flash(-lite)?-latest$/.test(m));
+                        if (found.length > 0) {
+                            console.log("Gemini ListModels successfully discovered available models:", found);
+                            window.app.discoveredModels = found;
+                            return usable(found, 'listed by Google');
                         }
                     }
                 } catch (err) {
@@ -2111,13 +2185,36 @@
                 return usable(window.app.fallbackModels, 'built-in list, Google did not send one');
             },
 
-            // Keep "thinking" short - it is the main source of latency and adds nothing for lesson writing
-            thinkingConfigFor: (model) => {
-                if (window.app.noThinkingConfig.has(model)) return null;
-                if (/^gemini-3/.test(model)) return { thinkingLevel: /flash/.test(model) ? 'minimal' : 'low' };
-                if (/^gemini-2\.5-flash/.test(model)) return { thinkingBudget: 0 };
-                if (/^gemini-2\.5-pro/.test(model)) return { thinkingBudget: 128 };
-                return null;
+            // The thinking level to send, or null to leave it out. 3.7 flash and later, and pro, refuse 'minimal'. A
+            // level a model turned down steps to 'low', which every model takes, before going without: a model that
+            // isn't told how much to think thinks at length, and sends nothing until it is done.
+            thinkingLevelFor: (model, level) => {
+                const refused = window.app.refusedThinking.get(model) || new Set();
+                return [level, 'low'].find(l => !refused.has(l)) || null;
+            },
+
+            // An error Google sent, with what the calling code needs to decide what to do next
+            apiError: ({ message, code, details }) => {
+                const e = new Error(message);
+                e.status = code;
+                if (code === 429) {
+                    // The quota's name says whether it is the daily one; the retry delay doesn't (a daily one can say 30s).
+                    // A limit of 0: this model isn't part of the key's plan at all.
+                    const all = `${message} ${JSON.stringify(details || '')}`;
+                    const wait = parseFloat((all.match(/"retryDelay":"([\d.]+)s"/) || [])[1]) || 60;
+                    e.noPlan = /limit: 0(?![\d.])/.test(message);
+                    e.daily = e.noPlan || /PerDay/i.test(all);
+                    e.retryAt = e.daily ? window.app.nextQuotaReset() : Date.now() + Math.min(wait, 300) * 1000;
+                }
+                return e;
+            },
+
+            // Daily quotas start over at midnight in California
+            nextQuotaReset: () => {
+                const now = new Date();
+                const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(now);
+                const [h, m, s] = ['hour', 'minute', 'second'].map(type => +parts.find(p => p.type === type).value);
+                return now.getTime() + (24 * 3600 - (h * 3600 + m * 60 + s)) * 1000;
             },
 
             // Cuts off a request that stops responding. kick() pushes the cut-off back, so a stream
@@ -2139,6 +2236,17 @@
                 return e;
             },
 
+            // An answer that isn't whole: Google says why it stopped, or the connection closed in the middle (no reason).
+            // Half a lesson must never pass for a finished one.
+            cutError: (reason) => {
+                const blocked = ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(reason);
+                const e = new Error(blocked ? `Gemini סירב לטפל בבקשה הזאת (${reason}).`
+                    : reason ? `התשובה של Gemini נקטעה באמצע (${reason}).` : 'התשובה של Gemini נקטעה באמצע.');
+                e.cut = true;
+                e.blocked = blocked;
+                return e;
+            },
+
             // Reads a streamGenerateContent (SSE) response, calling onText with the full text so far
             // onChunk fires on every read - the caller uses it to tell a live stream from a stalled one
             readStream: async (response, onText, onChunk = null) => {
@@ -2151,11 +2259,8 @@
 
                 const handleEvent = (json) => {
                     const result = JSON.parse(json);
-                    if (result.error) {
-                        const apiErr = new Error(result.error.message);
-                        apiErr.status = result.error.code;
-                        throw apiErr;
-                    }
+                    if (result.error) throw window.app.apiError(result.error);
+                    if (result.promptFeedback?.blockReason) throw window.app.cutError(result.promptFeedback.blockReason);
                     const candidate = result.candidates && result.candidates[0];
                     if (!candidate) return;
                     gotCandidate = true;
@@ -2193,25 +2298,32 @@
                 const keyProblem = /api key not valid|api_key_invalid/i.test(msg);
                 if (e instanceof TypeError || /failed to fetch|network/i.test(msg)) text = 'אין חיבור לאינטרנט, או ש-Google לא זמין כרגע.';
                 else if (keyProblem) text = 'Google לא קיבל את מפתח ה-Gemini השמור. אפשר להדביק מפתח חדש בהגדרות.';
+                else if (e.status === 429 && e.daily) text = `המכסה היומית של המפתח ב-Gemini נגמרה. היא מתחדשת בשעה ${window.app.clockTime(e.retryAt)}.`;
                 else if (e.status === 429 || /quota|rate limit|resource.?exhausted/i.test(msg)) text = 'הגעתם למגבלת השימוש של המפתח ב-Gemini. כדאי לחכות כמה דקות.';
                 else if (e.status === 503 || /overloaded|unavailable/i.test(msg)) text = 'השרתים של Gemini עמוסים כרגע.';
                 else if (e.timeout) text = 'התשובה מ-Gemini מתעכבת מדי.';
+                else if (/location is not supported/i.test(msg)) text = 'Google לא מאפשר להשתמש ב-Gemini מהמדינה שבה אתם נמצאים.';
                 if (!text) return e;
                 const friendly = new Error(text);
                 friendly.status = e.status;
                 friendly.keyProblem = keyProblem;
+                friendly.retryAt = e.retryAt;
                 return friendly;
             },
 
+            clockTime: (at) => new Date(at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }),
+
             // --- Gemini API Call ---
-            // options: { schema, maxOutputTokens, onText (enables streaming), retries, timeout, budget, maxModels, maxBusy }
-            // timeout: how long one request may stay silent. budget: how long the whole call may take -
-            // without it a key that is out of quota walks the entire model list and the UI waits minutes.
-            callGemini: async (prompt, options = {}) => {
+            // job: 'syllabus' | 'lesson' | 'quiz' | 'chat', which decides the models and the thinking (see jobs).
+            // options: { system, schema, maxOutputTokens, onText (enables streaming), timeout, budget, maxModels, maxRefusals }
+            // timeout: how long one request may stay silent. budget: how long the whole call may take.
+            // No temperature: Google asks to leave it alone on Gemini 3, and newer models ignore it.
+            callGemini: async (job, prompt, options = {}) => {
                 const {
-                    schema = null, maxOutputTokens = 8192, onText = null, retries = 2,
-                    timeout = onText ? 25000 : 60000, budget = 180000, maxModels = 3, maxBusy = 8
+                    system = '', schema = null, maxOutputTokens = 8192, onText = null,
+                    timeout = onText ? 60000 : 90000, budget = 180000, maxModels = 3, maxRefusals = 8
                 } = options;
+                const { thinking } = window.app.jobs[job];
                 const started = Date.now();
                 const deadline = started + budget;
                 const apiKey = window.app.getApiKey();
@@ -2229,48 +2341,38 @@
                     return f;
                 };
 
-                const models = await window.app.getAvailableModels(apiKey);
-                log.push(`models (${models.source}, ${secs(started)}): ${models.slice(0, 4).join(', ')}${models.length > 4 ? ', ...' : ''}`);
+                const models = await window.app.getAvailableModels(apiKey, job);
+                log.push(`models for ${job} (${models.source}, ${secs(started)}): ${models.slice(0, 4).join(', ')}${models.length > 4 ? ', ...' : ''}`);
+                if (models.resting.length) log.push(`resting: ${models.resting.map(m => `${m} until ${window.app.clockTime(window.app.restsUntil(m, job))}`).join(', ')}`);
 
-                const buildPayload = (model) => {
+                const buildPayload = (level) => {
                     const payload = {
                         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                        generationConfig: { temperature: 0.7, maxOutputTokens }
+                        generationConfig: { maxOutputTokens }
                     };
-                    const thinkingConfig = window.app.thinkingConfigFor(model);
-                    if (thinkingConfig) payload.generationConfig.thinkingConfig = thinkingConfig;
+                    if (system) payload.systemInstruction = { parts: [{ text: system }] };
+                    if (level) payload.generationConfig.thinkingConfig = { thinkingLevel: level };
                     if (schema) {
                         payload.generationConfig.responseMimeType = "application/json";
                         payload.generationConfig.responseSchema = schema;
                     }
                     return payload;
                 };
+                const rest = (name, until) => window.app.restingModels.set(name, until);
 
                 let lastError = null;
-                let failedModels = 0;
-                // A busy model (HTTP 503, "high demand") turns the request away at once, so trying more of them is
-                // cheap: they don't count toward maxModels (up to maxBusy of them). Versions of one kind and
-                // generation (the 3.x flash models, say) seem to be busy together, so after a busy one the next try
-                // is of another kind or generation (flash-lite, an older flash) before the rest of that kind. Pro
-                // stays last, as in the list: slower, and dearer on a paid key.
-                const familyOf = (m) => `${/flash-lite/.test(m) ? 'lite' : /flash/.test(m) ? 'flash' : /pro/.test(m) ? 'pro' : 'other'}:${(m.match(/^gemini-(\d+)/) || [])[1] || '?'}`;
-                const queue = [...models];
-                const busyFamilies = new Set();
-                let busyModels = 0;
+                let failedModels = 0; // took the request and didn't deliver: each one costs the learner time
+                let refusals = 0;     // turned it away at once (busy, or out of quota): cheap, so many of these are fine
                 attempts:
-                while (queue.length) {
-                    const pick = queue.findIndex(m => !busyFamilies.has(familyOf(m)) && !familyOf(m).startsWith('pro'));
-                    const model = queue.splice(pick < 0 ? 0 : pick, 1)[0];
-                    let busy = false;
-                    const apiUrl = onText
-                        ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`
-                        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-                    for (let i = 0; i < retries; i++) {
-                        if (Date.now() >= deadline) {
+                for (const model of models) {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${onText ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${apiKey}`;
+                    for (let tries = 1; ; ) {
+                        if (deadline - Date.now() < 5000) { // too little left for an answer; asking would only spend quota
                             log.push(`stopped: the ${budget / 1000}s budget ran out`);
                             if (!lastError) lastError = window.app.timeoutError();
                             break attempts;
                         }
+                        const level = window.app.thinkingLevelFor(model, thinking);
                         const limit = Math.min(timeout, deadline - Date.now());
                         const clock = window.app.withTimeout(limit);
                         const t0 = Date.now();
@@ -2279,101 +2381,91 @@
                             const response = await fetch(apiUrl, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(buildPayload(model)),
+                                body: JSON.stringify(buildPayload(level)),
                                 signal: clock.signal
                             });
                             headersAt = Date.now();
 
+                            let text, finishReason;
                             if (onText && response.ok) {
-                                const { text, finishReason } = await window.app.readStream(response, onText, clock.kick);
-                                window.app.workingModel = model; // Cache working model for future calls
-                                if (finishReason === 'MAX_TOKENS') console.warn(`Streamed answer from ${model} was cut at MAX_TOKENS`);
-                                if (!text) throw new Error("Gemini returned an empty answer.");
-                                return text;
-                            }
-
-                            const textData = await response.text();
-
-                            if (textData.trim().startsWith('<')) {
-                                throw new Error(`השרת החזיר דף אינטרנט במקום נתונים. כדאי לוודא שהמודל נתמך במפתח.`);
-                            }
-
-                            const result = JSON.parse(textData);
-
-                            if (result.error) {
-                                const apiErr = new Error(result.error.message);
-                                apiErr.status = result.error.code;
-                                throw apiErr;
-                            }
-
-                            if (result.candidates && result.candidates.length > 0) {
-                                window.app.workingModel = model; // Cache working model for future calls
-                                const candidate = result.candidates[0];
-                                if (candidate.finishReason === 'MAX_TOKENS') {
-                                    throw new Error(`התשובה של המודל (${model}) נקטעה כי חרגה ממגבלת אורך הפלט (MAX_TOKENS).`);
-                                }
-                                const parts = candidate.content?.parts || [];
-                                // Filter out thinking/reasoning parts from thinking models
-                                let text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
-                                if (!text && parts.length > 0) text = parts[0].text || '';
-
-                                if (schema) {
-                                    text = window.app.cleanJsonResponse(text);
-                                    return JSON.parse(text);
-                                }
-                                return text;
+                                ({ text, finishReason } = await window.app.readStream(response, onText, clock.kick));
                             } else {
-                                throw new Error("No candidates returned from Gemini.");
+                                const textData = await response.text();
+                                if (textData.trim().startsWith('<')) {
+                                    throw new Error(`השרת החזיר דף אינטרנט במקום נתונים. כדאי לוודא שהמודל נתמך במפתח.`);
+                                }
+                                const result = JSON.parse(textData);
+                                if (result.error) throw window.app.apiError(result.error);
+                                if (result.promptFeedback?.blockReason) throw window.app.cutError(result.promptFeedback.blockReason);
+                                const candidate = result.candidates && result.candidates[0];
+                                if (!candidate) throw new Error("No candidates returned from Gemini.");
+                                finishReason = candidate.finishReason;
+                                // Without the thinking parts
+                                text = (candidate.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
                             }
+
+                            if (finishReason !== 'STOP') throw window.app.cutError(finishReason);
+                            if (!text.trim()) throw new Error("Gemini returned an empty answer.");
+                            const answer = schema ? JSON.parse(window.app.cleanJsonResponse(text)) : text;
+                            window.app.restingModels.delete(model);
+                            window.app.restingModels.delete(`${job}:${model}`);
+                            return answer;
                         } catch (err) {
                             // A request we cut off ourselves is a timeout, not a network failure
                             const e = (err?.name === 'AbortError' || err?.name === 'TimeoutError')
                                 ? window.app.timeoutError() : err;
-                            console.warn(`Gemini API Error (${model}, Attempt ${i+1}):`, e);
+                            console.warn(`Gemini API Error (${model}, Attempt ${tries}):`, e);
                             // "silent" = Google never answered; "stalled" = it answered, then the stream went quiet
                             const what = e.timeout
                                 ? (headersAt ? `stalled: headers after ${((headersAt - t0) / 1000).toFixed(1)}s, then no data for ${Math.round(limit / 1000)}s`
                                              : `silent: no response at all for ${Math.round(limit / 1000)}s`)
-                                : `${e.status ? `HTTP ${e.status} ` : ''}${e.name === 'TypeError' ? 'network error: ' : ''}${(e.message || 'unknown error').slice(0, 160)}`;
-                            log.push(`${model} #${i + 1} (${secs(t0)}): ${what}`);
-                            // This model rejected our thinking settings - retry it without them
-                            if (e.status === 400 && /thinking/i.test(e.message || '') && !window.app.noThinkingConfig.has(model)) {
-                                window.app.noThinkingConfig.add(model);
-                                i--;
+                                : `${e.status ? `HTTP ${e.status} ` : ''}${e.daily ? '(daily quota) ' : ''}${e.name === 'TypeError' ? 'network error: ' : ''}${(e.message || 'unknown error').slice(0, 160)}`;
+                            log.push(`${model} #${tries}${level ? ` thinking ${level}` : ''} (${secs(t0)}): ${what}`);
+
+                            // This model refused the thinking level: ask it again with the next one it may take. It goes by
+                            // what this request sent, so two requests refused at the same moment both recover.
+                            if (e.status === 400 && level && /thinking/i.test(e.message || '')) {
+                                const refused = window.app.refusedThinking;
+                                refused.set(model, new Set(refused.get(model)).add(level));
                                 continue;
                             }
                             // Model retired / not offered to this key - skip it, and don't let it mask a more meaningful earlier error
-                            const modelUnavailable = e.status === 404 || /no longer available|not found|is not supported/i.test(e.message || '');
-                            if (modelUnavailable) {
+                            if (e.status === 404 || /no longer available/i.test(e.message || '')) {
                                 window.app.unavailableModels.add(model);
-                                if (window.app.workingModel === model) window.app.workingModel = null;
                                 if (!lastError) lastError = e;
                                 break;
                             }
+                            // Out of quota: this model rests until its quota is back, and the next one is asked, which has a quota of its own
+                            if (e.status === 429) {
+                                rest(model, e.retryAt);
+                                // Of several, the one that is back soonest says when to try again; a busy or slow model is sooner still
+                                if (!lastError || (lastError.status === 429 && e.retryAt < lastError.retryAt)) lastError = e;
+                                if (++refusals >= maxRefusals) break attempts;
+                                break;
+                            }
                             lastError = e;
-                            if ([400, 401, 403].includes(e.status)) throw fail(e); // Bad key / unauthorized - fail immediately
-                            // No connection: other models won't help, so stop after this model's retries
-                            if (e instanceof TypeError && !navigator.onLine) throw fail(e);
-                            // No answer in time: go to the next model instead of asking this one again. A busy
-                            // model is rarely free a second later, and a second wait on it can spend the whole
-                            // budget before any other model is tried (a chat question once used its 45s that way).
-                            if (e.timeout) break;
-                            // Busy: asking the same model again a second later only gets "busy" again
-                            if (e.status === 503) { busy = true; break; }
-                            if (i < retries - 1) await new Promise(r => setTimeout(r, 1000));
+                            // A bad key, or a country Google doesn't serve: the same for every model
+                            if ([401, 403].includes(e.status) || (e.status === 400 && /api key|api_key|location is not supported/i.test(e.message || ''))) throw fail(e);
+                            // Busy: a second later it is only busy again, and other models have room of their own
+                            if (e.status === 503) {
+                                rest(model, Date.now() + 60000);
+                                if (++refusals >= maxRefusals) { log.push(`stopped: ${refusals} models were busy or out of quota`); break attempts; }
+                                break;
+                            }
+                            // No connection: other models won't help. Offline there is nothing to try again either
+                            if (e instanceof TypeError && (!navigator.onLine || tries > 1)) throw fail(e);
+                            // No answer in time, or half an answer: go to the next model instead of asking this one again
+                            if (e.timeout) rest(`${job}:${model}`, Date.now() + 120000);
+                            if (e.timeout || e.cut || e.status === 400 || tries > 1) {
+                                if (++failedModels >= maxModels) break attempts;
+                                break;
+                            }
+                            tries++; // anything else (an error on Google's side, broken JSON) deserves a second try
+                            await new Promise(r => setTimeout(r, 1000));
                         } finally {
                             clock.done();
                         }
                     }
-                    if (lastError instanceof TypeError) break; // network failure - same for every model
-                    if (busy) {
-                        busyFamilies.add(familyOf(model));
-                        if (++busyModels >= maxBusy) { log.push(`stopped: ${busyModels} models were busy`); break; }
-                        continue;
-                    }
-                    // A retired model costs nothing to skip; a model that really failed does, so give up
-                    // after a few of those instead of marching down a list that can hold dozens of models.
-                    if (!window.app.unavailableModels.has(model) && ++failedModels >= maxModels) break;
                 }
                 throw fail(lastError || new Error("Unknown error"));
             },
@@ -2451,8 +2543,8 @@
 
                 try {
                     const syllabusData = req.type === 'revise'
-                        ? await window.app.callGemini(window.app.revisionPrompt(p, req.feedback), { schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") })
-                        : await window.app.callGemini(window.app.syllabusPrompt(req), { schema: window.app.syllabusSchema(`רשימה של בדיוק ${req.numLessons} שיעורים נפרדים`) });
+                        ? await window.app.callGemini('syllabus', window.app.revisionPrompt(p, req.feedback), { maxOutputTokens: 16384, schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") })
+                        : await window.app.callGemini('syllabus', window.app.syllabusPrompt(req), { maxOutputTokens: 16384, schema: window.app.syllabusSchema(`רשימה של בדיוק ${req.numLessons} שיעורים נפרדים`) });
                     if (!syllabusData.lessons || syllabusData.lessons.length === 0) {
                         throw new Error("הסילבוס שהוחזר ריק");
                     }
@@ -2511,7 +2603,8 @@
 3. לכל שיעור יש לספק:
    - 'title': כותרת קצרה, ממוקדת וברורה של השיעור (עד 6 מילים).
    - 'summary': משפט אחד בלבד (עד 20 מילים) המסביר מה נלמד בשיעור.
-4. השיעורים צריכים להתקדם בסדר כרונולוגי הגיוני - מהבסיס והמבוא ועד לרמת היעד המבוקשת.`,
+4. השיעור הראשון מתחיל ברמת הפתיחה של הלומד: מי שכבר יודע משהו לא צריך שיעורי מבוא על מה שהוא יודע. כל שיעור נשען על קודמיו, והאחרון מגיע לרמת היעד.
+5. לכל שיעור נושא משלו, בלי חפיפה בין שיעורים.`,
 
             revisionPrompt: (p, feedback) => `אתה מומחה פדגוגי מנוסה. לפניך סילבוס לקורס בנושא '${p.topic}'.
 רמת פתיחה: ${p.currentLevel}. רמת יעד: ${p.targetLevel}. סגנון: ${p.persona}.
@@ -2527,7 +2620,7 @@ ${JSON.stringify(p.lessons)}
 1. שמור על כל מה שהלומד לא ביקש לשנות.
 2. שמור על מספר השיעורים (${p.lessons.length}) אלא אם הבקשה מחייבת להוסיף או להוריד שיעורים.
 3. לכל שיעור: 'title' קצר (עד 6 מילים) ו-'summary' של משפט אחד (עד 20 מילים).
-4. השיעורים צריכים להתקדם בסדר הגיוני - מהבסיס ועד לרמת היעד.`,
+4. השיעורים מתקדמים בסדר הגיוני, מרמת הפתיחה של הלומד ועד לרמת היעד, בלי חפיפה ביניהם.`,
 
             renderSyllabusReview: () => {
                 const p = window.app.state.pendingCourse;
@@ -3167,6 +3260,13 @@ ${JSON.stringify(p.lessons)}
             // DOMParser documents are inert (no image loads / handlers), unlike a detached <div>
             htmlToText: (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/\s+/g, ' ').trim(),
 
+            // A lesson's text for a prompt, as Markdown: code keeps its lines and indentation, tables their cells.
+            // The limit is far beyond any lesson; it only keeps a broken one from filling the request
+            lessonForPrompt: (html) => {
+                const text = window.app.htmlToMarkdown(html);
+                return text.length > 60000 ? `${text.slice(0, 60000)}\n[הטקסט נקטע כאן]` : text;
+            },
+
             cleanLessonHtml: (text) => text.trim()
                 .replace(/^```(?:html)?\s*/i, '')
                 .replace(/\s*```\s*$/, '')
@@ -3285,19 +3385,25 @@ ${JSON.stringify(p.lessons)}
                 if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonLoading(); // e.g. a retry while its error is shown
                 else window.app.refreshSyllabusIfOpen(course);
 
-                const fullSyllabusJson = JSON.stringify(course.syllabus.map(s => ({title: s.title, summary: s.summary})));
                 const notes = window.app.notesForPrompt(course);
+                const earlier = window.app.earlierLessons(course, lessonIndex);
 
-                const prompt = `כתוב את שיעור מספר ${lessonIndex + 1} מתוך ${course.numLessons} בקורס בנושא '${course.topic}'.
-כותרת השיעור הנוכחי: '${currentLesson.title}'.
-סגנון למידה מבוקש: '${course.persona}'.
-הסילבוס המלא כקונטקסט: ${fullSyllabusJson}.
+                const prompt = `כתוב את שיעור ${lessonIndex + 1} מתוך ${course.syllabus.length}: "${currentLesson.title}".
+מה לומדים בו: ${currentLesson.summary}
+
+כל השיעורים בקורס:
+${course.syllabus.map((l, i) => `${i + 1}. ${l.title} - ${l.summary}`).join('\n')}
+${earlier ? `
+מה היה בשיעורים הקודמים (להקשר בלבד, לפי הכותרות שלהם):
+${earlier}
+` : ''}
+כתוב ברמה שמתאימה למקום של השיעור בקורס: השיעור הראשון ברמה שבה הלומד מתחיל, והאחרון ברמה שהוא רוצה להגיע אליה. הסבר כל מונח חדש בפעם הראשונה שהוא מופיע, ואל תניח ידע שלא נלמד בשיעורים הקודמים ולא נובע מרמת הפתיחה.
 
 הנחיות חובה:
-1. ${lessonIndex > 0 ? "התחל בפסקה קצרה של חזרה על מושג משיעורים קודמים." : "התחל ביצירת סקרנות ועניין בנושא."}
-2. כתוב שיעור ארוך, מקיף ומפורט מאוד (באורך של כ-10 דקות קריאה, לפחות 1500 מילים).
-3. תן הרחבות, מקרי בוחן, דוגמאות, וחלק את הטקסט עם תתי-כותרות.
-4. החזר HTML בלבד, עם תגיות בסיסיות בלבד (h2, h3, p, ul, ol, li, b, strong, em, blockquote, pre, code, table). בלי Markdown, בלי בלוק קוד עוטף (\`\`\`), בלי תגיות html/head/body ובלי כותרת h1.
+1. ${lessonIndex > 0 ? 'התחל בחזרה קצרה, משפט או שניים, על מושג משיעור קודם שהשיעור הזה נשען עליו. אל תייחס לשיעורים הקודמים דברים שלא מופיעים כאן, ואל תסביר שוב את מה שכבר הוסבר בהם.' : 'התחל בשאלה או במצב מהחיים שמעוררים סקרנות לנושא.'}
+2. אורך: ${window.app.lessonLength(course.persona)}. אל תחזור על אותו רעיון במילים אחרות ואל תוסיף פסקאות כלליות כדי להגיע לאורך.
+3. חלק את השיעור לכמה חלקים עם כותרות משנה שאומרות מה לומדים בכל חלק. הבא דוגמאות מוחשיות עם פרטים (שמות, מספרים, קוד) ומקרי בוחן היכן שהם עוזרים להבין. נושא ששייך לשיעור אחר בקורס הזכר לכל היותר במשפט.
+4. החזר HTML בלבד, עם תגיות בסיסיות בלבד (h2, h3, p, ul, ol, li, b, strong, em, blockquote, pre, code, table, tr, th, td). נוסחאות בתוך code. בלי Markdown, בלי LaTeX, בלי בלוק קוד עוטף (\`\`\`), בלי תגיות html/head/body ובלי כותרת h1.
 5. אל תכלול בוחן או שאלות לתרגול בסוף השיעור - הבוחן נוצר בנפרד.${notes ? `
 
 הערות שהלומד כתב על הקורס עד עכשיו. התאם את השיעור אליהן: הן גוברות על הנחיות 1-3 ועל סגנון הלמידה, אבל לא על הנחיות 4-5. אם שתי הערות סותרות, המאוחרת קובעת.
@@ -3315,7 +3421,7 @@ ${notes}` : ''}`;
                 };
 
                 try {
-                    const raw = await window.app.callGemini(prompt, { maxOutputTokens: 32768, onText });
+                    const raw = await window.app.callGemini('lesson', prompt, { system: window.app.teacherSystem(course), maxOutputTokens: 32768, onText });
                     if (!isCurrent()) return;
                     if (gen.stale) {
                         // A note was added while this was written ahead and nobody opened it - write it again with the note
@@ -3414,6 +3520,17 @@ ${notes}` : ''}`;
                 return safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
             },
 
+            // Gemini's questions as they are kept: the right answer among the wrong ones, in a random place
+            mixQuiz: (questions) => (Array.isArray(questions) ? questions : []).filter(q => q && q.correct && Array.isArray(q.distractors)).map(q => {
+                const correct = String(q.correct).trim();
+                const options = [...new Set([correct, ...q.distractors.map(d => String(d).trim())])].filter(Boolean);
+                for (let i = options.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [options[i], options[j]] = [options[j], options[i]];
+                }
+                return { question: q.question, options, correctIndex: options.indexOf(correct), explanation: q.explanation };
+            }),
+
             validQuiz: (quiz) => (Array.isArray(quiz) ? quiz : []).filter(q =>
                 q && q.question && Array.isArray(q.options) && q.options.length >= 2 &&
                 Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length),
@@ -3506,21 +3623,21 @@ ${notes}` : ''}`;
                 window.app.generations[key] = true;
                 const lesson = course.syllabus[lessonIndex];
 
-                const lessonText = window.app.htmlToText(lesson.contentData.content).substring(0, 15000);
                 const notes = window.app.notesForPrompt(course);
 
-                const prompt = `לפניך שיעור בנושא '${lesson.title}' מתוך קורס על '${course.topic}'.
-חבר בוחן קצר של 3 שאלות אמריקאיות בעברית שבודקות הבנה של החומר בשיעור.
-לכל שאלה: 4 אפשרויות, אינדקס התשובה הנכונה (מתחיל מ-0), והסבר קצר (משפט אחד) למה זו התשובה הנכונה.
-כל קוד (שם של פונקציה, משתנה או פקודה, או ביטוי שלם) כתוב בין backticks, למשל \`order()\` - בשאלה, באפשרויות ובהסבר.
+                const prompt = `לפניך השיעור "${lesson.title}".
+"""
+${window.app.lessonForPrompt(lesson.contentData.content)}
+"""
+
+חבר בוחן קצר של 3 שאלות אמריקאיות בעברית שבודקות הבנה של השיעור, כל שאלה על חלק אחר שלו.
+1. לכל שאלה תשובה נכונה אחת ושלושה מסיחים. מסיח הוא טעות שלומדים באמת עושים, דומה לתשובה הנכונה באורך ובסגנון, ובוודאות לא נכון. בלי "כל התשובות נכונות".
+2. ההסבר: משפט אחד, למה זו התשובה הנכונה. אל תזכיר מספרי תשובות: הסדר שלהן מתערבב.
+3. כל קוד (שם של פונקציה, משתנה או פקודה, או ביטוי שלם) כתוב בין backticks, למשל \`order()\` - בשאלה, בתשובות ובהסבר. בלי עיצוב אחר.
 ${notes ? `
 הערות שהלומד כתב על הקורס. התחשב רק במה שנוגע לבוחן (רמת קושי, סוג או מספר השאלות) - שם הן גוברות על ההנחיות שלמעלה. אם שתי הערות סותרות, המאוחרת קובעת.
 ${notes}
-` : ''}
-טקסט השיעור:
-"""
-${lessonText}
-"""`;
+` : ''}`;
 
                 const quizSchema = {
                     type: "OBJECT",
@@ -3531,11 +3648,12 @@ ${lessonText}
                                 type: "OBJECT",
                                 properties: {
                                     question: { type: "STRING" },
-                                    options: { type: "ARRAY", items: { type: "STRING" } },
-                                    correctIndex: { type: "INTEGER" },
+                                    correct: { type: "STRING", description: "התשובה הנכונה" },
+                                    distractors: { type: "ARRAY", items: { type: "STRING" }, description: "התשובות הלא נכונות" },
                                     explanation: { type: "STRING" }
                                 },
-                                required: ["question", "options", "correctIndex", "explanation"]
+                                required: ["question", "correct", "distractors", "explanation"],
+                                propertyOrdering: ["question", "correct", "distractors", "explanation"]
                             }
                         }
                     },
@@ -3544,8 +3662,8 @@ ${lessonText}
 
                 let failed = false;
                 try {
-                    const result = await window.app.callGemini(prompt, { schema: quizSchema, maxOutputTokens: 4096 });
-                    const quiz = window.app.validQuiz(result.questions);
+                    const result = await window.app.callGemini('quiz', prompt, { system: window.app.teacherSystem(course), schema: quizSchema, maxOutputTokens: 16384 });
+                    const quiz = window.app.validQuiz(window.app.mixQuiz(result.questions));
                     if (quiz.length === 0) throw new Error("Empty quiz");
                     lesson.contentData.quiz = quiz;
                     window.app.saveCoursesToStorage();
@@ -3728,6 +3846,18 @@ ${lessonText}
                     if (tag === 'A' && n.getAttribute('href')) return `[${inner.trim()}](${n.getAttribute('href')})`;
                     return inner;
                 }).join('');
+                // A list item can hold a list, code or paragraphs of its own: those go under it, indented
+                const item = (li, mark) => {
+                    const parts = [];
+                    let run = doc.createElement('p');
+                    const flush = () => { const t = inline(run).trim(); if (t) parts.push(t); run = doc.createElement('p'); };
+                    for (const n of [...li.childNodes]) {
+                        if (/^(UL|OL|PRE|P|TABLE|BLOCKQUOTE|DIV|H[1-6])$/.test(n.nodeName)) { flush(); blocks({ childNodes: [n] }, parts); }
+                        else run.appendChild(n);
+                    }
+                    flush();
+                    return mark + parts.filter(Boolean).join('\n').replace(/\n/g, `\n${' '.repeat(mark.length)}`);
+                };
                 const blocks = (node, out) => {
                     for (const n of node.childNodes) {
                         if (n.nodeType === Node.TEXT_NODE) {
@@ -3740,7 +3870,7 @@ ${lessonText}
                         else if (tag === 'P') out.push(inline(n).trim());
                         else if (tag === 'UL' || tag === 'OL') {
                             out.push([...n.children].filter(li => li.tagName === 'LI')
-                                .map((li, i) => (tag === 'OL' ? `${i + 1}. ` : '- ') + inline(li).trim()).join('\n'));
+                                .map((li, i) => item(li, tag === 'OL' ? `${i + 1}. ` : '- ')).join('\n'));
                         }
                         else if (tag === 'PRE') out.push('```\n' + n.textContent.replace(/\n$/, '') + '\n```');
                         else if (tag === 'BLOCKQUOTE') out.push(inline(n).trim().split('\n').map(l => '> ' + l).join('\n'));
@@ -4299,34 +4429,54 @@ ${lessonText}
             tutorPrompt: (course, lessonIndex, entry) => {
                 const lesson = course.syllabus[lessonIndex];
                 const gen = window.app.generations[window.app.lessonKey(course.id, lessonIndex)];
-                const lessonHtml = lesson.contentData ? lesson.contentData.content : (gen ? gen.text : '');
-                const lessonText = window.app.htmlToText(lessonHtml).substring(0, 12000);
+                const lessonText = window.app.lessonForPrompt(lesson.contentData ? lesson.contentData.content : window.app.cleanLessonHtml(gen ? gen.text : ''));
+                const quiz = window.app.validQuiz(lesson.contentData?.quiz);
+                const notes = window.app.notesForPrompt(course);
                 // The conversation so far: the last three answered questions before this one
                 const chat = lesson.chat || [];
                 const history = chat.slice(0, chat.indexOf(entry)).filter(e => e.a).slice(-3)
-                    .map(e => `לומד: ${e.q}\nמורה: ${e.a}`).join('\n');
+                    .map(e => `לומד${e.focus ? ` (על הקטע "${e.focus.slice(0, 300)}")` : ''}: ${e.q}\nמורה: ${e.a}`).join('\n');
                 const { q, how, focus } = entry;
-                return `אתה מורה פרטי. הלומד שואל שאלה בהתבסס על השיעור '${lesson.title}' בקורס '${course.topic}'.
-טקסט השיעור:
+                return `הלומד קורא את שיעור ${lessonIndex + 1}, "${lesson.title}", ושואל עליו שאלה.
+${lesson.contentData ? 'השיעור' : 'השיעור עוד נכתב. זה החלק שכבר מוכן'}:
 """
 ${lessonText}
 """
-${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומד סימן בשיעור את הקטע הבא, והשאלה מתייחסת אליו:\n"""\n${focus}\n"""\n` : ''}
-שאלת המשתמש: "${q}"
 
-הנחיות:
-1. ענה בעברית בלבד. תשובה ממוקדת וקצרה, אלא אם התבקשת להרחיב.
-2. השתמש במידע מהשיעור.
-3. כתוב קוד בין backticks: \`קוד\` בתוך משפט, ובלוק של כמה שורות בין \`\`\` לבין \`\`\`.${how ? `\n4. ${how}` : ''}`;
+השיעורים בקורס:
+${course.syllabus.map((l, i) => `${i + 1}. ${l.title}`).join('\n')}
+${quiz.length ? `
+הבוחן שבסוף השיעור (אל תגלה תשובות אם לא שאלו עליהן):
+${quiz.map((x, i) => `${i + 1}. ${x.question}\n${x.options.map((o, j) => `   ${j === x.correctIndex ? '(נכונה) ' : ''}${o}`).join('\n')}`).join('\n')}
+` : ''}${notes ? `
+הערות שהלומד כתב על הקורס. התחשב במה שנוגע לדרך ההסבר:
+${notes}
+` : ''}${history ? `
+השיחה עד עכשיו:
+${history}
+` : ''}${focus ? `
+הלומד סימן בשיעור את הקטע הבא, והשאלה מתייחסת אליו:
+"""
+${focus}
+"""
+` : ''}
+השאלה: "${q}"
+
+הנחיות לתשובה:
+1. ענה על השאלה כבר במשפט הראשון. 2 עד 5 משפטים, אלא אם התבקשת להרחיב.
+2. הישען על השיעור, על המונחים ועל הדוגמאות שלו. אם התשובה לא נמצאת בו, ענה מהידע שלך ואמור במשפט קצר שזה לא מופיע בשיעור. אם אתה לא בטוח, אמור זאת. אם יש טעות בשיעור, תקן אותה.
+3. נושא שיש לו שיעור אחר בקורס: ענה בקצרה והפנה לשיעור במספר ובשם.
+4. טקסט רגיל בפסקאות קצרות. מותר **הדגשה** ורשימה ששורותיה מתחילות ב-"- ". בלי כותרות, בלי טבלאות ובלי LaTeX. קוד ונוסחאות בין backticks: \`קוד\` בתוך משפט, ובלוק של כמה שורות בין \`\`\` לבין \`\`\`.${how ? `\n5. בשאלה הזאת: ${how}` : ''}`;
             },
 
             // Asks a saved question with the chat open, the answer streaming into its bubble. slot: the bubble it
             // replaces (a question still waiting) - so the answer lands next to its question, not at the bottom.
-            answerTutor: async (courseId, id, slot = null) => {
+            // auto: asked again by itself. It doesn't take the chat's lock, so a new question can be sent meanwhile.
+            answerTutor: async (courseId, id, slot = null, auto = false) => {
                 const key = window.app.questionKey(courseId, id);
                 const found = window.app.findQuestion(courseId, id);
                 if (window.app.chatBusy || !found || found.entry.a || window.app.asking.has(key)) return;
-                window.app.setChatBusy(true);
+                if (!auto) window.app.setChatBusy(true);
                 window.app.asking.add(key);
                 clearTimeout(window.app.retries[key]?.timer); // asked now - the scheduled try is not needed
 
@@ -4347,8 +4497,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 };
 
                 try {
-                    // A flash model starts answering in a second or two: 15s of silence each lets three models fit in 45s
-                    const text = await window.app.callGemini(window.app.tutorPrompt(found.course, found.lessonIndex, found.entry), { onText, budget: 45000, timeout: 15000 });
+                    // Flash-lite starts answering within a few seconds: 15s of silence each lets three models fit in 45s
+                    const text = await window.app.callGemini('chat', window.app.tutorPrompt(found.course, found.lessonIndex, found.entry), { system: window.app.teacherSystem(found.course), onText, budget: 45000, timeout: 15000 });
                     window.app.questionAnswered(courseId, id, text);
                 } catch (error) {
                     console.error("Chat error", error);
@@ -4358,7 +4508,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                     }
                 } finally {
                     window.app.asking.delete(key);
-                    window.app.setChatBusy(false);
+                    if (!auto) window.app.setChatBusy(false);
                 }
             },
 
@@ -4380,13 +4530,14 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 }
                 if (skip || window.app.asking.has(key)) return;
                 const slot = document.querySelector(`#chat-messages [data-answer="${id}"]`);
-                if (slot && window.app.chatVisible() && !window.app.chatBusy) return window.app.answerTutor(courseId, id, slot);
+                if (slot && window.app.chatVisible() && !window.app.chatBusy) return window.app.answerTutor(courseId, id, slot, true);
                 window.app.asking.add(key);
                 window.app.questionQueue = window.app.questionQueue.then(async () => {
                     try {
                         const f = window.app.findQuestion(courseId, id);
                         if (!f || f.entry.a) return;
-                        const text = await window.app.callGemini(window.app.tutorPrompt(f.course, f.lessonIndex, f.entry), { budget: 60000, timeout: 20000 });
+                        // Streamed although nobody watches: the 20s are then of silence, not for the whole answer
+                        const text = await window.app.callGemini('chat', window.app.tutorPrompt(f.course, f.lessonIndex, f.entry), { system: window.app.teacherSystem(f.course), onText: () => {}, budget: 60000, timeout: 20000 });
                         window.app.questionAnswered(courseId, id, text);
                     } catch (error) {
                         console.warn("Question retry failed", error);
@@ -4646,7 +4797,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                         </div>
                         <div class="bg-paper border border-amber-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-700 shadow-sm min-w-0">
                             <p>${esc(why)}</p>
-                            <p class="mt-1 text-slate-600">${esc(window.app.retryNote(key, 'השאלה'))} בינתיים אפשר להמשיך בשיעור, והתשובה תחכה כאן.</p>
+                            <p class="mt-1 text-slate-600">${esc(window.app.retryNote(key, 'השאלה'))} ${window.app.retries[key]?.wait === 'blocked' ? 'כדאי לשאול בניסוח אחר.' : 'בינתיים אפשר להמשיך בשיעור, והתשובה תחכה כאן.'}</p>
                             <button type="button" onclick="app.retryQuestionNow(this)" class="chat-retry-btn mt-2 inline-flex items-center gap-1.5 min-h-[44px] bg-brand-700 hover:bg-brand-900 text-paper text-sm font-medium px-4 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
                                 <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> לנסות שוב עכשיו
                             </button>
@@ -4664,20 +4815,28 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
             // attrs: on the message's root (data-ask / data-answer tie it to its saved question). label: html above a bot answer
             // The tutor's text, escaped, with **bold**, `code`, and ``` blocks of code (left to right). A block still
             // being streamed, with no closing ```, runs to the end. Nothing inside code is read as bold.
-            chatFormat: (text) => {
+            // From the tutor, a Markdown heading shows as bold and a list line with a bullet; what the learner typed stays as typed.
+            chatFormat: (text, typed = false) => {
                 const esc = window.app.escapeHtml;
-                const inline = (t) => t.split(/(`[^`\n]+`)/).map(part => /^`[^`\n]+`$/.test(part)
-                    ? `<code>${esc(part.slice(1, -1))}</code>`
-                    : esc(part).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).join('');
+                const lines = (t) => typed ? t : t
+                    .replace(/^#{1,6}[ \t]+(.+?)[ \t]*#*$/gm, (m, x) => `**${x.replace(/\*\*/g, '')}**`)
+                    .replace(/^([ \t]*)[*-][ \t]+/gm, '$1• ');
+                const inline = (t) => {
+                    // Code is set aside while bold is read, so **bold with `code` in it** works and ** in code stays
+                    const code = [];
+                    return esc(t.replace(/`([^`\n]+)`/g, (m, c) => `\u0001${code.push(c) - 1}\u0001`))
+                        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+                        .replace(/\u0001(\d+)\u0001/g, (m, i) => `<code>${esc(code[i])}</code>`);
+                };
                 return String(text).split(/(```[\s\S]*?(?:```|$))/).map(part => part.startsWith('```')
                     ? `<pre dir="ltr"><code>${esc(part.replace(/^```[\w+.-]*[^\S\n]*\n?/, '').replace(/```$/, '').replace(/\n$/, ''))}</code></pre>`
-                    : inline(part)).join('')
+                    : inline(lines(part))).join('')
                     // The bubble keeps line breaks: none extra around a block
                     .replace(/\n?(<pre dir="ltr">)/g, '$1').replace(/(<\/pre>)\n?/g, '$1');
             },
 
             chatMessageHtml: (role, text, attrs = '', label = '') => {
-                const safe = window.app.chatFormat(text);
+                const safe = window.app.chatFormat(text, role === 'user');
                 let html = '';
                 if (role === 'user') {
                     html = `
