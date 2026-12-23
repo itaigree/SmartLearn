@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v76</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v77</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -954,16 +954,21 @@
                 // Requests that were still waiting when the app was closed are sent again now
                 window.app.resumePending();
                 window.addEventListener('online', () => window.app.resumePending());
+                window.addEventListener('storage', window.app.onOtherWindow);
                 document.addEventListener('visibilitychange', () => {
-                    if (document.visibilityState === 'visible') window.app.resumePending(60000);
-                    else window.app.saveReadingPosition(); // a phone may close the app any time after this
+                    if (document.visibilityState === 'visible') {
+                        window.app.syncCourses(); // first: another window may have written what is still waiting here
+                        window.app.resumePending(60000);
+                    } else window.app.saveReadingPosition(); // a phone may close the app any time after this
                 });
             },
 
             setPendingCourse: (pending) => {
+                const own = JSON.stringify(window.app.state.pendingCourse);
                 window.app.state.pendingCourse = pending;
                 if (pending) localStorage.setItem('smartlearn_pending_course', JSON.stringify(pending));
-                else localStorage.removeItem('smartlearn_pending_course');
+                // (another window may have saved a syllabus of its own there since)
+                else if (localStorage.getItem('smartlearn_pending_course') === own) localStorage.removeItem('smartlearn_pending_course');
             },
 
             // --- Requests that must not get lost: a syllabus (or a change to it) and lessons the user asked for ---
@@ -1009,11 +1014,12 @@
                 return `${what} שמורה. ננסה שוב בפעם הבאה שתפתחו את האפליקציה, או עכשיו בכפתור "לנסות שוב עכשיו".`;
             },
 
-            // Send again everything that is still waiting. minIdle: skip a request that was tried less than minIdle ms ago
+            // Send again everything that is still waiting. minIdle: skip a request that was tried less than minIdle ms ago.
+            // One made in another window is that window's to send (until it is asked for here, or the app opens again).
             resumePending: (minIdle = 0) => {
                 if (!window.app.getApiKey()) return;
                 const now = Date.now();
-                const recent = (key) => now - (window.app.retries[key]?.last || 0) < minIdle;
+                const recent = (key) => window.app.askedElsewhere.has(key) || now - (window.app.retries[key]?.last || 0) < minIdle;
                 const req = window.app.courseRequest;
                 if (req && !req.running && !recent('course')) window.app.runCourseRequest();
                 window.app.state.courses.forEach(course => course.syllabus.forEach((lesson, i) => {
@@ -1042,42 +1048,235 @@
             // (a revision applies to state.pendingCourse). `running` / `error` only live in memory.
             courseRequest: null,
 
+            requestJson: ({ running, error, ...saved }) => JSON.stringify(saved),
+
             setCourseRequest: (req) => {
                 window.app.courseRequest = req;
                 window.app.clearRetry('course');
                 if (req) {
-                    const { running, error, ...saved } = req;
-                    localStorage.setItem('smartlearn_course_request', JSON.stringify(saved));
+                    localStorage.setItem('smartlearn_course_request', window.app.requestJson(req));
                 } else {
                     localStorage.removeItem('smartlearn_course_request');
                 }
             },
 
             // --- Storage & Sync (No Firebase) ---
+            parseCourses: (json) => {
+                const courses = JSON.parse(json);
+                courses.forEach(course => {
+                    course.syllabus.forEach((l, i) => {
+                        if (l.completed === undefined) l.completed = i < (course.progress || 0);
+                    });
+                    window.app.updateProgress(course);
+                });
+                return courses;
+            },
+
             loadCoursesFromStorage: () => {
                 const stored = localStorage.getItem('smartlearn_courses');
-                if (stored) {
-                    window.app.state.courses = JSON.parse(stored);
-                    window.app.state.courses.forEach(course => {
-                        course.syllabus.forEach((l, i) => {
-                            if (l.completed === undefined) l.completed = i < (course.progress || 0);
-                        });
-                        window.app.updateProgress(course);
-                    });
-                } else {
-                    window.app.state.courses = [];
-                }
+                window.app.state.courses = stored ? window.app.parseCourses(stored) : [];
+                window.app.syncedCourses = stored;
             },
-            
+
             saveCoursesToStorage: () => {
                 try {
-                    localStorage.setItem('smartlearn_courses', JSON.stringify(window.app.state.courses));
+                    // Never over what another window saved meanwhile: that is merged in first (and shown once this action is done)
+                    if (window.app.mergeStored()) setTimeout(window.app.showSynced);
+                    const json = JSON.stringify(window.app.state.courses) + window.app.savedMark;
+                    localStorage.setItem('smartlearn_courses', json);
+                    window.app.recentSaves = [...window.app.youngSaves(), { at: Date.now(), base: window.app.syncedCourses }];
+                    window.app.syncedCourses = json;
                     return true;
                 } catch (e) {
                     // Usually the browser's storage quota (a few MB). Keep working in memory and tell the user.
                     console.error("Saving courses failed", e);
                     window.app.showToast('האחסון במכשיר מלא - השינוי לא נשמר. אפשר למחוק קורס ישן כדי לפנות מקום.', 6000);
                     return false;
+                }
+            },
+
+            // --- Two windows at once (a browser tab beside the installed app, a reminder's link) ---
+            // Every window holds all the courses in memory and saves them whole. So that none wipes what another saved,
+            // the stored courses are merged into this window's before each save, when another window saves, and when
+            // this one comes back to the screen. What differs from syncedCourses is what was changed here.
+            syncedCourses: null, // the stored text as this window last read or wrote it
+            // Ends every save (JSON allows it). Text without it was saved by v76 or older, still open since before the
+            // update: that one never merges, so what is missing there is just unknown to it, not deleted.
+            savedMark: '\n',
+            // [{ at, base (syncedCourses before it) }] The other window can save before it sees this one's save, and so
+            // over it. Until these are 2 seconds old, a merge starts from before them: they don't look undone there.
+            recentSaves: [],
+            youngSaves: () => window.app.recentSaves.filter(save => Date.now() - save.at < 2000),
+            redrawDue: false, // something was merged in and isn't on screen yet
+            askedElsewhere: new Set(), // lessonKey / questionKey of requests that came from another window
+
+            // Three-way merge into `mine`, in place: a lesson being written holds on to its course and lesson objects.
+            // base: the courses both windows started from. Changed in one window: that one counts. In both: `mine`.
+            // Deleted in either: gone. older: `theirs` comes from an older version (see savedMark), so what is missing or
+            // off there (a lesson not done) wasn't deleted or turned off.
+            mergeCourses: (base, mine, theirs, older = false) => {
+                const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+                // nested: the fields with a merge of their own (used when both windows have the field)
+                const fields = (nested) => (b, m, t) => {
+                    new Set([...Object.keys(m), ...Object.keys(t)]).forEach(k => {
+                        if (nested[k] && m[k] && t[k]) m[k] = nested[k](b?.[k], m[k], t[k]);
+                        else if (same(m[k], b?.[k]) && !(older && !t[k])) {
+                            if (k in t) m[k] = t[k]; else delete m[k];
+                        }
+                    });
+                    return m;
+                };
+                const list = (id, merge) => (b, m, t) => {
+                    const find = (items, x) => (items || []).find(y => id(y) === id(x));
+                    const kept = m.filter(x => older || find(t, x) || !find(b, x)); // the rest was deleted there
+                    const added = t.filter(x => !find(m, x) && !find(b, x)); // (in b and not in m: deleted here)
+                    kept.forEach(x => { if (find(t, x)) merge(find(b, x), x, find(t, x)); });
+                    m.splice(0, m.length, ...added, ...kept);
+                    return m;
+                };
+                const byTime = (merge, at) => (b, m, t) => merge(b, m, t).sort((x, y) => (x[at] || 0) - (y[at] || 0));
+                const text = fields({});
+                const lesson = fields({
+                    chat: byTime(list(e => e.id, fields({})), 'at'),
+                    // One text or the other, whole; the quiz and the "unread" mark go with their text
+                    contentData: (b, m, t) => m.content === t.content ? text(b, m, t) : m.content === b?.content ? t : m
+                });
+                const course = fields({
+                    notes: byTime(list(n => `${n.createdAt}:${n.text}`, m => m), 'createdAt'),
+                    syllabus: (b, m, t) => {
+                        if (m.length !== t.length) return same(m, b) ? t : m;
+                        m.forEach((l, i) => lesson(b?.[i], l, t[i]));
+                        return m;
+                    }
+                });
+                const ids = (from, among) => from.map(c => c.id).filter(id => among.some(c => c.id === id));
+                const movedHere = !same(ids(mine, base), ids(base, mine));
+                list(c => c.id, course)(base, mine, theirs);
+                if (!movedHere) {
+                    // Their order, with a course just created here on top
+                    const place = (c) => theirs.findIndex(t => t.id === c.id);
+                    mine.sort((x, y) => place(x) - place(y));
+                }
+                mine.forEach(c => {
+                    c.syllabus.forEach(l => { if (l.contentData) delete l.requested; });
+                    window.app.updateProgress(c);
+                });
+            },
+
+            // Merges in what other windows saved since this one last read or wrote. false if there was nothing;
+            // 'ahead' if what they saved lacks something that is here and was already saved (it is to be saved again)
+            mergeStored: () => {
+                const stored = localStorage.getItem('smartlearn_courses');
+                if (stored === null || stored === window.app.syncedCourses) return false;
+                const older = !stored.endsWith(window.app.savedMark);
+                const recent = window.app.youngSaves()[0];
+                let base, theirs;
+                try {
+                    theirs = window.app.parseCourses(stored);
+                    const from = recent ? recent.base : window.app.syncedCourses;
+                    base = from ? window.app.parseCourses(from) : [];
+                } catch (e) {
+                    console.error("Reading the stored courses failed", e);
+                    return false;
+                }
+                const courses = window.app.state.courses;
+                const each = (fn) => courses.forEach(c => c.syllabus.forEach((l, i) => fn(l, window.app.lessonKey(c.id, i), c)));
+                const waiting = () => {
+                    const keys = new Set();
+                    each((l, key, c) => {
+                        if (l.requested) keys.add(key);
+                        (l.chat || []).forEach(e => { if (!e.a) keys.add(window.app.questionKey(c.id, e.id)); });
+                    });
+                    return keys;
+                };
+                const waitingBefore = waiting();
+                window.app.mergeCourses(base, courses, theirs, older);
+                window.app.syncedCourses = stored;
+                window.app.recentSaves = [];
+                waiting().forEach(key => { if (!waitingBefore.has(key)) window.app.askedElsewhere.add(key); });
+                // A lesson another window finished first: its text stays, and the one still being written here is dropped
+                each((l, key) => {
+                    if (!l.contentData || !window.app.generations[key]) return;
+                    delete window.app.generations[key];
+                    window.app.clearRetry(key);
+                });
+                window.app.redrawDue = true;
+                if (!older && !recent) return true;
+                // (the fields' order can differ between windows, which is no reason to save)
+                const sorted = (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v;
+                return JSON.stringify(courses, sorted) === JSON.stringify(window.app.parseCourses(stored), sorted) || 'ahead';
+            },
+
+            syncCourses: () => {
+                if (window.app.mergeStored() === 'ahead') {
+                    window.app.saveCoursesToStorage();
+                    window.app.recentSaves = []; // not a change made here
+                }
+                window.app.showSynced();
+            },
+
+            // Puts what was merged in on screen; a window in the background waits until it is looked at
+            showSynced: () => {
+                if (!window.app.redrawDue || document.visibilityState !== 'visible') return;
+                window.app.redrawDue = false;
+                // The redraw replaces buttons: focus goes to the new one that does the same
+                const focused = document.activeElement;
+                const twins = () => [...document.querySelectorAll('[onclick]')].filter(el => el.getAttribute('onclick') === focused?.getAttribute('onclick'));
+                const place = twins().indexOf(focused);
+                window.app.redrawSynced();
+                if (place >= 0 && !focused.isConnected && document.activeElement === document.body) twins()[place]?.focus({ preventScroll: true });
+            },
+
+            redrawSynced: () => {
+                const s = window.app.state;
+                const course = window.app.getCurrentCourse();
+                if (s.view === 'dashboard') return window.app.renderDashboard();
+                if (!course) {
+                    window.app.closeAllModals();
+                    window.app.closeChat(true);
+                    window.app.navigate('dashboard');
+                    window.app.showToast('הקורס נמחק בחלון אחר של האפליקציה.');
+                    return;
+                }
+                const dialog = window.app.openDialog();
+                if (dialog?.id === 'notes-modal') window.app.renderNotesList();
+                if (dialog?.id === 'questions-modal') window.app.renderQuestionsList();
+                if (s.view === 'lesson') {
+                    const index = s.currentLessonIndex;
+                    window.app.updateNotesCount(course);
+                    window.app.syncLessonChat();
+                    // Written in another window while this one was waiting for it
+                    if (course.syllabus[index].contentData && document.getElementById('lesson-nav').classList.contains('hidden')) window.app.renderLesson(course, index);
+                }
+                window.app.refreshProgress(course);
+            },
+
+            // Another window saved something
+            onOtherWindow: (e) => {
+                if (e.key === 'smartlearn_courses') window.app.syncCourses();
+                if (e.key === 'smartlearn_pending_course') window.app.syncPending(e.oldValue, e.newValue);
+                // The same syllabus request, written or dropped there: this window's copy of it is over
+                const req = window.app.courseRequest;
+                if (e.key === 'smartlearn_course_request' && !e.newValue && req && e.oldValue === window.app.requestJson(req)) {
+                    window.app.setCourseRequest(null);
+                    if (window.app.state.pendingCourse) window.app.showCreateStep('review');
+                    window.app.renderCourseRequest();
+                }
+            },
+
+            // The syllabus waiting for approval was written, changed, approved or dropped in another window.
+            // One on another topic is that window's own: the one waiting here stays.
+            syncPending: (before, after) => {
+                const p = window.app.state.pendingCourse;
+                const pending = JSON.parse(after);
+                if (p && (pending ? pending.topic !== p.topic : before !== JSON.stringify(p))) return;
+                window.app.state.pendingCourse = pending;
+                window.app.renderCourseRequestCard();
+                if (document.getElementById('syllabus-review').classList.contains('hidden')) return;
+                if (pending) window.app.renderSyllabusReview();
+                else {
+                    window.app.closeCreateModal();
+                    window.app.showCreateStep('form');
                 }
             },
 
@@ -2656,16 +2855,18 @@ ${JSON.stringify(p.lessons)}
 
             moveCourse: (index, dir) => {
                 const courses = window.app.state.courses;
-                const target = index + dir;
+                const moved = courses[index];
+                let target = index + dir;
                 if (target < 0 || target >= courses.length) return;
                 [courses[index], courses[target]] = [courses[target], courses[index]];
                 window.app.saveCoursesToStorage();
+                target = courses.indexOf(moved); // the save may have merged in what another window added or deleted
                 window.app.renderDashboard();
                 // The cards were rebuilt: keep focus on the moved course so arrow presses can continue
                 const btn = (d) => document.querySelector(`#courses-grid button[onclick="app.moveCourse(${target}, ${d})"]`);
                 const next = btn(dir) && !btn(dir).disabled ? btn(dir) : btn(-dir);
                 if (next) next.focus();
-                window.app.announce(`${courses[target].topic}: מקום ${target + 1} מתוך ${courses.length}`);
+                if (target >= 0) window.app.announce(`${moved.topic}: מקום ${target + 1} מתוך ${courses.length}`);
             },
 
             // The lesson to continue with: the last one opened if unfinished, otherwise the next unfinished one
@@ -3251,7 +3452,8 @@ ${JSON.stringify(p.lessons)}
                 while (keep < fresh.length && keep < old.length && old[keep].lessonSrc === src(fresh[keep])) keep++;
                 old.slice(keep).forEach(n => n.remove());
                 fresh.slice(keep).forEach(n => {
-                    n.lessonSrc = src(n);
+                    // Not text (or formatting) outside a paragraph: isolateLatin may cut it up, so it is always drawn again
+                    if (n.nodeType === 3 ? !n.nodeValue.trim() : !window.app.isFormatting(n)) n.lessonSrc = src(n);
                     content.appendChild(n);
                     if (n.nodeType === 1) { window.app.isolateLatin(n); window.app.isolateCodeComments(n); window.app.reachableCode(n); }
                 });
@@ -3278,6 +3480,7 @@ ${JSON.stringify(p.lessons)}
                     window.app.saveCoursesToStorage();
                 }
                 clearTimeout(window.app.retries[key]?.timer); // sent now - a scheduled retry is no longer needed
+                window.app.askedElsewhere.delete(key);
                 const gen = { text: '', background };
                 window.app.generations[key] = gen;
                 // False once a newer generation of the same lesson took over (see startLesson) - this one is then ignored
@@ -3287,6 +3490,7 @@ ${JSON.stringify(p.lessons)}
 
                 const fullSyllabusJson = JSON.stringify(course.syllabus.map(s => ({title: s.title, summary: s.summary})));
                 const notes = window.app.notesForPrompt(course);
+                const noted = (course.notes || []).length;
 
                 const prompt = `כתוב את שיעור מספר ${lessonIndex + 1} מתוך ${course.numLessons} בקורס בנושא '${course.topic}'.
 כותרת השיעור הנוכחי: '${currentLesson.title}'.
@@ -3316,9 +3520,15 @@ ${notes}` : ''}`;
 
                 try {
                     const raw = await window.app.callGemini(prompt, { maxOutputTokens: 32768, onText });
+                    window.app.syncCourses(); // another window may have written it first (then it is no longer current)
                     if (!isCurrent()) return;
-                    if (gen.stale) {
-                        // A note was added while this was written ahead and nobody opened it - write it again with the note
+                    if (!window.app.state.courses.some(c => c.id === course.id)) { // the course was deleted meanwhile
+                        delete window.app.generations[key];
+                        return;
+                    }
+                    if (gen.stale || (gen.background && (course.notes || []).length > noted)) {
+                        // A note was added (here or in another window) while this was written ahead and nobody opened it -
+                        // write it again with the note
                         delete window.app.generations[key];
                         window.app.refreshAfterNotes(course);
                         return;
@@ -3547,8 +3757,12 @@ ${lessonText}
                     const result = await window.app.callGemini(prompt, { schema: quizSchema, maxOutputTokens: 4096 });
                     const quiz = window.app.validQuiz(result.questions);
                     if (quiz.length === 0) throw new Error("Empty quiz");
-                    lesson.contentData.quiz = quiz;
-                    window.app.saveCoursesToStorage();
+                    // Another window with this lesson open may have got one first: both show, and mark, that one
+                    window.app.syncCourses();
+                    if (lesson.contentData && !lesson.contentData.quiz) {
+                        lesson.contentData.quiz = quiz;
+                        window.app.saveCoursesToStorage();
+                    }
                 } catch (error) {
                     console.error("Quiz generation failed", error);
                     failed = true;
@@ -3576,12 +3790,15 @@ ${lessonText}
             // - Inside Hebrew, each stretch of English or code is isolated left to right: it starts at its first Latin
             //   letter (with what is glued to it, such as "(", "$" or "3" in 3D) and runs through what follows - numbers
             //   ("Python 3.12"), brackets and operators ("df$Age", "x <- 5") - but not the sentence punctuation after it
-            //   or a closing bracket that belongs to the Hebrew, and it stops at ". " or ", " outside brackets.
+            //   or a closing bracket that belongs to the Hebrew, and it stops at ". " or ", " outside brackets and at a sign
+            //   or number that leads on to the Hebrew ("API = ממשק", "RAM - 16 ג'יגה"). Bold, <sub> and the like don't
+            //   end it: CO<sub>2</sub> and <b>TCP</b>/<b>IP</b> are one stretch each (see textRun).
             bidi: {
                 hebrew: /[\u0590-\u05FF\uFB1D-\uFB4F]/,
                 stretch: /[^\u0590-\u05FF\uFB1D-\uFB4F]+/g,
                 skip: 'pre, code, bdi, script, style, textarea, select, option, svg, [dir="ltr"], [contenteditable]',
                 inline: new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SMALL', 'MARK', 'SUB', 'SUP', 'A', 'ABBR', 'Q', 'CITE', 'DFN', 'KBD', 'VAR', 'SAMP', 'TIME', 'DEL', 'INS', 'SPAN']),
+                formatting: new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'SMALL', 'MARK', 'SUB', 'SUP', 'VAR', 'DFN', 'CITE', 'DEL', 'INS']),
                 units: new Set(['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TD', 'TH', 'DT', 'DD', 'FIGCAPTION', 'CAPTION', 'SUMMARY', 'LABEL', 'BUTTON', 'BLOCKQUOTE']),
                 notInline: /^(DIV|P|UL|OL|LI|TABLE|PRE|BLOCKQUOTE|H[1-6]|SECTION|FORM|DL|DETAILS|FIGURE|HR|I|SVG|IMG|BUTTON|INPUT|SELECT|TEXTAREA)$/
             },
@@ -3612,6 +3829,14 @@ ${lessonText}
                         if (')]}'.includes(tail) && count(tail) > count(pairs[tail])) { b--; changed = true; continue; }
                         if ('"\''.includes(head) && count(head) % 2) { a++; changed = true; continue; }
                         if ('"\''.includes(tail) && count(tail) % 2) { b--; changed = true; continue; }
+                        if (!split) continue;
+                        // A sign that only leads into the Hebrew after it: "API = ממשק", "Class/מחלקה"
+                        const sign = piece.match(/\s[=+/|<>&\u00B7\u00D7\u00F7\u2022\u2190-\u21FF\u2212\u2248\u2260\u2264\u2265]+$/)
+                            || (window.app.bidi.hebrew.test(text[b] || '') && piece.match(/[=/|<>&\u2190-\u21FF]+$/));
+                        // A number that counts the Hebrew after it: "RAM - 16 ג'יגה". After a single letter or f(x) it is a formula: "x - 5"
+                        const num = !sign && piece.match(/\s+[\-\u2013\u2014]\s+[\d.,:/%+~$\u20AC\u00A3\u20AA\-\u2013]+$/);
+                        const cut = sign || (num && /(^|\s)\(?[^\s()]*[A-Za-z]{2}[^\s()]*\)?$/.test(piece.slice(0, num.index)) && num);
+                        if (cut) { b = a + cut.index; changed = true; }
                     }
                     if (b > a && /[A-Za-z]/.test(text.slice(a, b))) out.push([a, b]);
                 };
@@ -3619,11 +3844,21 @@ ${lessonText}
                     if (!/[A-Za-z]/.test(m[0])) continue;
                     const base = m.index, str = m[0];
                     if (!split) { add(base, base + str.length); continue; }
+                    // A bracket whose pair is past the Hebrew belongs to the Hebrew: "DNS (Domain Name System, מערכת שמות)"
+                    const open = [], lone = new Set();
+                    for (let i = 0; i < str.length; i++) {
+                        if ('([{'.includes(str[i])) open.push(i);
+                        else if (')]}'.includes(str[i]) && open.pop() === undefined) lone.add(i);
+                    }
+                    open.forEach(i => lone.add(i));
                     // Among Hebrew, ". " or ", " outside brackets ends a phrase: "RStudio. R היא"
                     let from = 0, depth = 0;
                     for (let i = 0; i < str.length; i++) {
                         const c = str[i];
-                        if ('([{'.includes(c)) depth++;
+                        if (lone.has(i)) {
+                            add(base + from, base + i);
+                            from = i + 1;
+                        } else if ('([{'.includes(c)) depth++;
                         else if (')]}'.includes(c)) depth = Math.max(0, depth - 1);
                         else if (depth === 0 && '.,;:!?'.includes(c) && /\s/.test(str[i + 1] || '')) {
                             add(base + from, base + i + 1);
@@ -3633,6 +3868,49 @@ ${lessonText}
                     add(base + from, base + str.length);
                 }
                 return out;
+            },
+
+            // Bold, italics, <sub>... as a lesson writes them. With attributes it is the app's own, such as an icon or layout.
+            isFormatting: (n) => window.app.bidi.formatting.has(n.tagName) && !n.attributes.length || n.tagName === 'A' && !n.className,
+
+            // The text nodes that read on from each other around `node`, with nothing but formatting between them
+            textRun: (node) => {
+                const flows = (n) => n.nodeType === 3 || (window.app.isFormatting(n) && !!n.firstChild && [...n.childNodes].every(flows));
+                while (flows(node.parentNode)) node = node.parentNode;
+                while (node.previousSibling && flows(node.previousSibling)) node = node.previousSibling;
+                const texts = [];
+                const collect = (n) => n.nodeType === 3 ? texts.push(n) : n.childNodes.forEach(collect);
+                for (; node && flows(node); node = node.nextSibling) collect(node);
+                return texts;
+            },
+
+            // Puts characters [from, to) of a text run in one left-to-right isolate
+            wrapLtr: (texts, from, to) => {
+                const at = (pos, end) => { // the text node a position falls in; between two nodes, `end` takes the first
+                    let i = 0;
+                    while (i < texts.length - 1 && (end ? pos > texts[i].length : pos >= texts[i].length)) pos -= texts[i++].length;
+                    return [texts[i], pos];
+                };
+                const [first, a] = at(from, false), [last, b] = at(to, true);
+                // One Range for all of them: the browser keeps every Range up to date on each change to the page, so a new
+                // one per phrase made a long lesson many times slower to open
+                const range = window.app.bidi.range || (window.app.bidi.range = document.createRange());
+                range.setStart(first, a);
+                range.setEnd(last, b);
+                if (first !== last) {
+                    // Take whole tags along rather than leave empty ones behind. One that is only partly in is split in two.
+                    let n = first;
+                    if (a === 0) while (!n.previousSibling && window.app.isFormatting(n.parentNode)) range.setStartBefore(n = n.parentNode);
+                    n = last;
+                    if (b === last.length) while (!n.nextSibling && window.app.isFormatting(n.parentNode)) range.setEndAfter(n = n.parentNode);
+                }
+                const bdi = document.createElement('bdi');
+                bdi.dir = 'ltr';
+                // Keep a short phrase like "(The Language Interpreter)" on one line rather than split across two
+                if (to - from <= 30) bdi.style.whiteSpace = 'nowrap';
+                bdi.appendChild(range.extractContents());
+                range.insertNode(bdi);
+                [bdi.previousSibling, bdi.nextSibling].forEach(t => { if (t && t.nodeType === 3 && !t.length) t.remove(); });
             },
 
             isolateLatin: (root) => {
@@ -3646,41 +3924,44 @@ ${lessonText}
                     });
                     while (walker.nextNode()) nodes.push(walker.currentNode);
                 }
-                const hasHebrew = new Map(); // per unit, for this run: a unit can be a whole list
+                const unitInfo = new Map(); // per unit, for this run: a unit can be a whole list
+                const done = new Set(); // text nodes handled together with an earlier one
                 nodes.forEach(node => {
                     const parent = node.parentElement;
                     if (!parent || parent.closest(B.skip) || !/[A-Za-z]/.test(node.nodeValue)) return;
                     // The unit of text this node belongs to: up through inline formatting to a paragraph, cell, button...
                     let unit = parent;
                     while (B.inline.has(unit.tagName) && !unit.hasAttribute('data-bidi-unit') && unit.parentElement) unit = unit.parentElement;
-                    if (!hasHebrew.has(unit)) hasHebrew.set(unit, B.hebrew.test(unit.textContent));
-                    const hebrew = hasHebrew.get(unit);
-                    // English only: the whole unit left to right, in one piece (when it holds only text and inline formatting)
-                    if (!hebrew && (B.units.has(unit.tagName) || unit.hasAttribute('data-bidi-unit'))
-                        && ![...unit.children].some(c => B.notInline.test(c.tagName))) {
+                    if (!unitInfo.has(unit)) {
+                        const hebrew = B.hebrew.test(unit.textContent);
+                        // English only: the whole unit left to right, in one piece (when it holds only text and inline formatting)
+                        const whole = !hebrew && (B.units.has(unit.tagName) || unit.hasAttribute('data-bidi-unit'))
+                            && ![...unit.children].some(c => B.notInline.test(c.tagName) && !window.app.isFormatting(c));
+                        unitInfo.set(unit, { hebrew, whole });
+                    }
+                    const { hebrew, whole } = unitInfo.get(unit);
+                    if (whole) {
                         const bdi = document.createElement('bdi');
                         bdi.dir = 'ltr';
                         while (unit.firstChild) bdi.appendChild(unit.firstChild);
                         unit.appendChild(bdi);
                         return;
                     }
-                    const text = node.nodeValue;
-                    const ranges = window.app.ltrRanges(text, hebrew);
-                    if (!ranges.length) return;
-                    const frag = document.createDocumentFragment();
-                    let last = 0;
-                    ranges.forEach(([a, b]) => {
-                        if (a > last) frag.appendChild(document.createTextNode(text.slice(last, a)));
-                        const bdi = document.createElement('bdi');
-                        bdi.dir = 'ltr';
-                        bdi.textContent = text.slice(a, b);
-                        // Keep a short phrase like "(The Language Interpreter)" on one line rather than split across two
-                        if (b - a <= 30) bdi.style.whiteSpace = 'nowrap';
-                        frag.appendChild(bdi);
-                        last = b;
+                    if (done.has(node)) return;
+                    const texts = window.app.textRun(node);
+                    texts.forEach(t => done.add(t));
+                    // (the minus of an ion, SO<sub>4</sub><sup>2-</sup>, is not a dash between words)
+                    const text = texts.map(t => t.parentNode.closest('sup') ? t.nodeValue.replace(/[-\u2013]/g, '\u2212') : t.nodeValue).join('');
+                    // Where line breaks show (the tutor's lists), each line is on its own
+                    const lines = parent.closest('.whitespace-pre-wrap') ? text.split('\n') : [text];
+                    const ranges = [];
+                    let from = 0;
+                    lines.forEach(line => {
+                        window.app.ltrRanges(line, hebrew).forEach(([a, b]) => ranges.push([from + a, from + b]));
+                        from += line.length + 1;
                     });
-                    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
-                    node.parentNode.replaceChild(frag, node);
+                    // Last first: wrapping one leaves the positions before it as they were
+                    ranges.reverse().forEach(([a, b]) => window.app.wrapLtr(texts, a, b));
                 });
             },
 
@@ -4329,6 +4610,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 window.app.setChatBusy(true);
                 window.app.asking.add(key);
                 clearTimeout(window.app.retries[key]?.timer); // asked now - the scheduled try is not needed
+                window.app.askedElsewhere.delete(key);
 
                 const msgContainer = document.getElementById('chat-messages');
                 const typingId = 'typing-' + Date.now();
@@ -4359,6 +4641,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 } finally {
                     window.app.asking.delete(key);
                     window.app.setChatBusy(false);
+                    window.app.syncLessonChat();
                 }
             },
 
@@ -4398,9 +4681,14 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
             },
 
             questionAnswered: (courseId, id, text) => {
+                window.app.syncCourses(); // another window may have got an answer first: that one stays
                 const found = window.app.findQuestion(courseId, id);
                 if (!found) return; // the course was deleted meanwhile
                 const { course, entry } = found;
+                if (entry.a) {
+                    window.app.clearRetry(window.app.questionKey(courseId, id));
+                    return;
+                }
                 entry.a = text;
                 window.app.clearRetry(window.app.questionKey(courseId, id));
                 const slot = document.querySelector(`#chat-messages [data-answer="${id}"]`);
@@ -4574,7 +4862,8 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 });
                 // The input stays usable on purpose - disabling it closes the keyboard on a phone,
                 // so the next question can be typed while this answer is still coming in.
-                if (input) input.placeholder = busy ? 'רגע, אני עונה...' : 'שאלה על השיעור...';
+                if (input) input.placeholder = busy ? 'רגע, אני עונה...'
+                    : window.app.state.focusLocked ? 'מה לשאול על הקטע המסומן?' : 'שאלה על השיעור...';
             },
 
             // Puts one message (html with a single root element) in place of `el`, or at the bottom of the chat
@@ -4614,12 +4903,32 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 box.scrollTop = box.scrollHeight;
             },
 
+            // Draws the open lesson's chat again if another window asked or got an answer in it. Not while an answer streams
+            // into it here: answerTutor calls this again when that is over.
+            syncLessonChat: () => {
+                const s = window.app.state;
+                const course = window.app.getCurrentCourse();
+                if (s.view !== 'lesson' || !course || window.app.chatBusy) return;
+                const shown = [...document.querySelectorAll('#chat-messages [data-ask]')].map(el => el.dataset.ask);
+                const waiting = [...document.querySelectorAll('#chat-messages [data-waiting]')].map(el => el.dataset.answer);
+                const chat = course.syllabus[s.currentLessonIndex].chat || [];
+                if (shown.length !== chat.length || chat.some((e, i) => e.id !== shown[i] || !e.a !== waiting.includes(e.id))) {
+                    const box = document.getElementById('chat-messages');
+                    const top = box.scrollTop;
+                    const atEnd = box.scrollHeight - top - box.clientHeight < 40;
+                    window.app.renderLessonChat(course, s.currentLessonIndex);
+                    if (!atEnd) box.scrollTop = top; // an older answer is being read
+                }
+                window.app.updateChatBadge();
+                if (window.app.chatVisible()) window.app.markChatRead();
+            },
+
             chatAnswerHtml: (entry) => window.app.chatMessageHtml('bot', entry.a, `data-answer="${window.app.escapeHtml(entry.id)}"`,
                 entry.unread ? '<span class="block mb-1 text-xs font-semibold text-trail-rust">תשובה חדשה</span>' : ''),
 
             // The dots while an answer is on its way. typingId: for the bubble the answer streams into
             chatTypingHtml: (id, typingId = '') => `
-                <div ${typingId ? `id="${typingId}" ` : ''}data-answer="${window.app.escapeHtml(id)}" class="flex items-start gap-2">
+                <div ${typingId ? `id="${typingId}" ` : ''}data-answer="${window.app.escapeHtml(id)}" data-waiting class="flex items-start gap-2">
                     <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                     </div>
@@ -4640,7 +4949,7 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
                 const why = error ? window.app.errorText(error, 'התשובה לא הגיעה הפעם.') : 'התשובה לשאלה הזאת עוד לא הגיעה.';
                 const log = (error?.log || []).join('\n');
                 return `
-                    <div data-answer="${esc(entry.id)}" data-course="${esc(courseId)}" class="flex items-start gap-2">
+                    <div data-answer="${esc(entry.id)}" data-waiting data-course="${esc(courseId)}" class="flex items-start gap-2">
                         <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                         </div>
