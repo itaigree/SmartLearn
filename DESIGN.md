@@ -408,6 +408,8 @@ A decorative, aria-hidden drawing (full width, 112px tall) closing the first-run
 - **Do** address the learner in the plural or impersonally ("כותבים כאן", "אפשר למחוק"), never in the masculine singular; name buttons with a verbal noun or infinitive ("שמירה", "לנסות שוב", "סימון כהושלם").
 - **Do** keep what was typed in Settings when the dialog closes any way (×, Esc, back): changes are saved and confirmed with "ההגדרות נשמרו". Only the Save button with an emptied key removes the stored key.
 
+- **Do** keep English and code reading left to right inside Hebrew: a stretch such as `order()`, `df$Age` or "Python 3.12" is isolated as one piece, a text with no Hebrew (a quiz option that is a line of R, a question asked in English) reads left to right as a whole, and code in quiz and tutor text is set in the code font. The tutor shows ``` blocks as left-to-right code blocks like the lesson's, and its question field follows the direction of what is typed.
+
 ### Don't:
 - **Don't** put contour lines or route graphics behind the lesson's reading column or intro text; contours live only in the course-map header, lesson header, course-map route area and first-run trailhead.
 - **Don't** use progress bars or percent rings for course progress.
