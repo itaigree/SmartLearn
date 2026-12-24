@@ -138,7 +138,8 @@ module.exports = {
     plugin(({ addBase }) => {
       addBase({
         ':root': { ...vars(day), 'color-scheme': 'light' },
-        ':root[data-theme="dark"]': { ...vars(night), 'color-scheme': 'dark' },
+        // Screens only: a page printed at night comes out in the day colours, dark on white paper
+        '@media screen': { ':root[data-theme="dark"]': { ...vars(night), 'color-scheme': 'dark' } },
       });
     }),
   ],
