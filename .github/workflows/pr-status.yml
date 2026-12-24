@@ -1,0 +1,75 @@
+name: PR status
+
+# Where the project stands is written once, at the top of each pull request's description (four Hebrew
+# lines, see .github/pull_request_template.md). This check fails while they are missing or not filled in,
+# and main requires it, so a pull request can't be merged without them. It runs again on every edit of the
+# description. One file, no checkout: copy it as it is to another repo.
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-status-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-status:
+    name: pr-status
+    # Ticking a box on a merged pull request edits it too: nothing to check by then
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The description says where the project stands
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        shell: node {0}
+        run: |
+          const FIELDS = ['מצב', 'ממך', 'החלטה', 'הצעד הבא'];
+          const EXAMPLE = [
+            '**מצב:** <where the project stands once this is merged, one line in Hebrew>',
+            '**ממך:** כלום   (or, on the lines below it, one "- [ ] ..." per thing only the owner can do)',
+            '**החלטה:** אין   (or the question, the options and your recommendation)',
+            '**הצעד הבא:** <what happens next, one line>',
+          ].join('\n');
+
+          // Invisible direction marks, comments and code blocks aren't part of the text
+          const body = (process.env.BODY || '').replace(/\p{Cf}/gu, '').replace(/\r/g, '')
+            .replace(/<!--[\s\S]*?-->/g, '').replace(/^```[\s\S]*?^```/gm, '');
+          // "**מצב:** text", "**מצב**: text" or "מצב: text" at the start of a line
+          const head = new RegExp('^\\s*(?:\\*\\*)?(' + FIELDS.join('|') + ')(?:\\*\\*)?:(?:\\*\\*)?[ \\t]*(.*)$');
+          const found = {};
+          let current = null;
+          for (const line of body.split('\n')) {
+            const m = line.match(head);
+            if (m && !(m[1] in found)) { current = m[1]; found[current] = [m[2]]; continue; }
+            // A heading or a rule ends the block, and so does a blank line, except between a field and its list
+            if (/^\s*(#{1,6}\s|---+\s*$)/.test(line)) current = null;
+            else if (current && line.trim()) found[current].push(line);
+            else if (current && found[current].some(l => l.trim())) current = null;
+          }
+
+          const text = f => (found[f] || []).join('\n').trim();
+          const unfilled = t => !/[\p{L}\p{N}]/u.test(t) || /<[^>]*>|\.\.\.|…|\b(TODO|TBD)\b/.test(t);
+          const problems = [];
+          for (const f of FIELDS) {
+            if (!(f in found)) problems.push(`"${f}" is missing`);
+            else if (unfilled(text(f))) problems.push(`"${f}" is not filled in`);
+          }
+          if (!problems.length) {
+            if (!/[א-ת]/.test(text('מצב'))) problems.push('"מצב" must be in Hebrew');
+            const asks = text('ממך');
+            if (!/^כלום\.?$/.test(asks) && !/^\s*[-*] \[[ xX]\] \S/m.test(asks)) {
+              problems.push('"ממך" must be כלום, or a list with one "- [ ] ..." per thing the owner has to do');
+            }
+          }
+
+          if (problems.length) {
+            const message = `${problems.join('; ')}.\n\nPut these four lines at the top of the pull request's description, then save it. This check runs again by itself:\n\n${EXAMPLE}`;
+            const escaped = message.replace(/%/g, '%25').replace(/\n/g, '%0A');
+            console.log(`::error title=The description doesn't say where the project stands::${escaped}`);
+            process.exit(1);
+          }
+          console.log('All four lines are filled in.');
