@@ -993,14 +993,19 @@
             },
 
             storedPending: null, // the syllabus waiting for approval as this window last read or wrote it in storage
-            keptRequest: null,   // the stored request whose syllabus came and couldn't be saved: closing the app loses neither
+            // The stored request whose syllabus came and couldn't be saved. It stays there until the syllabus is saved or dropped,
+            // also while a change to it is asked for: without the syllabus, the change alone would be worth nothing.
+            keptRequest: null,
 
             setPendingCourse: (pending) => {
                 window.app.state.pendingCourse = pending;
                 if (pending) {
                     const json = JSON.stringify(pending);
                     const saved = window.app.store('smartlearn_pending_course', json);
-                    if (saved) window.app.storedPending = json;
+                    if (saved) {
+                        window.app.storedPending = json;
+                        window.app.dropKeptRequest();
+                    }
                     return saved;
                 }
                 // (another window may have saved a syllabus of its own there since)
@@ -1023,6 +1028,8 @@
                 try { localStorage.setItem('smartlearn_pending_course', json); } catch (e) { return; } // still full
                 window.app.storedPending = json;
                 window.app.dropKeptRequest();
+                const req = window.app.courseRequest; // a change to it, on its way: it can be kept now too
+                try { if (req) localStorage.setItem('smartlearn_course_request', window.app.requestJson(req)); } catch (e) {}
             },
 
             // --- Requests that must not get lost: a syllabus (or a change to it) and lessons the user asked for ---
@@ -1136,11 +1143,12 @@
 
             // keep: it is answered, but stays in storage (see keptRequest)
             setCourseRequest: (req, keep = false) => {
-                const before = window.app.courseRequest;
+                const before = window.app.courseRequest && window.app.requestJson(window.app.courseRequest);
                 window.app.courseRequest = req;
                 window.app.clearRetry('course');
-                window.app.keptRequest = keep ? window.app.requestJson(before) : null;
-                if (keep) return;
+                if (keep && !window.app.keptRequest && localStorage.getItem('smartlearn_course_request') === before) window.app.keptRequest = before;
+                if (window.app.keptRequest && req?.type !== 'create') return;
+                window.app.keptRequest = null;
                 if (req) {
                     window.app.store('smartlearn_course_request', window.app.requestJson(req));
                 } else {
@@ -1196,6 +1204,7 @@
             // update: that one never merges, so what is missing there is just unknown to it, not deleted.
             savedMark: '\n',
             olderCourses: null, // what such a window saved last (see mergeStored)
+            olderCleared: new Set(), // lessonKeys of texts it dropped, to write them again with a new note
             // [{ at, base (syncedCourses before it) }] The other window can save before it sees this one's save, and so
             // over it. Until these are 2 seconds old, a merge starts from before them: they don't look undone there.
             recentSaves: [],
@@ -1270,7 +1279,17 @@
                     base = from ? window.app.parseCourses(from) : [];
                     // A window that never merges changed only what differs from its own save before. The rest is as it was
                     // here: taken as news, it would undo what was done here since.
-                    if (older && from && window.app.olderCourses) window.app.mergeCourses(window.app.parseCourses(window.app.olderCourses), theirs, window.app.parseCourses(from));
+                    if (older && from && window.app.olderCourses) {
+                        const had = window.app.parseCourses(window.app.olderCourses), here = window.app.parseCourses(from);
+                        const text = (courses, c, i) => courses.find(x => x.id === c.id)?.syllabus[i]?.contentData;
+                        theirs.forEach(c => c.syllabus.forEach((l, i) => {
+                            const key = window.app.lessonKey(c.id, i), before = text(had, c, i), now = text(here, c, i);
+                            if (before && !l.contentData) window.app.olderCleared.add(key);
+                            // A lesson it wrote for the first time, after it was written here: the one here may be read already
+                            else if (!before && l.contentData && now && !window.app.olderCleared.delete(key)) l.contentData = now;
+                        }));
+                        window.app.mergeCourses(had, theirs, here);
+                    }
                 } catch (e) {
                     console.error("Reading the stored courses failed", e);
                     return false;
@@ -1339,6 +1358,7 @@
                     window.app.showToast('הקורס נמחק בחלון אחר של האפליקציה.');
                     return;
                 }
+                if (s.view === 'lesson' && !course.syllabus[s.currentLessonIndex]) return window.app.openCourse(course.id, true); // the course is shorter now
                 const dialog = window.app.openDialog();
                 if (dialog?.id === 'notes-modal') window.app.renderNotesList();
                 if (dialog?.id === 'questions-modal') window.app.renderQuestionsList();
