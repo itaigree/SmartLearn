@@ -930,9 +930,14 @@
                 window.app.loadCoursesFromStorage();
 
                 // A syllabus waiting for approval, and a syllabus request that hasn't succeeded yet, survive the app being closed
-                try { window.app.state.pendingCourse = JSON.parse(localStorage.getItem('smartlearn_pending_course')); } catch (e) {}
+                window.app.storedPending = localStorage.getItem('smartlearn_pending_course');
+                try { window.app.state.pendingCourse = JSON.parse(window.app.storedPending); } catch (e) {}
                 try { window.app.courseRequest = JSON.parse(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
-                window.app.refused().forEach(key => { window.app.retries[key] = { fails: 1, wait: 'blocked', hold: { until: Infinity, key: window.app.getApiKey() } }; });
+                window.app.refused().forEach(key => {
+                    if (key !== 'course' && !window.app.state.courses.some(c => key.includes(c.id))) return window.app.setRefused(key, false); // its course was deleted
+                    window.app.retries[key] = { fails: 1, wait: 'blocked', hold: { until: Infinity, key: window.app.getApiKey() }, error: new Error('Gemini סירב לטפל בבקשה הזאת.') };
+                });
+                if (window.app.courseRequest) window.app.courseRequest.error = window.app.retries.course?.error;
                 window.app.renderDashboard();
 
                 // Opened from a notification while the app was closed (see sw.js)
@@ -987,12 +992,37 @@
                 try { localStorage.setItem(key, value); return true; } catch (e) { window.app.storageFull(e); return false; }
             },
 
+            storedPending: null, // the syllabus waiting for approval as this window last read or wrote it in storage
+            keptRequest: null,   // the stored request whose syllabus came and couldn't be saved: closing the app loses neither
+
             setPendingCourse: (pending) => {
-                const own = JSON.stringify(window.app.state.pendingCourse);
                 window.app.state.pendingCourse = pending;
-                if (pending) return window.app.store('smartlearn_pending_course', JSON.stringify(pending));
+                if (pending) {
+                    const json = JSON.stringify(pending);
+                    const saved = window.app.store('smartlearn_pending_course', json);
+                    if (saved) window.app.storedPending = json;
+                    return saved;
+                }
                 // (another window may have saved a syllabus of its own there since)
-                if (localStorage.getItem('smartlearn_pending_course') === own) localStorage.removeItem('smartlearn_pending_course');
+                if (localStorage.getItem('smartlearn_pending_course') === window.app.storedPending) localStorage.removeItem('smartlearn_pending_course');
+                window.app.storedPending = null;
+                window.app.dropKeptRequest();
+            },
+
+            dropKeptRequest: () => {
+                const kept = window.app.keptRequest;
+                window.app.keptRequest = null;
+                if (kept && localStorage.getItem('smartlearn_course_request') === kept) localStorage.removeItem('smartlearn_course_request');
+            },
+
+            // Something was saved, so there may be room now for the syllabus there was no room for
+            keepPending: () => {
+                const pending = window.app.state.pendingCourse;
+                const json = JSON.stringify(pending);
+                if (!pending || json === window.app.storedPending) return;
+                try { localStorage.setItem('smartlearn_pending_course', json); } catch (e) { return; } // still full
+                window.app.storedPending = json;
+                window.app.dropKeptRequest();
             },
 
             // --- Requests that must not get lost: a syllabus (or a change to it) and lessons the user asked for ---
@@ -1036,6 +1066,12 @@
                     r.at = Date.now() + delay;
                     r.timer = setTimeout(run, delay);
                 }
+            },
+
+            // It is sent now: no scheduled retry, and a refusal from before doesn't count (the app may be closed before the answer)
+            sending: (key) => {
+                clearTimeout(window.app.retries[key]?.timer);
+                window.app.setRefused(key, false);
             },
 
             clearRetry: (key) => {
@@ -1098,9 +1134,13 @@
 
             requestJson: ({ running, error, ...saved }) => JSON.stringify(saved),
 
-            setCourseRequest: (req) => {
+            // keep: it is answered, but stays in storage (see keptRequest)
+            setCourseRequest: (req, keep = false) => {
+                const before = window.app.courseRequest;
                 window.app.courseRequest = req;
                 window.app.clearRetry('course');
+                window.app.keptRequest = keep ? window.app.requestJson(before) : null;
+                if (keep) return;
                 if (req) {
                     window.app.store('smartlearn_course_request', window.app.requestJson(req));
                 } else {
@@ -1139,6 +1179,7 @@
                     localStorage.setItem('smartlearn_courses', json);
                     window.app.recentSaves = [...window.app.youngSaves(), { at: Date.now(), base: window.app.syncedCourses }];
                     window.app.syncedCourses = json;
+                    window.app.keepPending();
                     return true;
                 } catch (e) {
                     window.app.storageFull(e);
@@ -1154,7 +1195,7 @@
             // Ends every save (JSON allows it). Text without it was saved by v77 or older, still open since before the
             // update: that one never merges, so what is missing there is just unknown to it, not deleted.
             savedMark: '\n',
-            olderCourses: null, // what such a window saved last: its next save starts from there, not from what was saved here since
+            olderCourses: null, // what such a window saved last (see mergeStored)
             // [{ at, base (syncedCourses before it) }] The other window can save before it sees this one's save, and so
             // over it. Until these are 2 seconds old, a merge starts from before them: they don't look undone there.
             recentSaves: [],
@@ -1225,8 +1266,11 @@
                 let base, theirs;
                 try {
                     theirs = window.app.parseCourses(stored);
-                    const from = (older && window.app.olderCourses) || (recent ? recent.base : window.app.syncedCourses);
+                    const from = recent ? recent.base : window.app.syncedCourses;
                     base = from ? window.app.parseCourses(from) : [];
+                    // A window that never merges changed only what differs from its own save before. The rest is as it was
+                    // here: taken as news, it would undo what was done here since.
+                    if (older && from && window.app.olderCourses) window.app.mergeCourses(window.app.parseCourses(window.app.olderCourses), theirs, window.app.parseCourses(from));
                 } catch (e) {
                     console.error("Reading the stored courses failed", e);
                     return false;
@@ -1330,6 +1374,7 @@
                 const pending = JSON.parse(after);
                 if (p && (pending ? pending.topic !== p.topic : before !== JSON.stringify(p))) return;
                 window.app.state.pendingCourse = pending;
+                window.app.storedPending = after;
                 window.app.renderCourseRequestCard();
                 if (document.getElementById('syllabus-review').classList.contains('hidden')) return;
                 if (pending) window.app.renderSyllabusReview();
@@ -1556,7 +1601,8 @@
                 }
                 window.app.updateStorageInfo();
                 window.app.renderDashboard();
-                if (s.view !== 'lesson' || shown() === before) return;
+                if (s.view === 'dashboard') return;
+                if (s.view !== 'lesson' || shown() === before) return window.app.redrawSynced(); // the done marks, notes and chat
                 // The lesson on screen has another text now, or none
                 if (window.app.getCurrentCourse().syllabus[s.currentLessonIndex]) window.app.startLesson(s.currentLessonIndex, true);
                 else window.app.openCourse(s.currentCourseId, true);
@@ -2119,7 +2165,10 @@ ${learner.join('\n')}
             dialogClosed: () => {
                 const back = window.app.dialogReturnFocus;
                 window.app.dialogReturnFocus = null;
-                if (back && document.contains(back)) setTimeout(() => { if (!window.app.openDialog()) back.focus({ preventScroll: true }); }, 320);
+                if (back && document.contains(back)) setTimeout(() => {
+                    const sheet = window.app.openSheet(); // the chat can have opened as the dialog closed (see openQuestion)
+                    if (!window.app.openDialog() && (!sheet || sheet.contains(back))) back.focus({ preventScroll: true });
+                }, 320);
             },
 
             onKeyDown: (e) => {
@@ -2504,7 +2553,7 @@ ${learner.join('\n')}
                         if (!found.length) found = names.filter(m => /^gemini-flash(-lite)?-latest$/.test(m));
                         if (found.length > 0) {
                             console.log("Gemini ListModels successfully discovered available models:", found);
-                            window.app.discoveredModels = found;
+                            if (window.app.modelsKey === apiKey) window.app.discoveredModels = found; // (not when the key was replaced meanwhile)
                             return usable(found, 'listed by Google');
                         }
                     }
@@ -2651,8 +2700,8 @@ ${learner.join('\n')}
             // job: 'syllabus' | 'lesson' | 'quiz' | 'chat', which decides the models and the thinking (see jobs).
             // options: { system, schema, maxOutputTokens, onText (enables streaming), timeout, budget, maxModels, maxRefusals, quiet, onCut }
             // quiet: work nobody asked for (a lesson written ahead, a quiz) - without a key it fails, and doesn't open the settings.
-            // onCut(text, broken): called when no try got to the end and at least one was cut in the middle, with the longest text.
-            // broken: the connection broke off, it wasn't Google that stopped. true: take it as it is, else it's an error.
+            // onCut(text, broken): called when no try got to the end and at least one was cut in the middle, with the longest text
+            // Google ended and the longest whose connection broke off (broken), the longer first. true: take it as it is.
             // timeout: how long one request may stay silent. budget: how long the whole call may take.
             // No temperature: Google asks to leave it alone on Gemini 3, and newer models ignore it.
             callGemini: async (job, prompt, options = {}) => {
@@ -2703,9 +2752,11 @@ ${learner.join('\n')}
                 let refusals = 0;     // turned it away at once (busy, or out of quota): cheap, so many of these are fine
                 // Google can stop in the middle of a text (too long, blocked, or for no given reason). Another model usually
                 // gets to the end; two that didn't are enough, each is a request at full length.
-                let cuts = 0, cutText = '';
-                let broken = false; // cutText is of a stream that broke off (no connection, silence), not one Google ended
-                const takeCut = () => !!(cutText && onCut && onCut(cutText, broken)); // also when the other models are busy or out of quota
+                // cutText: the longest one Google ended. brokenText: the longest whose stream broke off (no connection, silence).
+                let cuts = 0, cutText = '', brokenText = '';
+                // Also when the other models are busy or out of quota. The longer of the two first
+                const takeCut = () => onCut && [[cutText, false], [brokenText, true]].sort((a, b) => b[0].length - a[0].length)
+                    .find(([text, broken]) => text && onCut(text, broken))?.[0];
                 attempts:
                 for (const model of models) {
                     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${onText ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${apiKey}`;
@@ -2748,7 +2799,7 @@ ${learner.join('\n')}
                             }
 
                             if (finishReason !== 'STOP') {
-                                if (text.trim().length > cutText.length) { cutText = text; broken = false; }
+                                if (text.trim().length > cutText.length) cutText = text;
                                 throw window.app.cutError(finishReason);
                             }
                             if (!text.trim()) throw new Error("Gemini returned an empty answer.");
@@ -2762,7 +2813,7 @@ ${learner.join('\n')}
                                 ? window.app.timeoutError() : err;
                             // Google names the key in some errors, and this text is shown, copied and sent to others
                             if (e.message?.includes(apiKey)) e.message = e.message.replaceAll(apiKey, '***');
-                            if (!e.blocked && soFar.trim().length > cutText.length) { cutText = soFar; broken = true; }
+                            if (!e.blocked && !e.cut && soFar.trim().length > brokenText.length) brokenText = soFar;
                             console.warn(`Gemini API Error (${model}, Attempt ${tries}):`, e);
                             // "silent" = Google never answered; "stalled" = it answered, then the stream went quiet
                             const what = e.timeout
@@ -2780,7 +2831,7 @@ ${learner.join('\n')}
                             }
                             // Model retired / not offered to this key - skip it, and don't let it mask a more meaningful earlier error
                             if (e.status === 404 || /no longer available/i.test(e.message || '')) {
-                                window.app.unavailableModels.add(model);
+                                if (window.app.modelsKey === apiKey) window.app.unavailableModels.add(model);
                                 if (!lastError) lastError = e;
                                 break;
                             }
@@ -2795,7 +2846,8 @@ ${learner.join('\n')}
                             lastError = e;
                             // A bad key, or a country Google doesn't serve: the same for every model
                             if ([401, 403].includes(e.status) || (e.status === 400 && /api key|api_key|location is not supported/i.test(e.message || ''))) {
-                                if (takeCut()) return cutText;
+                                const kept = takeCut();
+                                if (kept) return kept;
                                 throw fail(e);
                             }
                             // Busy: a second later it is only busy again, and other models have room of their own
@@ -2806,7 +2858,8 @@ ${learner.join('\n')}
                             }
                             // No connection: other models won't help. Offline there is nothing to try again either
                             if (e instanceof TypeError && (!navigator.onLine || tries > 1)) {
-                                if (takeCut()) return cutText;
+                                const kept = takeCut();
+                                if (kept) return kept;
                                 throw fail(e);
                             }
                             // No answer in time, or half an answer: go to the next model instead of asking this one again
@@ -2823,7 +2876,8 @@ ${learner.join('\n')}
                         }
                     }
                 }
-                if (takeCut()) return cutText;
+                const kept = takeCut();
+                if (kept) return kept;
                 if (lastError?.status === 429) {
                     // Only the models asked are out of quota. When another one is back sooner (busy a moment ago, or not asked
                     // at all), that is when to try again, and the day's quota isn't used up
@@ -2903,7 +2957,7 @@ ${learner.join('\n')}
                     window.app.renderCourseRequest();
                     return;
                 }
-                clearTimeout(window.app.retries.course?.timer);
+                window.app.sending('course');
                 req.running = true;
                 req.error = null;
                 window.app.renderCourseRequest();
@@ -2922,7 +2976,7 @@ ${learner.join('\n')}
                     const saved = window.app.setPendingCourse(req.type === 'revise' // (if not, its warning stays on screen)
                         ? { ...p, lessons: syllabusData.lessons }
                         : { topic, currentLevel, targetLevel, persona, lessons: syllabusData.lessons });
-                    window.app.setCourseRequest(null);
+                    window.app.setCourseRequest(null, !saved);
                     window.app.renderCourseRequest();
                     const dialogOpen = !document.getElementById('create-modal').classList.contains('opacity-0'); // 'hidden' lags 300ms behind closing
                     if (req.type === 'revise') {
@@ -3777,7 +3831,7 @@ ${JSON.stringify(p.lessons)}
                     currentLesson.requested = true;
                     window.app.saveCoursesToStorage();
                 }
-                clearTimeout(window.app.retries[key]?.timer); // sent now - a scheduled retry is no longer needed
+                window.app.sending(key);
                 window.app.askedElsewhere.delete(key);
                 const before = rewrite ? currentLesson.contentData.content : null;
                 const gen = { text: '', background, rewrite: before };
@@ -3827,11 +3881,13 @@ ${notes}` : ''}`;
                     let cut = false; // most of a lesson is better than none: it is kept, marked, and can be written again
                     // (a new text cut before the end of the one there is would only be worse)
                     const enough = rewrite ? Math.max(500, window.app.htmlToText(before).length + 1) : 500;
-                    // One that broke off with the connection is asked for again by itself, so only nearly all of it is worth keeping
-                    const nearlyAll = parseInt(window.app.lessonLength(course.persona)) * 0.8;
+                    // One that broke off with the connection is asked for again by itself, so only nearly all of it is worth
+                    // keeping, and nothing of one written ahead: it is written when it is opened
+                    const nearlyAll = Math.max(...window.app.lessonLength(course.persona).match(/\d{3,}/g)) * 0.8;
+                    const words = (html) => (html.replace(/<[^>]*>/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu) || []).length;
                     const onCut = (text, broken) => {
                         const plain = window.app.htmlToText(text);
-                        cut = plain.length >= enough && (!broken || plain.split(' ').length >= nearlyAll);
+                        cut = plain.length >= enough && (!broken || (!gen.background && words(text) >= nearlyAll));
                         return cut;
                     };
                     const raw = await window.app.callGemini('lesson', prompt, { system: window.app.teacherSystem(course), maxOutputTokens: 32768, onText, onCut, quiet });
@@ -3880,12 +3936,16 @@ ${notes}` : ''}`;
                     if (!isCurrent()) return;
                     delete window.app.generations[key];
                     console.error("Lesson generation failed", error);
-                    if (rewrite) { // back to the text there is
+                    if (rewrite && !currentLesson.contentData) { // gone meanwhile (a restored backup, another window): a lesson to write like any other
+                        currentLesson.requested = true;
+                        window.app.saveCoursesToStorage();
+                    } else if (rewrite) { // back to the text there is
                         if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.renderLesson(course, lessonIndex);
                         window.app.showToast(`שיעור ${lessonIndex + 1} לא נכתב מחדש, והטקסט הקודם נשאר. ${window.app.errorText(error, 'אפשר לנסות שוב.')}`, 7000);
                         return;
                     }
                     if (currentLesson.requested) window.app.scheduleRetry(key, error, () => window.app.retryLesson(course.id, lessonIndex));
+                    else if (error.blocked) window.app.scheduleRetry(key, error, () => {}); // only remembered: not written ahead again (see prefetchNextLesson)
                     if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonError(error, key);
                     else window.app.refreshSyllabusIfOpen(course);
                 }
@@ -5028,7 +5088,7 @@ ${focus}
                 if (window.app.chatBusy || !found || found.entry.a || window.app.asking.has(key)) return;
                 if (!auto) window.app.setChatBusy(true);
                 window.app.asking.add(key);
-                clearTimeout(window.app.retries[key]?.timer); // asked now - the scheduled try is not needed
+                window.app.sending(key);
                 window.app.askedElsewhere.delete(key);
 
                 const msgContainer = document.getElementById('chat-messages');
@@ -5093,6 +5153,7 @@ ${focus}
                 const slot = document.querySelector(`#chat-messages [data-answer="${id}"]`);
                 if (slot && window.app.chatVisible() && !window.app.chatBusy) return window.app.answerTutor(courseId, id, slot, true);
                 window.app.asking.add(key);
+                window.app.sending(key);
                 if (slot) window.app.putChatMessage(window.app.chatTypingHtml(id), slot); // its "try again now" would do nothing
                 window.app.questionQueue = window.app.questionQueue.then(async () => {
                     try {
