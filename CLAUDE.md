@@ -34,6 +34,16 @@ with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Ins
 phrase or formula only plain formatting tags without attributes, and links without a class, are safe
 (`CO<sub>2</sub>`, `<b>TCP</b>/<b>IP</b>`); don't build markup that splits it across other elements.
 
+## Formulas
+The prompts ask for formulas in plain characters, and Gemini writes some in LaTeX anyway (`$V_0$`). `formulas` turns those into
+HTML when text goes on screen (`putLessonHtml`, `richText`, `chatFormat`), so text saved earlier is covered too; what is saved
+stays as Gemini wrote it. It takes HTML that is already safe, and leaves alone dollars that aren't a formula (`$5`, `df$Age`)
+and code. A command that comes out as its bare name is added to the tables in `tex`.
+
+## Where the learner is on the route
+"You are here" on the course map and the small routes is `nextLessonIndex`: the stop after the furthest finished lesson. Opening
+a lesson never moves it. The continue card opens `continueLessonIndex`: the last lesson opened, while it is unfinished.
+
 ## Several windows at once
 A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
 `state.courses` and call `saveCoursesToStorage()`; it first merges in what another window saved (`mergeCourses`), in
