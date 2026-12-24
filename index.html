@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v82</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v83</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -538,8 +538,8 @@
                         </button>
                     </div>
                     <div class="flex gap-2 mt-2">
-                        <button onclick="app.askAboutFocus('explain')" class="flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-paper rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תסביר לי</button>
-                        <button onclick="app.askAboutFocus('expand')" class="flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-paper rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תרחיב על זה</button>
+                        <button onclick="app.askAboutFocus('explain')" class="chat-quick-btn flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-paper rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תסביר לי</button>
+                        <button onclick="app.askAboutFocus('expand')" class="chat-quick-btn flex-1 min-h-[44px] text-sm font-medium bg-trail-ink hover:bg-brand-900 text-paper rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">תרחיב על זה</button>
                         <button onclick="app.askAboutFocus('other')" class="flex-1 min-h-[44px] text-sm font-medium border border-trail-ink text-trail-ink hover:bg-brand-50 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">אחר...</button>
                     </div>
                 </div>
@@ -930,8 +930,14 @@
                 window.app.loadCoursesFromStorage();
 
                 // A syllabus waiting for approval, and a syllabus request that hasn't succeeded yet, survive the app being closed
-                try { window.app.state.pendingCourse = JSON.parse(localStorage.getItem('smartlearn_pending_course')); } catch (e) {}
+                window.app.storedPending = localStorage.getItem('smartlearn_pending_course');
+                try { window.app.state.pendingCourse = JSON.parse(window.app.storedPending); } catch (e) {}
                 try { window.app.courseRequest = JSON.parse(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
+                window.app.refused().forEach(key => {
+                    if (key !== 'course' && !window.app.state.courses.some(c => key.includes(c.id))) return window.app.setRefused(key, false); // its course was deleted
+                    window.app.retries[key] = { fails: 1, wait: 'blocked', hold: { until: Infinity, key: window.app.getApiKey() }, error: new Error('Gemini סירב לטפל בבקשה הזאת.') };
+                });
+                if (window.app.courseRequest) window.app.courseRequest.error = window.app.retries.course?.error;
                 window.app.renderDashboard();
 
                 // Opened from a notification while the app was closed (see sw.js)
@@ -975,12 +981,55 @@
                 });
             },
 
+            // Usually the browser's storage quota (a few MB). Keep working in memory and tell the user.
+            storageFull: (e) => {
+                console.error("Saving failed", e);
+                window.app.showToast('האחסון במכשיר מלא - השינוי לא נשמר. אפשר למחוק קורס ישן כדי לפנות מקום.', 6000);
+            },
+
+            // Returns whether it was saved. It never throws: what Gemini sent isn't a failed request just because it can't be kept
+            store: (key, value) => {
+                try { localStorage.setItem(key, value); return true; } catch (e) { window.app.storageFull(e); return false; }
+            },
+
+            storedPending: null, // the syllabus waiting for approval as this window last read or wrote it in storage
+            // The stored request whose syllabus came and couldn't be saved. It stays there until the syllabus is saved or dropped,
+            // also while a change to it is asked for: without the syllabus, the change alone would be worth nothing.
+            keptRequest: null,
+
             setPendingCourse: (pending) => {
-                const own = JSON.stringify(window.app.state.pendingCourse);
                 window.app.state.pendingCourse = pending;
-                if (pending) localStorage.setItem('smartlearn_pending_course', JSON.stringify(pending));
+                if (pending) {
+                    const json = JSON.stringify(pending);
+                    const saved = window.app.store('smartlearn_pending_course', json);
+                    if (saved) {
+                        window.app.storedPending = json;
+                        window.app.dropKeptRequest();
+                    }
+                    return saved;
+                }
                 // (another window may have saved a syllabus of its own there since)
-                else if (localStorage.getItem('smartlearn_pending_course') === own) localStorage.removeItem('smartlearn_pending_course');
+                if (localStorage.getItem('smartlearn_pending_course') === window.app.storedPending) localStorage.removeItem('smartlearn_pending_course');
+                window.app.storedPending = null;
+                window.app.dropKeptRequest();
+            },
+
+            dropKeptRequest: () => {
+                const kept = window.app.keptRequest;
+                window.app.keptRequest = null;
+                if (kept && localStorage.getItem('smartlearn_course_request') === kept) localStorage.removeItem('smartlearn_course_request');
+            },
+
+            // Something was saved, so there may be room now for the syllabus there was no room for
+            keepPending: () => {
+                const pending = window.app.state.pendingCourse;
+                const json = JSON.stringify(pending);
+                if (!pending || json === window.app.storedPending) return;
+                try { localStorage.setItem('smartlearn_pending_course', json); } catch (e) { return; } // still full
+                window.app.storedPending = json;
+                window.app.dropKeptRequest();
+                const req = window.app.courseRequest; // a change to it, on its way: it can be kept now too
+                try { if (req) localStorage.setItem('smartlearn_course_request', window.app.requestJson(req)); } catch (e) {}
             },
 
             // --- Requests that must not get lost: a syllabus (or a change to it) and lessons the user asked for ---
@@ -993,12 +1042,25 @@
             retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'manual' | 'blocked', at, last, timer, hold }
             retryDelays: [15, 30, 60, 120, 300, 300], // seconds; after these it waits for the app to open again, or a tap
 
+            // The keys of requests Gemini refused. Kept, so that opening the app again doesn't send them again either
+            refused: () => { try { return JSON.parse(localStorage.getItem('smartlearn_refused')) || []; } catch (e) { return []; } },
+            setRefused: (key, on) => {
+                const keys = window.app.refused();
+                if (keys.includes(key) === on) return;
+                try { localStorage.setItem('smartlearn_refused', JSON.stringify(on ? [...keys, key] : keys.filter(k => k !== key))); } catch (e) {}
+            },
+
             scheduleRetry: (key, error, run) => {
                 const r = window.app.retries[key] || (window.app.retries[key] = { fails: 0 });
                 clearTimeout(r.timer);
+                if (error.keyChanged && window.app.getApiKey()) { // it failed with the key before: that says nothing about this one
+                    Object.assign(r, { wait: 'time', at: Date.now(), hold: null, timer: setTimeout(run) });
+                    return;
+                }
                 r.fails++;
                 r.last = Date.now();
                 r.hold = error.blocked || error.retryAt ? { until: error.blocked ? Infinity : error.retryAt, key: window.app.getApiKey() } : null;
+                window.app.setRefused(key, !!error.blocked);
                 const keyProblem = !window.app.getApiKey() || error.keyProblem || [401, 403].includes(error.status) || /api key|מפתח ה-API/i.test(error.message || '');
                 if (keyProblem) r.wait = 'key';
                 else if (!navigator.onLine) r.wait = 'online';
@@ -1013,7 +1075,14 @@
                 }
             },
 
+            // It is sent now: no scheduled retry, and a refusal from before doesn't count (the app may be closed before the answer)
+            sending: (key) => {
+                clearTimeout(window.app.retries[key]?.timer);
+                window.app.setRefused(key, false);
+            },
+
             clearRetry: (key) => {
+                window.app.setRefused(key, false);
                 clearTimeout(window.app.retries[key]?.timer);
                 delete window.app.retries[key];
             },
@@ -1063,7 +1132,7 @@
                 }
                 const gen = window.app.generations[key];
                 if (skip || (gen && !gen.stale)) return; // tried a moment ago, or being written right now
-                window.app.generateLesson(index, course);
+                window.app.generateLesson(index, course, false, false, true);
             },
 
             // The syllabus request: { type: 'create', topic, currentLevel, targetLevel, numLessons, persona } or { type: 'revise', feedback }
@@ -1072,11 +1141,16 @@
 
             requestJson: ({ running, error, ...saved }) => JSON.stringify(saved),
 
-            setCourseRequest: (req) => {
+            // keep: it is answered, but stays in storage (see keptRequest)
+            setCourseRequest: (req, keep = false) => {
+                const before = window.app.courseRequest && window.app.requestJson(window.app.courseRequest);
                 window.app.courseRequest = req;
                 window.app.clearRetry('course');
+                if (keep && !window.app.keptRequest && localStorage.getItem('smartlearn_course_request') === before) window.app.keptRequest = before;
+                if (window.app.keptRequest && req?.type !== 'create') return;
+                window.app.keptRequest = null;
                 if (req) {
-                    localStorage.setItem('smartlearn_course_request', window.app.requestJson(req));
+                    window.app.store('smartlearn_course_request', window.app.requestJson(req));
                 } else {
                     localStorage.removeItem('smartlearn_course_request');
                 }
@@ -1102,6 +1176,7 @@
                 const stored = localStorage.getItem('smartlearn_courses');
                 window.app.state.courses = stored ? window.app.parseCourses(stored) : [];
                 window.app.syncedCourses = stored;
+                if (stored && !stored.endsWith(window.app.savedMark)) window.app.olderCourses = stored;
             },
 
             saveCoursesToStorage: () => {
@@ -1112,11 +1187,10 @@
                     localStorage.setItem('smartlearn_courses', json);
                     window.app.recentSaves = [...window.app.youngSaves(), { at: Date.now(), base: window.app.syncedCourses }];
                     window.app.syncedCourses = json;
+                    window.app.keepPending();
                     return true;
                 } catch (e) {
-                    // Usually the browser's storage quota (a few MB). Keep working in memory and tell the user.
-                    console.error("Saving courses failed", e);
-                    window.app.showToast('האחסון במכשיר מלא - השינוי לא נשמר. אפשר למחוק קורס ישן כדי לפנות מקום.', 6000);
+                    window.app.storageFull(e);
                     return false;
                 }
             },
@@ -1129,6 +1203,8 @@
             // Ends every save (JSON allows it). Text without it was saved by v77 or older, still open since before the
             // update: that one never merges, so what is missing there is just unknown to it, not deleted.
             savedMark: '\n',
+            olderCourses: null, // what such a window saved last (see mergeStored)
+            olderCleared: new Set(), // lessonKeys of texts it dropped, to write them again with a new note
             // [{ at, base (syncedCourses before it) }] The other window can save before it sees this one's save, and so
             // over it. Until these are 2 seconds old, a merge starts from before them: they don't look undone there.
             recentSaves: [],
@@ -1201,6 +1277,19 @@
                     theirs = window.app.parseCourses(stored);
                     const from = recent ? recent.base : window.app.syncedCourses;
                     base = from ? window.app.parseCourses(from) : [];
+                    // A window that never merges changed only what differs from its own save before. The rest is as it was
+                    // here: taken as news, it would undo what was done here since.
+                    if (older && from && window.app.olderCourses) {
+                        const had = window.app.parseCourses(window.app.olderCourses), here = window.app.parseCourses(from);
+                        const text = (courses, c, i) => courses.find(x => x.id === c.id)?.syllabus[i]?.contentData;
+                        theirs.forEach(c => c.syllabus.forEach((l, i) => {
+                            const key = window.app.lessonKey(c.id, i), before = text(had, c, i), now = text(here, c, i);
+                            if (before && !l.contentData) window.app.olderCleared.add(key);
+                            // A lesson it wrote for the first time, after it was written here: the one here may be read already
+                            else if (!before && l.contentData && now && !window.app.olderCleared.delete(key)) l.contentData = now;
+                        }));
+                        window.app.mergeCourses(had, theirs, here);
+                    }
                 } catch (e) {
                     console.error("Reading the stored courses failed", e);
                     return false;
@@ -1218,21 +1307,25 @@
                 const waitingBefore = waiting();
                 window.app.mergeCourses(base, courses, theirs, older);
                 window.app.syncedCourses = stored;
+                if (older) window.app.olderCourses = stored;
                 window.app.recentSaves = [];
                 waiting().forEach(key => { if (!waitingBefore.has(key)) window.app.askedElsewhere.add(key); });
-                // A lesson another window finished first: its text stays, and the one still being written here is dropped
-                each((l, key) => {
-                    const gen = window.app.generations[key];
-                    if (!l.contentData || !gen || gen.rewrite === l.contentData.content) return;
-                    delete window.app.generations[key];
-                    window.app.clearRetry(key);
-                });
+                window.app.dropOvertaken();
                 window.app.redrawDue = true;
                 if (!older && !recent) return true;
                 // (the fields' order can differ between windows, which is no reason to save)
                 const sorted = (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v;
                 return JSON.stringify(courses, sorted) === JSON.stringify(window.app.parseCourses(stored), sorted) || 'ahead';
             },
+
+            // A lesson that got its text from elsewhere first (another window, a backup): that text stays, and the one still
+            // being written here is dropped
+            dropOvertaken: () => window.app.state.courses.forEach(c => c.syllabus.forEach((l, i) => {
+                const key = window.app.lessonKey(c.id, i), gen = window.app.generations[key];
+                if (!l.contentData || !gen || gen.rewrite === l.contentData.content) return;
+                delete window.app.generations[key];
+                window.app.clearRetry(key);
+            })),
 
             syncCourses: () => {
                 if (window.app.mergeStored() === 'ahead') {
@@ -1265,6 +1358,7 @@
                     window.app.showToast('הקורס נמחק בחלון אחר של האפליקציה.');
                     return;
                 }
+                if (s.view === 'lesson' && !course.syllabus[s.currentLessonIndex]) return window.app.openCourse(course.id, true); // the course is shorter now
                 const dialog = window.app.openDialog();
                 if (dialog?.id === 'notes-modal') window.app.renderNotesList();
                 if (dialog?.id === 'questions-modal') window.app.renderQuestionsList();
@@ -1272,8 +1366,10 @@
                     const index = s.currentLessonIndex;
                     window.app.updateNotesCount(course);
                     window.app.syncLessonChat();
-                    // Written in another window while this one was waiting for it
-                    if (course.syllabus[index].contentData && !window.app.generations[window.app.lessonKey(course.id, index)] && document.getElementById('lesson-nav').classList.contains('hidden')) window.app.renderLesson(course, index);
+                    // Written in another window while this one was waiting for it, or written again there
+                    const text = course.syllabus[index].contentData?.content;
+                    if (text && !window.app.generations[window.app.lessonKey(course.id, index)]
+                        && (document.getElementById('lesson-nav').classList.contains('hidden') || text !== window.app.shownText)) window.app.renderLesson(course, index);
                 }
                 window.app.refreshProgress(course);
             },
@@ -1298,6 +1394,7 @@
                 const pending = JSON.parse(after);
                 if (p && (pending ? pending.topic !== p.topic : before !== JSON.stringify(p))) return;
                 window.app.state.pendingCourse = pending;
+                window.app.storedPending = after;
                 window.app.renderCourseRequestCard();
                 if (document.getElementById('syllabus-review').classList.contains('hidden')) return;
                 if (pending) window.app.renderSyllabusReview();
@@ -1490,14 +1587,30 @@
 
                 // Same id -> take the backup's version; everything else is kept
                 const imported = new Map(courses.map(c => [c.id, c]));
-                const merged = window.app.state.courses.map(c => imported.get(c.id) || c);
+                // (put into the course and lesson objects there are: a lesson being written right now holds on to its own)
+                const s = window.app.state;
+                const refill = (old, from) => { Object.keys(old).forEach(k => delete old[k]); return Object.assign(old, from); };
+                const shown = () => window.app.getCurrentCourse()?.syllabus[s.currentLessonIndex]?.contentData?.content;
+                const before = s.view === 'lesson' ? shown() : null;
+                const merged = s.courses.map(c => {
+                    const from = imported.get(c.id);
+                    if (!from) return c;
+                    const lessons = c.syllabus;
+                    from.syllabus = from.syllabus.map((l, i) => {
+                        if (lessons[i]?.title !== l.title) return l;
+                        const asked = lessons[i].requested && !l.contentData;
+                        return Object.assign(refill(lessons[i], l), asked ? { requested: true } : {});
+                    });
+                    return refill(c, from);
+                });
                 courses.forEach(c => { if (!existing.has(c.id)) merged.push(c); });
                 merged.forEach(course => {
                     course.syllabus.forEach(l => { if (l.completed === undefined) l.completed = false; });
                     course.numLessons = course.syllabus.length;
                     window.app.updateProgress(course);
                 });
-                window.app.state.courses = merged;
+                s.courses = merged;
+                window.app.dropOvertaken();
                 if (data.defaults && !localStorage.getItem('smartlearn_defaults')) localStorage.setItem('smartlearn_defaults', JSON.stringify(data.defaults));
                 const reminder = window.app.cleanReminder(data.reminder);
                 if (reminder && !localStorage.getItem('smartlearn_reminder')) localStorage.setItem('smartlearn_reminder', JSON.stringify(reminder));
@@ -1508,6 +1621,11 @@
                 }
                 window.app.updateStorageInfo();
                 window.app.renderDashboard();
+                if (s.view === 'dashboard') return;
+                if (s.view !== 'lesson' || shown() === before) return window.app.redrawSynced(); // the done marks, notes and chat
+                // The lesson on screen has another text now, or none
+                if (window.app.getCurrentCourse().syllabus[s.currentLessonIndex]) window.app.startLesson(s.currentLessonIndex, true);
+                else window.app.openCourse(s.currentCourseId, true);
             },
 
             updateStorageInfo: () => {
@@ -1825,7 +1943,7 @@
                 let count = 0;
                 course.syllabus.forEach((lesson, i) => {
                     const gen = window.app.generations[window.app.lessonKey(course.id, i)];
-                    if (gen && (gen.background || !window.app.isViewingLesson(course.id, i))) { // (or lesson 1, right after approving)
+                    if (gen && gen.rewrite == null && (gen.background || !window.app.isViewingLesson(course.id, i))) { // (or lesson 1, right after approving)
                         gen.stale = true;
                         count++;
                     } else if (lesson.contentData && lesson.contentData.unread) {
@@ -2067,7 +2185,10 @@ ${learner.join('\n')}
             dialogClosed: () => {
                 const back = window.app.dialogReturnFocus;
                 window.app.dialogReturnFocus = null;
-                if (back && document.contains(back)) setTimeout(() => { if (!window.app.openDialog()) back.focus({ preventScroll: true }); }, 320);
+                if (back && document.contains(back)) setTimeout(() => {
+                    const sheet = window.app.openSheet(); // the chat can have opened as the dialog closed (see openQuestion)
+                    if (!window.app.openDialog() && (!sheet || sheet.contains(back))) back.focus({ preventScroll: true });
+                }, 320);
             },
 
             onKeyDown: (e) => {
@@ -2452,7 +2573,7 @@ ${learner.join('\n')}
                         if (!found.length) found = names.filter(m => /^gemini-flash(-lite)?-latest$/.test(m));
                         if (found.length > 0) {
                             console.log("Gemini ListModels successfully discovered available models:", found);
-                            window.app.discoveredModels = found;
+                            if (window.app.modelsKey === apiKey) window.app.discoveredModels = found; // (not when the key was replaced meanwhile)
                             return usable(found, 'listed by Google');
                         }
                     }
@@ -2488,12 +2609,15 @@ ${learner.join('\n')}
                 return e;
             },
 
-            // Daily quotas start over at midnight in California
+            // Daily quotas start over at midnight in California. A minute and a half later is safe also when the device's
+            // clock is a little ahead; out of quota just after midnight, it hasn't started over yet
             nextQuotaReset: () => {
                 const now = new Date();
                 const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(now);
                 const [h, m, s] = ['hour', 'minute', 'second'].map(type => +parts.find(p => p.type === type).value);
-                return now.getTime() + (24 * 3600 - (h * 3600 + m * 60 + s)) * 1000;
+                const since = h * 3600 + m * 60 + s;
+                if (since < 15 * 60) return now.getTime() + 5 * 60000;
+                return now.getTime() - now.getMilliseconds() + (24 * 3600 + 90 - since) * 1000;
             },
 
             // Cuts off a request that stops responding. kick() pushes the cut-off back, so a stream
@@ -2596,8 +2720,8 @@ ${learner.join('\n')}
             // job: 'syllabus' | 'lesson' | 'quiz' | 'chat', which decides the models and the thinking (see jobs).
             // options: { system, schema, maxOutputTokens, onText (enables streaming), timeout, budget, maxModels, maxRefusals, quiet, onCut }
             // quiet: work nobody asked for (a lesson written ahead, a quiz) - without a key it fails, and doesn't open the settings.
-            // onCut: called when no try got to the end and at least one was cut in the middle, with the longest text. true: take it
-            // as it is, else it's an error.
+            // onCut(text, broken): called when no try got to the end and at least one was cut in the middle, with the longest text
+            // Google ended and the longest whose connection broke off (broken), the longer first. true: take it as it is.
             // timeout: how long one request may stay silent. budget: how long the whole call may take.
             // No temperature: Google asks to leave it alone on Gemini 3, and newer models ignore it.
             callGemini: async (job, prompt, options = {}) => {
@@ -2620,6 +2744,7 @@ ${learner.join('\n')}
                 const fail = (e) => {
                     const f = window.app.friendlyError(e);
                     f.log = log;
+                    f.keyChanged = window.app.getApiKey() !== apiKey;
                     return f;
                 };
 
@@ -2640,15 +2765,18 @@ ${learner.join('\n')}
                     }
                     return payload;
                 };
-                const rest = (name, until) => window.app.restingModels.set(name, until);
+                const rest = (name, until) => { if (window.app.modelsKey === apiKey) window.app.restingModels.set(name, until); };
 
                 let lastError = null;
                 let failedModels = 0; // took the request and didn't deliver: each one costs the learner time
                 let refusals = 0;     // turned it away at once (busy, or out of quota): cheap, so many of these are fine
                 // Google can stop in the middle of a text (too long, blocked, or for no given reason). Another model usually
                 // gets to the end; two that didn't are enough, each is a request at full length.
-                let cuts = 0, cutText = '';
-                const takeCut = () => !!(cutText && onCut && onCut(cutText)); // also when the other models are busy or out of quota
+                // cutText: the longest one Google ended. brokenText: the longest whose stream broke off (no connection, silence).
+                let cuts = 0, cutText = '', brokenText = '';
+                // Also when the other models are busy or out of quota. The longer of the two first
+                const takeCut = () => onCut && [[cutText, false], [brokenText, true]].sort((a, b) => b[0].length - a[0].length)
+                    .find(([text, broken]) => text && onCut(text, broken))?.[0];
                 attempts:
                 for (const model of models) {
                     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${onText ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${apiKey}`;
@@ -2662,7 +2790,7 @@ ${learner.join('\n')}
                         const limit = Math.min(timeout, deadline - Date.now());
                         const clock = window.app.withTimeout(limit);
                         const t0 = Date.now();
-                        let headersAt = null;
+                        let headersAt = null, soFar = '';
                         try {
                             const response = await fetch(apiUrl, {
                                 method: 'POST',
@@ -2674,7 +2802,7 @@ ${learner.join('\n')}
 
                             let text, finishReason;
                             if (onText && response.ok) {
-                                ({ text, finishReason } = await window.app.readStream(response, onText, clock.kick));
+                                ({ text, finishReason } = await window.app.readStream(response, (t) => { soFar = t; onText(t); }, clock.kick));
                             } else {
                                 const textData = await response.text();
                                 if (textData.trim().startsWith('<')) {
@@ -2703,6 +2831,9 @@ ${learner.join('\n')}
                             // A request we cut off ourselves is a timeout, not a network failure
                             const e = (err?.name === 'AbortError' || err?.name === 'TimeoutError')
                                 ? window.app.timeoutError() : err;
+                            // Google names the key in some errors, and this text is shown, copied and sent to others
+                            if (e.message?.includes(apiKey)) e.message = e.message.replaceAll(apiKey, '***');
+                            if (!e.blocked && !e.cut && soFar.trim().length > brokenText.length) brokenText = soFar;
                             console.warn(`Gemini API Error (${model}, Attempt ${tries}):`, e);
                             // "silent" = Google never answered; "stalled" = it answered, then the stream went quiet
                             const what = e.timeout
@@ -2720,7 +2851,7 @@ ${learner.join('\n')}
                             }
                             // Model retired / not offered to this key - skip it, and don't let it mask a more meaningful earlier error
                             if (e.status === 404 || /no longer available/i.test(e.message || '')) {
-                                window.app.unavailableModels.add(model);
+                                if (window.app.modelsKey === apiKey) window.app.unavailableModels.add(model);
                                 if (!lastError) lastError = e;
                                 break;
                             }
@@ -2728,14 +2859,15 @@ ${learner.join('\n')}
                             if (e.status === 429) {
                                 rest(model, e.retryAt);
                                 // Of several, the one that is back soonest says when to try again; a busy or slow model is sooner still
-                                if (!lastError || (lastError.status === 429 && e.retryAt < lastError.retryAt)) lastError = e;
+                                if (!lastError || lastError.status === 404 || (lastError.status === 429 && e.retryAt < lastError.retryAt)) lastError = e;
                                 if (++refusals >= maxRefusals) break attempts;
                                 break;
                             }
                             lastError = e;
                             // A bad key, or a country Google doesn't serve: the same for every model
                             if ([401, 403].includes(e.status) || (e.status === 400 && /api key|api_key|location is not supported/i.test(e.message || ''))) {
-                                if (takeCut()) return cutText;
+                                const kept = takeCut();
+                                if (kept) return kept;
                                 throw fail(e);
                             }
                             // Busy: a second later it is only busy again, and other models have room of their own
@@ -2746,7 +2878,8 @@ ${learner.join('\n')}
                             }
                             // No connection: other models won't help. Offline there is nothing to try again either
                             if (e instanceof TypeError && (!navigator.onLine || tries > 1)) {
-                                if (takeCut()) return cutText;
+                                const kept = takeCut();
+                                if (kept) return kept;
                                 throw fail(e);
                             }
                             // No answer in time, or half an answer: go to the next model instead of asking this one again
@@ -2763,7 +2896,17 @@ ${learner.join('\n')}
                         }
                     }
                 }
-                if (takeCut()) return cutText;
+                const kept = takeCut();
+                if (kept) return kept;
+                if (lastError?.status === 429) {
+                    // Only the models asked are out of quota. When another one is back sooner (busy a moment ago, or not asked
+                    // at all), that is when to try again, and the day's quota isn't used up
+                    const back = Math.min(...[...models, ...models.resting].filter(m => !window.app.unavailableModels.has(m)).map(m => window.app.restsUntil(m, job)));
+                    if (back < lastError.retryAt) {
+                        lastError.retryAt = back;
+                        lastError.daily = back > Date.now() + 5 * 60000;
+                    }
+                }
                 throw fail(lastError || new Error("Unknown error"));
             },
 
@@ -2823,7 +2966,8 @@ ${learner.join('\n')}
             },
 
             // Sends the saved syllabus request; on failure it stays saved and is tried again (see scheduleRetry)
-            runCourseRequest: async () => {
+            // quiet: tried again by itself (see generateLesson)
+            runCourseRequest: async (quiet = false) => {
                 const req = window.app.courseRequest;
                 if (!req || req.running) return;
                 const p = window.app.state.pendingCourse;
@@ -2833,15 +2977,15 @@ ${learner.join('\n')}
                     window.app.renderCourseRequest();
                     return;
                 }
-                clearTimeout(window.app.retries.course?.timer);
+                window.app.sending('course');
                 req.running = true;
                 req.error = null;
                 window.app.renderCourseRequest();
 
                 try {
                     const syllabusData = req.type === 'revise'
-                        ? await window.app.callGemini('syllabus', window.app.revisionPrompt(p, req.feedback), { maxOutputTokens: 16384, schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") })
-                        : await window.app.callGemini('syllabus', window.app.syllabusPrompt(req), { maxOutputTokens: 16384, schema: window.app.syllabusSchema(`רשימה של בדיוק ${req.numLessons} שיעורים נפרדים`) });
+                        ? await window.app.callGemini('syllabus', window.app.revisionPrompt(p, req.feedback), { quiet, maxOutputTokens: 16384, schema: window.app.syllabusSchema("רשימת השיעורים המעודכנת") })
+                        : await window.app.callGemini('syllabus', window.app.syllabusPrompt(req), { quiet, maxOutputTokens: 16384, schema: window.app.syllabusSchema(`רשימה של בדיוק ${req.numLessons} שיעורים נפרדים`) });
                     if (!syllabusData.lessons || syllabusData.lessons.length === 0) {
                         throw new Error("הסילבוס שהוחזר ריק");
                     }
@@ -2849,20 +2993,20 @@ ${learner.join('\n')}
 
                     // Let the user review (and ask for changes) before the course is created
                     const { topic, currentLevel, targetLevel, persona } = req.type === 'revise' ? p : req;
-                    window.app.setPendingCourse(req.type === 'revise'
+                    const saved = window.app.setPendingCourse(req.type === 'revise' // (if not, its warning stays on screen)
                         ? { ...p, lessons: syllabusData.lessons }
                         : { topic, currentLevel, targetLevel, persona, lessons: syllabusData.lessons });
-                    window.app.setCourseRequest(null);
+                    window.app.setCourseRequest(null, !saved);
                     window.app.renderCourseRequest();
                     const dialogOpen = !document.getElementById('create-modal').classList.contains('opacity-0'); // 'hidden' lags 300ms behind closing
                     if (req.type === 'revise') {
                         document.getElementById('review-feedback').value = '';
                         window.app.renderSyllabusReview();
-                        window.app.showToast('הסילבוס עודכן!');
+                        if (saved) window.app.showToast('הסילבוס עודכן!');
                         window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${topic}" עודכן ומחכה לאישור שלכם.`, 'syllabus');
                     } else {
                         window.app.showCreateStep('review');
-                        if (!dialogOpen) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלכם`, 4000);
+                        if (!dialogOpen && saved) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלכם`, 4000);
                         window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלכם.`, 'syllabus');
                     }
                 } catch (error) {
@@ -2870,7 +3014,7 @@ ${learner.join('\n')}
                     console.error("Syllabus request failed", error);
                     req.running = false;
                     req.error = error;
-                    window.app.scheduleRetry('course', error, window.app.runCourseRequest);
+                    window.app.scheduleRetry('course', error, () => window.app.runCourseRequest(true));
                     window.app.renderCourseRequest();
                 }
             },
@@ -3571,7 +3715,7 @@ ${JSON.stringify(p.lessons)}
                 tpl.content.querySelectorAll('*').forEach(el => {
                     for (const attr of [...el.attributes]) {
                         const name = attr.name.toLowerCase();
-                        if (name.startsWith('on') || ['style', 'class', 'id'].includes(name) ||
+                        if (name.startsWith('on') || ['style', 'class', 'id', 'name'].includes(name) ||
                             (['href', 'src', 'xlink:href', 'action'].includes(name) && /^(javascript|data):/i.test(attr.value.replace(/[\u0000-\u0020]/g, '')))) {
                             el.removeAttribute(attr.name);
                         }
@@ -3696,10 +3840,10 @@ ${JSON.stringify(p.lessons)}
 
             // background: written ahead while the user reads the previous lesson - no toast / notification
             // rewrite: a new text for a lesson that has one (see rewriteCutLesson)
-            generateLesson: async (lessonIndex, course, background = false, rewrite = false) => {
+            // quiet: nobody asked for it just now (written ahead, or tried again by itself), so a missing key doesn't open the settings
+            generateLesson: async (lessonIndex, course, background = false, rewrite = false, quiet = background) => {
                 const key = window.app.lessonKey(course.id, lessonIndex);
                 const currentLesson = course.syllabus[lessonIndex];
-                const quiet = background; // sent by itself while another lesson is read, also when it was asked for before
                 // A lesson the user asked for is saved as a request until it is written, so neither a failure
                 // nor closing the app loses it (see resumePending). Written ahead it stays a plain prefetch.
                 if (currentLesson.requested) background = false;
@@ -3707,7 +3851,7 @@ ${JSON.stringify(p.lessons)}
                     currentLesson.requested = true;
                     window.app.saveCoursesToStorage();
                 }
-                clearTimeout(window.app.retries[key]?.timer); // sent now - a scheduled retry is no longer needed
+                window.app.sending(key);
                 window.app.askedElsewhere.delete(key);
                 const before = rewrite ? currentLesson.contentData.content : null;
                 const gen = { text: '', background, rewrite: before };
@@ -3733,7 +3877,7 @@ ${earlier}
 כתוב ברמה שמתאימה למקום של השיעור בקורס: השיעור הראשון ברמה שבה הלומד מתחיל, והאחרון ברמה שהוא רוצה להגיע אליה. הסבר כל מונח חדש בפעם הראשונה שהוא מופיע, ואל תניח ידע שלא נלמד בשיעורים הקודמים ולא נובע מרמת הפתיחה.
 
 הנחיות חובה:
-1. ${lessonIndex > 0 ? 'התחל בחזרה קצרה, משפט או שניים, על מושג משיעור קודם שהשיעור הזה נשען עליו. אל תייחס לשיעורים הקודמים דברים שלא מופיעים כאן, ואל תסביר שוב את מה שכבר הוסבר בהם.' : 'התחל בשאלה או במצב מהחיים שמעוררים סקרנות לנושא.'}
+1. ${course.syllabus.slice(0, lessonIndex).some(l => l.completed || (l.contentData && !l.contentData.unread)) ? 'התחל בחזרה קצרה, משפט או שניים, על מושג משיעור קודם שהשיעור הזה נשען עליו. אל תייחס לשיעורים הקודמים דברים שלא מופיעים כאן, ואל תסביר שוב את מה שכבר הוסבר בהם.' : 'התחל בשאלה או במצב מהחיים שמעוררים סקרנות לנושא.'}
 2. אורך: ${window.app.lessonLength(course.persona)}. אל תחזור על אותו רעיון במילים אחרות ואל תוסיף פסקאות כלליות כדי להגיע לאורך.
 3. חלק את השיעור לכמה חלקים עם כותרות משנה שאומרות מה לומדים בכל חלק. הבא דוגמאות מוחשיות עם פרטים (שמות, מספרים, קוד) ומקרי בוחן היכן שהם עוזרים להבין. נושא ששייך לשיעור אחר בקורס הזכר לכל היותר במשפט.
 4. החזר HTML בלבד, עם תגיות בסיסיות בלבד (h2, h3, p, ul, ol, li, b, strong, em, blockquote, pre, code, table, tr, th, td). נוסחאות בתוך code. בלי Markdown, בלי LaTeX, בלי בלוק קוד עוטף (\`\`\`), בלי תגיות html/head/body ובלי כותרת h1.
@@ -3757,7 +3901,15 @@ ${notes}` : ''}`;
                     let cut = false; // most of a lesson is better than none: it is kept, marked, and can be written again
                     // (a new text cut before the end of the one there is would only be worse)
                     const enough = rewrite ? Math.max(500, window.app.htmlToText(before).length + 1) : 500;
-                    const onCut = (text) => { cut = window.app.htmlToText(text).length >= enough; return cut; };
+                    // One that broke off with the connection is asked for again by itself, so only nearly all of it is worth
+                    // keeping, and nothing of one written ahead: it is written when it is opened
+                    const nearlyAll = Math.max(...window.app.lessonLength(course.persona).match(/\d{3,}/g)) * 0.8;
+                    const words = (html) => (html.replace(/<[^>]*>/g, ' ').match(/\S*[\p{L}\p{N}]\S*/gu) || []).length;
+                    const onCut = (text, broken) => {
+                        const plain = window.app.htmlToText(text);
+                        cut = plain.length >= enough && (!broken || (!gen.background && words(text) >= nearlyAll));
+                        return cut;
+                    };
                     const raw = await window.app.callGemini('lesson', prompt, { system: window.app.teacherSystem(course), maxOutputTokens: 32768, onText, onCut, quiet });
                     window.app.syncCourses(); // another window may have written it first (then it is no longer current)
                     if (!isCurrent()) return;
@@ -3769,7 +3921,7 @@ ${notes}` : ''}`;
                         // A note was added (here or in another window) while this was written and nobody was reading it -
                         // write it again with the note
                         delete window.app.generations[key];
-                        if (currentLesson.requested) return window.app.generateLesson(lessonIndex, course);
+                        if (currentLesson.requested) return window.app.generateLesson(lessonIndex, course, false, false, true);
                         window.app.refreshAfterNotes(course);
                         return;
                     }
@@ -3786,10 +3938,10 @@ ${notes}` : ''}`;
                     window.app.clearRetry(key);
                     // Finished while the learner was elsewhere (written ahead, or lesson 1 after approving): it shows as
                     // "ready to read", and a note added before it is opened has it written again
-                    if (!window.app.isViewingLesson(course.id, lessonIndex)) currentLesson.contentData.unread = true;
-                    window.app.saveCoursesToStorage();
+                    if (!rewrite && !window.app.isViewingLesson(course.id, lessonIndex)) currentLesson.contentData.unread = true;
+                    const saved = window.app.saveCoursesToStorage(); // (if not, its warning stays on screen)
                     delete window.app.generations[key];
-                    if (!gen.background) window.app.notify(`שיעור ${lessonIndex + 1} מוכן! 📖`, currentLesson.title, `lesson:${course.id}:${lessonIndex}`);
+                    if (!gen.background && saved) window.app.notify(`שיעור ${lessonIndex + 1} מוכן! 📖`, currentLesson.title, `lesson:${course.id}:${lessonIndex}`);
 
                     if (window.app.isViewingLesson(course.id, lessonIndex)) {
                         window.app.renderLesson(course, lessonIndex);
@@ -3797,19 +3949,23 @@ ${notes}` : ''}`;
                     } else {
                         // A lesson resumed from an earlier visit can finish while the user is in another course
                         const where = window.app.state.currentCourseId === course.id ? '' : ` ב"${course.topic}"`;
-                        if (!gen.background) window.app.showToast(`שיעור ${lessonIndex + 1}${where} מוכן!`);
+                        if (!gen.background && saved) window.app.showToast(`שיעור ${lessonIndex + 1}${where} מוכן!`);
                         window.app.refreshSyllabusIfOpen(course);
                     }
                 } catch(error) {
                     if (!isCurrent()) return;
                     delete window.app.generations[key];
                     console.error("Lesson generation failed", error);
-                    if (rewrite) { // back to the text there is
+                    if (rewrite && !currentLesson.contentData) { // gone meanwhile (a restored backup, another window): a lesson to write like any other
+                        currentLesson.requested = true;
+                        window.app.saveCoursesToStorage();
+                    } else if (rewrite) { // back to the text there is
                         if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.renderLesson(course, lessonIndex);
                         window.app.showToast(`שיעור ${lessonIndex + 1} לא נכתב מחדש, והטקסט הקודם נשאר. ${window.app.errorText(error, 'אפשר לנסות שוב.')}`, 7000);
                         return;
                     }
                     if (currentLesson.requested) window.app.scheduleRetry(key, error, () => window.app.retryLesson(course.id, lessonIndex));
+                    else if (error.blocked) window.app.scheduleRetry(key, error, () => {}); // only remembered: not written ahead again (see prefetchNextLesson)
                     if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonError(error, key);
                     else window.app.refreshSyllabusIfOpen(course);
                 }
@@ -3832,8 +3988,12 @@ ${notes}` : ''}`;
                 window.app.openCourse(window.app.state.currentCourseId);
             },
 
+            shownText: null, // the lesson text and the quiz on screen: another window can replace the saved ones
+            shownQuiz: [],
+
             renderLesson: (course, lessonIndex) => {
                 const lessonData = course.syllabus[lessonIndex].contentData;
+                window.app.shownText = lessonData.content;
                 if (lessonData.unread) {
                     delete lessonData.unread; // opened - a later note no longer rewrites it
                     window.app.saveCoursesToStorage();
@@ -3859,6 +4019,7 @@ ${notes}` : ''}`;
             // The button under a lesson that was cut in the middle. The text there is stays saved until the new one is
             // ready, so a failure (or closing the app meanwhile) loses nothing
             rewriteCutLesson: () => {
+                if (!window.app.getApiKey()) return window.app.openSettingsModal(); // startLesson below would close it again
                 const index = window.app.state.currentLessonIndex;
                 window.app.saveReadingPosition(); // to come back to if it fails
                 window.app.generateLesson(index, window.app.getCurrentCourse(), false, true);
@@ -3872,6 +4033,7 @@ ${notes}` : ''}`;
                 if (next >= course.syllabus.length || course.syllabus[next].contentData || course.syllabus[next].completed) return;
                 const gen = window.app.generations[window.app.lessonKey(course.id, next)];
                 if (gen && !gen.stale) return; // a stale one (written before the latest note) is replaced
+                if (window.app.retries[window.app.lessonKey(course.id, next)]?.wait === 'blocked') return; // refused: only the learner sends it again
                 window.app.generateLesson(next, course, true);
             },
 
@@ -3880,7 +4042,8 @@ ${notes}` : ''}`;
             // string that is all code - no Hebrew, no backticks, and brackets or operators in it - is code as a whole:
             // quizzes written before they were asked for backticks have options like df_sorted <- df[order(df$Age), ]
             richText: (text, wholeCode = false) => {
-                const safe = window.app.escapeHtml(String(text));
+                text = String(text ?? '');
+                const safe = window.app.escapeHtml(text);
                 if (wholeCode && !window.app.bidi.hebrew.test(text) && !text.includes('`') && /[()[\]{}$<>=;]|::/.test(text)) return `<code>${safe}</code>`;
                 return safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
             },
@@ -3921,6 +4084,7 @@ ${notes}` : ''}`;
                 status.classList.add('hidden');
                 document.getElementById('quiz-reset-btn').classList.remove('hidden');
                 const esc = window.app.escapeHtml;
+                window.app.shownQuiz = quiz;
                 quiz.forEach((q, qIndex) => {
                     const optionsHtml = q.options.map((opt, optIndex) => `
                         <button type="button" id="q${qIndex}_opt${optIndex}" onclick="app.answerQuiz(${qIndex}, ${optIndex})"
@@ -3943,9 +4107,7 @@ ${notes}` : ''}`;
             },
 
             answerQuiz: (qIndex, optIndex) => {
-                const course = window.app.getCurrentCourse();
-                const quiz = window.app.validQuiz(course.syllabus[window.app.state.currentLessonIndex].contentData.quiz);
-                const q = quiz[qIndex];
+                const q = window.app.shownQuiz[qIndex];
                 if (!q) return;
                 const isCorrect = optIndex === q.correctIndex;
 
@@ -3987,6 +4149,7 @@ ${notes}` : ''}`;
                 const key = window.app.lessonKey(course.id, lessonIndex) + ':quiz';
                 window.app.generations[key] = true;
                 const lesson = course.syllabus[lessonIndex];
+                const about = lesson.contentData.content; // written again meanwhile, the lesson needs a quiz on its new text
 
                 const notes = window.app.notesForPrompt(course);
 
@@ -4032,7 +4195,7 @@ ${notes}
                     if (quiz.length === 0) throw new Error("Empty quiz");
                     // Another window with this lesson open may have got one first: both show, and mark, that one
                     window.app.syncCourses();
-                    if (lesson.contentData && !lesson.contentData.quiz) {
+                    if (lesson.contentData?.content === about && !window.app.validQuiz(lesson.contentData.quiz).length) {
                         lesson.contentData.quiz = quiz;
                         window.app.saveCoursesToStorage();
                     }
@@ -4042,8 +4205,9 @@ ${notes}
                 }
                 delete window.app.generations[key];
 
-                if (!window.app.isViewingLesson(course.id, lessonIndex)) return;
-                if (failed) {
+                if (!window.app.isViewingLesson(course.id, lessonIndex) || window.app.generations[window.app.lessonKey(course.id, lessonIndex)]) return;
+                if (!lesson.contentData) return;
+                if (failed && lesson.contentData.content === about) {
                     const status = document.getElementById('quiz-status');
                     status.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-700" aria-hidden="true"></i> לא הצלחנו ליצור בוחן לשיעור הזה.
                         <button onclick="app.resetQuiz()" class="text-brand-700 font-medium hover:underline">לנסות שוב</button>`;
@@ -4660,7 +4824,7 @@ ${notes}
                 const index = window.app.state.currentLessonIndex;
                 const lesson = course.syllabus[index];
                 const next = index + 1 < course.syllabus.length ? index + 1 : -1;
-                if (lesson.contentData && !lesson.completed) {
+                if (lesson.contentData && !lesson.completed && !window.app.generations[window.app.lessonKey(course.id, index)]) {
                     const saved = window.app.setLessonCompleted(course, index, true, false);
                     const all = course.progress === course.syllabus.length;
                     if (saved) window.app.showToast(all ? 'הגעתם לסוף המסלול. כל הכבוד!' : `שיעור ${index + 1} הושלם`, 6000, {
@@ -4944,7 +5108,7 @@ ${focus}
                 if (window.app.chatBusy || !found || found.entry.a || window.app.asking.has(key)) return;
                 if (!auto) window.app.setChatBusy(true);
                 window.app.asking.add(key);
-                clearTimeout(window.app.retries[key]?.timer); // asked now - the scheduled try is not needed
+                window.app.sending(key);
                 window.app.askedElsewhere.delete(key);
 
                 const msgContainer = document.getElementById('chat-messages');
@@ -4965,7 +5129,7 @@ ${focus}
 
                 try {
                     // Flash-lite starts answering within a few seconds: 15s of silence each lets three models fit in 45s
-                    const text = await window.app.askTutorModel(found, { onText, budget: 45000, timeout: 15000 });
+                    const text = await window.app.askTutorModel(found, { onText, budget: 45000, timeout: 15000, quiet: auto });
                     window.app.questionAnswered(courseId, id, text);
                 } catch (error) {
                     console.error("Chat error", error);
@@ -4983,9 +5147,10 @@ ${focus}
             // The answer to a saved question (found: see findQuestion). One cut in the middle on every try says so at its end
             askTutorModel: async ({ course, lessonIndex, entry }, options) => {
                 let cut = false;
-                const onCut = (text) => { cut = text.length >= 60; return cut; };
+                const onCut = (text, broken) => { cut = !broken && text.length >= 60; return cut; };
                 const text = await window.app.callGemini('chat', window.app.tutorPrompt(course, lessonIndex, entry), { system: window.app.teacherSystem(course), ...options, onCut });
-                return cut ? `${text.trimEnd()}…\n\n(התשובה נקטעה באמצע. אפשר לבקש ממני להמשיך.)` : text;
+                const inCode = text.split('```').length % 2 === 0; // the note goes under the code, not into it
+                return cut ? `${text.trimEnd()}${inCode ? '\n```' : '…'}\n\n(התשובה נקטעה באמצע. אפשר לבקש ממני להמשיך.)` : text;
             },
 
             // The "try again now" button of a question still waiting
@@ -5008,12 +5173,14 @@ ${focus}
                 const slot = document.querySelector(`#chat-messages [data-answer="${id}"]`);
                 if (slot && window.app.chatVisible() && !window.app.chatBusy) return window.app.answerTutor(courseId, id, slot, true);
                 window.app.asking.add(key);
+                window.app.sending(key);
+                if (slot) window.app.putChatMessage(window.app.chatTypingHtml(id), slot); // its "try again now" would do nothing
                 window.app.questionQueue = window.app.questionQueue.then(async () => {
                     try {
                         const f = window.app.findQuestion(courseId, id);
                         if (!f || f.entry.a) return;
                         // Streamed although nobody watches: the 20s are then of silence, not for the whole answer
-                        const text = await window.app.askTutorModel(f, { onText: () => {}, budget: 60000, timeout: 20000 });
+                        const text = await window.app.askTutorModel(f, { onText: () => {}, budget: 60000, timeout: 20000, quiet: true });
                         window.app.questionAnswered(courseId, id, text);
                     } catch (error) {
                         console.warn("Question retry failed", error);
@@ -5039,11 +5206,11 @@ ${focus}
                 // Read if it landed in a chat that is on screen; otherwise it waits as a new answer
                 const seen = !!slot && window.app.chatVisible();
                 if (seen) delete entry.unread; else entry.unread = true;
-                window.app.saveCoursesToStorage();
+                const saved = window.app.saveCoursesToStorage();
                 if (slot) window.app.putChatMessage(window.app.chatAnswerHtml(entry), slot); // re-rendered for **bold** and Latin isolation
                 if (seen) {
                     window.app.announce(`המורה: ${text.replace(/\*\*/g, '')}`); // once, whole - not word by word as it streamed
-                } else {
+                } else if (saved) { // (if not, its warning stays on screen)
                     const short = entry.q.length > 50 ? entry.q.slice(0, 50) + '…' : entry.q;
                     window.app.showToast(`הגיעה תשובה לשאלה "${short}"`, 8000, { label: 'להצגה', run: () => window.app.openQuestion(courseId, id) });
                     window.app.notify('הגיעה תשובה לשאלה שלך 💬', entry.q, `question:${courseId}:${id}`);
@@ -5070,8 +5237,10 @@ ${focus}
                 const found = window.app.findQuestion(courseId, id);
                 if (!found) return;
                 window.app.hideToast(); // the "an answer came" toast, if that is what brought the user here
-                if (!window.app.isViewingLesson(courseId, found.lessonIndex)) {
-                    if (history.state && history.state.modal) return window.app.leaveDialog(() => window.app.openQuestion(courseId, id));
+                const here = window.app.isViewingLesson(courseId, found.lessonIndex);
+                // The chat would open under a dialog that is open now
+                if (here ? window.app.openDialog() && !window.app.openSheet() : history.state && history.state.modal) return window.app.leaveDialog(() => window.app.openQuestion(courseId, id));
+                if (!here) {
                     window.app.state.currentCourseId = courseId;
                     window.app.startLesson(found.lessonIndex);
                 }
@@ -5198,8 +5367,8 @@ ${focus}
                 window.app.chatBusy = busy;
                 const input = document.getElementById('chat-input');
                 const btn = document.getElementById('chat-submit-btn');
-                // "Try again" on a failed answer waits too - one question at a time
-                [btn, ...document.querySelectorAll('.chat-retry-btn')].forEach(b => {
+                // "Try again" on a failed answer, and "explain" / "expand" on the marked passage, wait too - one question at a time
+                [btn, ...document.querySelectorAll('.chat-retry-btn, .chat-quick-btn')].forEach(b => {
                     if (!b) return;
                     b.disabled = busy;
                     b.classList.toggle('opacity-40', busy);
@@ -5325,7 +5494,7 @@ ${focus}
                 const esc = window.app.escapeHtml;
                 // A heading is marked with two control characters until the end, so ** inside it is read like anywhere else
                 const lines = (t) => typed ? t : t
-                    .replace(/^#{1,6}[ \t]+(.+?)[ \t]*#*$/gm, '\u0002$1\u0003')
+                    .replace(/^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/gm, '\u0002$1\u0003')
                     .replace(/^([ \t]*)[*-][ \t]+/gm, '$1• ');
                 const bold = (t) => t
                     .replace(/\*\*\*(?=[^\s*])([^*\n]+?)\*\*\*(?!\*)/g, '<b>$1</b>')
@@ -5341,7 +5510,7 @@ ${focus}
                         .replace(/\u0002/g, '<b>').replace(/\u0003/g, '</b>')
                         .replace(/\u0001(\d+)\u0001/g, (m, i) => `<code>${esc(code[i])}</code>`);
                 };
-                return String(text).split(/(```[\s\S]*?(?:```|$))/).map(part => part.startsWith('```')
+                return String(text).replace(/[\u0001-\u0003]/g, '').split(/(```[\s\S]*?(?:```|$))/).map(part => part.startsWith('```')
                     ? `<pre dir="ltr"><code>${esc(part.replace(/^```[\w+.-]*[^\S\n]*\n?/, '').replace(/```$/, '').replace(/\n$/, ''))}</code></pre>`
                     : inline(lines(part))).join('')
                     // The bubble keeps line breaks: none extra around a block
