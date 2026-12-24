@@ -174,7 +174,7 @@
         /* Full screen (setReadingMode): only the lesson. The app header, the lesson header, the bottom bar and the tutor
            step aside, and a tap on the lesson brings them back. #reading-exit is for the keyboard and screen readers. */
         body.is-reading #app-header, body.is-reading #lesson-header, body.is-reading #lesson-bar, body.is-reading #chat-panel { display: none; }
-        body:not(.is-reading) #reading-exit { display: none; }
+        body:not(.is-reading) #reading-exit, body:not(.is-reading) #reading-title { display: none; }
         /* Wide screens ask about selected text in the tutor's sidebar; in full screen the phones' selection bar stands in */
         @media (min-width: 768px) { body.is-reading #selection-bar:not(.hidden) { display: block; max-width: 40rem; margin-inline: auto; } }
         .create-field { width: 100%; height: 2.75rem; background: var(--paper); border: 1px solid var(--slate-300); border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: var(--trail-ink); outline: none; transition: border-color 150ms, box-shadow 150ms; }
@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v81</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v82</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -428,6 +428,11 @@
                         <button id="lesson-retry-btn" onclick="app.startLesson(window.app.state.currentLessonIndex)" class="hidden mt-4 bg-brand-700 hover:bg-brand-900 text-paper px-5 py-2.5 rounded-full shadow-sm transition-colors text-sm font-medium">לנסות שוב עכשיו</button>
                     </div>
 
+                    <!-- In full screen only: the header that names the lesson is hidden, and the lesson's text doesn't -->
+                    <div id="reading-title" tabindex="-1" class="max-w-[40rem] mx-auto mb-6 outline-none">
+                        <p id="reading-counter" class="font-num text-[13px] font-medium text-trail-moss mb-1"></p>
+                        <h2 id="reading-lesson-title" class="font-display text-[1.625rem] sm:text-[1.75rem] leading-snug text-trail-ink"></h2>
+                    </div>
                     <div id="lesson-content" class="lesson-content mx-auto">
                         <!-- API Content Here -->
                     </div>
@@ -1983,10 +1988,11 @@ ${learner.join('\n')}
                 window.app.closeQuestionsModal(true);
             },
 
-            navigate: (viewId, fromHistory = false) => {
+            // keepReading: from a lesson to the next one, full screen stays as it is
+            navigate: (viewId, fromHistory = false, keepReading = false) => {
                 const prevView = window.app.state.view;
                 if (prevView === 'lesson' && viewId !== 'lesson') window.app.saveReadingPosition(); // while it is still on screen
-                window.app.setReadingMode(false, { quiet: true }); // full screen is for one lesson's reading, not a setting
+                if (!keepReading) window.app.setReadingMode(false, { quiet: true }); // full screen is for reading on, not a setting
                 document.getElementById('view-dashboard').classList.add('hidden-view');
                 document.getElementById('view-syllabus').classList.add('hidden-view');
                 document.getElementById('view-lesson').classList.add('hidden-view');
@@ -2019,6 +2025,7 @@ ${learner.join('\n')}
             // The header is one row; with large text it gives way step by step (CSS .is-tight / .is-tighter):
             // the name and build number first (the mark stays, and the link keeps its name), then the back words
             fitHeader: () => {
+                if (window.app.isReading()) return; // hidden, so there is nothing to measure; setReadingMode calls again
                 // (hidden visually only: screen readers still read the name and the back button's words)
                 const row = document.getElementById('header-row');
                 row.classList.remove('is-tight', 'is-tighter');
@@ -3402,8 +3409,8 @@ ${JSON.stringify(p.lessons)}
             },
 
             // --- Lesson Handling ---
-            startLesson: async (lessonIndex, fromHistory = false) => {
-                if (!fromHistory && history.state && history.state.modal) return window.app.leaveDialog(() => window.app.startLesson(lessonIndex));
+            startLesson: async (lessonIndex, fromHistory = false, keepReading = false) => {
+                if (!fromHistory && history.state && history.state.modal) return window.app.leaveDialog(() => window.app.startLesson(lessonIndex, false, keepReading));
                 window.app.saveReadingPosition(); // moving from one lesson to another: where the first one was left
                 // Remember where the lesson was opened from; moving between lessons keeps it (see backToSyllabus)
                 if (!fromHistory && window.app.state.view !== 'lesson') window.app.cameFromSyllabus = window.app.state.view === 'syllabus';
@@ -3419,6 +3426,8 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('lesson-current-title').textContent = lesson.title;
                 document.getElementById('lesson-course-name').textContent = course.topic;
                 document.getElementById('lesson-counter').textContent = `שיעור ${lessonIndex + 1} מתוך ${course.syllabus.length}`;
+                document.getElementById('reading-lesson-title').textContent = lesson.title;
+                document.getElementById('reading-counter').textContent = document.getElementById('lesson-counter').textContent;
                 document.getElementById('lesson-header').classList.remove('is-compact');
                 window.app.renderLessonRoute(course, lessonIndex);
                 window.app.updateLessonBar(course, lessonIndex);
@@ -3435,9 +3444,12 @@ ${JSON.stringify(p.lessons)}
                 window.app.renderLessonChat(course, lessonIndex);
 
                 window.app.isolateLatin(document.getElementById('lesson-current-title'));
-                window.app.navigate('lesson', fromHistory);
+                window.app.isolateLatin(document.getElementById('reading-lesson-title'));
+                window.app.navigate('lesson', fromHistory, keepReading);
                 window.app.updateChatBadge();
-                if (window.app.chatVisible()) window.app.markChatRead(); // the sidebar on a wide screen
+                if (window.app.chatVisible() && !window.app.isReading()) window.app.markChatRead(); // the sidebar on a wide screen
+                // Still in full screen: the button that was pressed is gone with the lesson it ended, so focus goes to the new title
+                if (window.app.isReading()) document.getElementById('reading-title').focus({ preventScroll: true });
                 document.getElementById('lesson-scroll-area').scrollTop = 0; // only works once the view is visible
                 window.app.showLessonLoading();
 
@@ -4353,7 +4365,8 @@ ${notes}
 
             // --- Full screen: only the lesson. A tap on the lesson (or the button in its header) hides the app header,
             // the lesson header, the bottom bar and the tutor's sidebar; another tap, Esc, the tutor or leaving the lesson
-            // brings them back. It is not a history entry: back still goes where it went. ---
+            // brings them back (the next lesson, opened from the end of this one, stays in full screen; a lesson that
+            // couldn't be written doesn't). It is not a history entry: back still goes where it went. ---
             isReading: () => document.body.classList.contains('is-reading'),
 
             // The block under the tap, or the first one at the top of the screen: it stays put while the bars come and go
@@ -4381,9 +4394,10 @@ ${notes}
                 if (anchor) area.scrollTop += anchor.getBoundingClientRect().top - before;
                 void header.offsetWidth;
                 header.classList.remove('no-fold-anim');
+                if (!on) window.app.fitHeader(); // before the toast: a header too wide for a phone changes the height it is placed by
                 window.app.placeToast();
                 if (quiet) return;
-                if (!on) window.app.fitHeader(); // the app header can't be measured while it is hidden
+                if (!on && window.app.chatVisible()) window.app.markChatRead(); // the sidebar is back
                 // Focus that was on a control now hidden (the header button) goes to the exit, and back from it
                 if (on && hadFocus && hadFocus.closest('#app-header, #lesson-header, #lesson-bar, #chat-panel')) document.getElementById('reading-exit').focus({ preventScroll: true });
                 if (!on && hadFocus === document.getElementById('reading-exit')) document.getElementById('reading-btn').focus({ preventScroll: true });
@@ -4405,10 +4419,11 @@ ${notes}
             onLessonTap: (e) => {
                 clearTimeout(window.app.readingTapTimer);
                 if (e.detail > 1 || window.app.tapEndsSelection || window.app.openSheet() || window.app.openDialog()) return;
-                // Not on anything that does something when pressed, nor on code and tables (they scroll sideways), the quiz,
-                // the end of the lesson or the loading screen
-                if (e.target.closest('a, button, input, select, textarea, label, summary, pre, table, #quiz-section, #lesson-nav, #lesson-loading')) return;
-                if (!window.app.lessonBlocks().length) return; // nothing to read yet
+                // Not on anything that does something when pressed, nor on code and tables (they scroll sideways), the quiz
+                // or the end of the lesson
+                if (e.target.closest('a, button, input, select, textarea, label, summary, pre, table, #quiz-section, #lesson-nav')) return;
+                // While there is nothing to read yet a tap only brings the bars back (the next lesson, still being written)
+                if (!window.app.isReading() && (e.target.closest('#lesson-loading') || !window.app.lessonBlocks().length)) return;
                 const toggle = () => window.app.setReadingMode(!window.app.isReading(), { y: e.clientY, fromTap: true });
                 // A finger toggles at once: a page that answers a tap keeps Chrome's "Touch to Search" from selecting the word.
                 // A mouse waits a moment, since a double click selects a word instead.
@@ -4639,7 +4654,7 @@ ${notes}
 
             // "לשיעור הבא" / "סיום המסלול": moving on is finishing. The lesson is marked done when it was written and
             // shown (not while it is still being written or failed), with an undo; then the next lesson opens, or after
-            // the last one the course map
+            // the last one the course map. In full screen the next lesson opens in full screen too
             goToNextLesson: () => {
                 const course = window.app.getCurrentCourse();
                 const index = window.app.state.currentLessonIndex;
@@ -4657,7 +4672,7 @@ ${notes}
                         }
                     });
                 }
-                if (next >= 0) window.app.startLesson(next);
+                if (next >= 0) window.app.startLesson(next, false, true);
                 else window.app.backToSyllabus();
             },
 
