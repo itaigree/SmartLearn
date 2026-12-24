@@ -321,7 +321,7 @@ Confident forest pills, one per view as the way forward.
 ### Cards / Containers
 - **Reorder mode:** cards turn to dashed sage outlines and the corner holds two 44px mist buttons, "להקדים" and "לדחות" (named with the course). Arrows point up / down in the phone column and right / left along the RTL grid from 768px. Focus stays on the moved course and its new place is announced ("מקום 2 מתוך 3").
 - **Course card:** white, 16px corners, hairline ring, resting shadow, 20px padding. Suez One title, a mini route, then a Rubik line "N מתוך M הושלמו" and the target level. The whole card is one stretched button; hover lifts to the hover shadow; keyboard focus draws a 2px trail-blue ring.
-- **Continue card:** trail-deep, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, translucent white for ahead) and a status chip.
+- **Continue card:** trail-deep, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, the same one as on the course map, also when the card reopens another lesson; translucent white for ahead) and a status chip.
 - **Lesson blockquote and tables:** mist fill, hairline rules, 12px corners on blockquotes.
 - **Code:** forest-ink ground with mist text, 8px corners, left-to-right inside the right-to-left page.
 
@@ -339,7 +339,7 @@ Confident forest pills, one per view as the way forward.
 The course page drawn as a trail. The route is measured, not drawn by hand: after layout, every marker (start dot, each stop, finish flag) reports its centre and a single SVG path is threaded through them with alternating sideways bulges, so it follows the real text heights and redraws on resize and after fonts load. A dashed sage line (3px) runs the whole length; a solid orange leg (4.5px) overlays it into every finished lesson's stop.
 - **Start:** 12px forest-ink dot labelled "התחלה" in Rubik.
 - **Done stop:** 28px ember circle with a white Rubik numeral; status "נעשה" in rust.
-- **Current stop:** 36px white circle, 3.5px trail-blue ring, blue numeral, blue halo; its row becomes the "you are here" card (white, 12px corners, hairline ring, resting shadow) with "אתם כאן · <status>" in blue and the primary pill.
+- **Current stop** (the one after the furthest finished lesson; opening a lesson doesn't move it): 36px white circle, 3.5px trail-blue ring, blue numeral, blue halo; its row becomes the "you are here" card (white, 12px corners, hairline ring, resting shadow) with "אתם כאן · <status>" in blue and the primary pill.
 - **Ahead stop:** 28px white circle with a 2px sage ring and a moss numeral; status in moss (amber-700 while waiting for a retry).
 - **Finish:** an orange pennant on an ink pole, labelled "סוף המסלול".
 - **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סימון כהושלם" / "ביטול הסימון" text button.
