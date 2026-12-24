@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v77</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v78</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -4481,7 +4481,7 @@ ${focus}
                 clearTimeout(window.app.retries[key]?.timer); // asked now - the scheduled try is not needed
 
                 const msgContainer = document.getElementById('chat-messages');
-                const typingId = 'typing-' + Date.now();
+                const typingId = `typing-${id}`; // the question's own id: several can be on their way at the same moment
                 window.app.putChatMessage(window.app.chatTypingHtml(id, typingId), slot);
 
                 // Stream the answer into the bubble: the first words land after about a second
