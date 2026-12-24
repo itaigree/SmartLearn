@@ -30,8 +30,15 @@ English and code inside Hebrew are isolated automatically: `watchDirection` runs
 screen, so text set with `textContent` or `innerHTML` needs no extra call. A paragraph, list item, heading, cell or
 button with no Hebrew reads left to right as a whole; give any other element whose whole text is one unit (a quiz
 option, a chat bubble, a toast) `data-bidi-unit`. Text from Gemini outside lessons marks code with backticks: render it
-with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Don't build markup that splits one English
-or code phrase across elements.
+with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Inside one English
+phrase or formula only plain formatting tags without attributes, and links without a class, are safe
+(`CO<sub>2</sub>`, `<b>TCP</b>/<b>IP</b>`); don't build markup that splits it across other elements.
+
+## Several windows at once
+A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
+`state.courses` and call `saveCoursesToStorage()`; it first merges in what another window saved (`mergeCourses`), in
+place, so course and lesson objects held across an `await` stay valid. Never write `smartlearn_courses` directly. A new
+list inside a course or lesson needs its own rule in `mergeCourses`, or one window's list replaces the other's whole.
 
 ## Calling Gemini
 Every request goes through `callGemini(job, prompt, options)`; `jobs` holds, per kind of request, which models come first
