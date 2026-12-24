@@ -218,7 +218,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v78</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v79</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -433,7 +433,7 @@
                     </div>
 
                     <div id="lesson-cut" class="max-w-[40rem] mx-auto mt-8 hidden bg-slate-50 border border-slate-200 rounded-xl p-4">
-                        <p class="text-sm text-slate-700">השיעור נקטע באמצע הכתיבה, גם בניסיון השני. אפשר לבקש שייכתב שוב מההתחלה.</p>
+                        <p class="text-sm text-slate-700">השיעור נקטע באמצע הכתיבה. אפשר לבקש שייכתב שוב מההתחלה. הטקסט הזה יישאר עד שהחדש יהיה מוכן.</p>
                         <button onclick="app.rewriteCutLesson()" class="mt-3 min-h-[44px] bg-brand-700 hover:bg-brand-900 text-paper px-5 py-2.5 rounded-full shadow-sm transition-colors text-sm font-medium">לכתוב שוב</button>
                     </div>
 
@@ -1205,7 +1205,8 @@
                 waiting().forEach(key => { if (!waitingBefore.has(key)) window.app.askedElsewhere.add(key); });
                 // A lesson another window finished first: its text stays, and the one still being written here is dropped
                 each((l, key) => {
-                    if (!l.contentData || !window.app.generations[key]) return;
+                    const gen = window.app.generations[key];
+                    if (!l.contentData || !gen || gen.rewrite === l.contentData.content) return;
                     delete window.app.generations[key];
                     window.app.clearRetry(key);
                 });
@@ -1255,7 +1256,7 @@
                     window.app.updateNotesCount(course);
                     window.app.syncLessonChat();
                     // Written in another window while this one was waiting for it
-                    if (course.syllabus[index].contentData && document.getElementById('lesson-nav').classList.contains('hidden')) window.app.renderLesson(course, index);
+                    if (course.syllabus[index].contentData && !window.app.generations[window.app.lessonKey(course.id, index)] && document.getElementById('lesson-nav').classList.contains('hidden')) window.app.renderLesson(course, index);
                 }
                 window.app.refreshProgress(course);
             },
@@ -2486,7 +2487,8 @@
             // --- Gemini API Call ---
             // options: { schema, maxOutputTokens, onText (enables streaming), retries, timeout, budget, maxModels, maxBusy, quiet, onCut }
             // quiet: work nobody asked for (a lesson written ahead, a quiz) - without a key it fails, and doesn't open the settings.
-            // onCut: called with the longest text when every try was cut in the middle. true: take it as it is, else it's an error.
+            // onCut: called when no try got to the end and at least one was cut in the middle, with the longest text. true: take it
+            // as it is, else it's an error.
             // timeout: how long one request may stay silent. budget: how long the whole call may take -
             // without it a key that is out of quota walks the entire model list and the UI waits minutes.
             callGemini: async (prompt, options = {}) => {
@@ -2533,6 +2535,7 @@
                 // Google can stop in the middle of a text (too long, blocked, or for no given reason). Another model usually
                 // gets to the end; two that didn't are enough, each is a request at full length.
                 let cuts = 0, cutText = '';
+                const takeCut = () => !!(cutText && onCut && onCut(cutText)); // also when the other models are busy or out of quota
                 const wasCut = (text, reason, model) => {
                     cuts++;
                     if (text.length > cutText.length) cutText = text;
@@ -2646,9 +2649,10 @@
                                 break;
                             }
                             lastError = e;
-                            if ([400, 401, 403].includes(e.status)) throw fail(e); // Bad key / unauthorized - fail immediately
-                            // No connection: other models won't help, so stop after this model's retries
-                            if (e instanceof TypeError && !navigator.onLine) throw fail(e);
+                            const over = [400, 401, 403].includes(e.status) // Bad key / unauthorized - fail immediately
+                                || (e instanceof TypeError && !navigator.onLine); // No connection: other models won't help
+                            if (over && takeCut()) return cutText;
+                            if (over) throw fail(e);
                             // No answer in time: go to the next model instead of asking this one again. A busy
                             // model is rarely free a second later, and a second wait on it can spend the whole
                             // budget before any other model is tried (a chat question once used its 45s that way).
@@ -2671,7 +2675,7 @@
                     // after a few of those instead of marching down a list that can hold dozens of models.
                     if (!window.app.unavailableModels.has(model) && ++failedModels >= maxModels) break;
                 }
-                if (cuts >= 2 && onCut && onCut(cutText)) return cutText;
+                if (takeCut()) return cutText;
                 throw fail(lastError || new Error("Unknown error"));
             },
 
@@ -3356,14 +3360,14 @@ ${JSON.stringify(p.lessons)}
                 window.app.showLessonLoading();
 
                 const gen = window.app.generations[window.app.lessonKey(course.id, lessonIndex)];
-                if (lesson.contentData) {
+                if (lesson.contentData && !gen?.rewrite) {
                     window.app.renderLesson(course, lessonIndex);
-                } else if (gen && !gen.stale) {
+                } else if (gen && (gen.rewrite || !gen.stale)) {
                     window.app.announce('השיעור נכתב עכשיו. הוא יופיע כאן תוך כמה שניות.');
                     // Already being written (e.g. user left and came back, or written ahead) - just re-attach to the stream
                     // (a stale one, written ahead before the latest note, is replaced by a new one instead)
                     gen.background = false; // the user is waiting for it now
-                    if (!lesson.requested) {
+                    if (!lesson.requested && !gen.rewrite) {
                         lesson.requested = true; // and it is now theirs: kept and retried if it fails
                         window.app.saveCoursesToStorage();
                     }
@@ -3449,12 +3453,27 @@ ${JSON.stringify(p.lessons)}
                 }, 2000);
             },
 
+            // Drawings (SVG) and formulas (MathML) keep only shapes, text and maths: nothing in them can load, link, run or
+            // animate, and no HTML can hide inside. A formula runs left to right.
+            drawingTags: /^(svg|g|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|math|mrow|mi|mn|mo|ms|mtext|mspace|msup|msub|msubsup|mfrac|msqrt|mroot|mover|munder|munderover|mtable|mtr|mtd|mpadded|mphantom|menclose|mfenced|mstyle|semantics)$/,
+            drawingAttrs: /^(d|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|dx|dy|points|width|height|viewbox|preserveaspectratio|transform|fill|fill-opacity|fill-rule|stroke|stroke-(width|opacity|dasharray|dashoffset|linecap|linejoin)|opacity|color|direction|font-(size|weight|family|style)|text-anchor|dominant-baseline|alignment-baseline|dir|role|aria-label|aria-hidden|display|mathvariant|open|close|separators|columnalign|rowalign|linethickness|notation|stretchy|fence|accent)$/,
+            cleanDrawings: (root) => root.querySelectorAll('svg, math').forEach(drawing => {
+                [drawing, ...drawing.querySelectorAll('*')].forEach(el => {
+                    if (!/svg|MathML/i.test(el.namespaceURI) || !window.app.drawingTags.test(el.localName)) return el.remove();
+                    for (const attr of [...el.attributes]) {
+                        if (!window.app.drawingAttrs.test(attr.name.toLowerCase()) || /url\s*\(|\\/i.test(attr.value)) el.removeAttribute(attr.name);
+                    }
+                });
+                if (drawing.localName === 'math') drawing.setAttribute('dir', 'ltr');
+            }),
+
             // Lesson HTML comes from the model: drop anything that could restyle or script the app,
             // and open links in a new tab instead of navigating away from the app
             sanitizeHtml: (html) => {
                 const tpl = document.createElement('template'); // inert: nothing loads or runs while we clean it
                 tpl.innerHTML = html;
-                tpl.content.querySelectorAll('script, style, link, meta, base, iframe, frame, object, embed, form, input, button, textarea, select, svg, math').forEach(el => el.remove());
+                tpl.content.querySelectorAll('script, style, link, meta, base, iframe, frame, object, embed, form, input, button, textarea, select').forEach(el => el.remove());
+                window.app.cleanDrawings(tpl.content);
                 tpl.content.querySelectorAll('*').forEach(el => {
                     for (const attr of [...el.attributes]) {
                         const name = attr.name.toLowerCase();
@@ -3575,20 +3594,22 @@ ${JSON.stringify(p.lessons)}
             },
 
             // background: written ahead while the user reads the previous lesson - no toast / notification
-            generateLesson: async (lessonIndex, course, background = false) => {
+            // rewrite: a new text for a lesson that has one (see rewriteCutLesson)
+            generateLesson: async (lessonIndex, course, background = false, rewrite = false) => {
                 const key = window.app.lessonKey(course.id, lessonIndex);
                 const currentLesson = course.syllabus[lessonIndex];
                 const quiet = background; // sent by itself while another lesson is read, also when it was asked for before
                 // A lesson the user asked for is saved as a request until it is written, so neither a failure
                 // nor closing the app loses it (see resumePending). Written ahead it stays a plain prefetch.
                 if (currentLesson.requested) background = false;
-                else if (!background) {
+                else if (!background && !rewrite) {
                     currentLesson.requested = true;
                     window.app.saveCoursesToStorage();
                 }
                 clearTimeout(window.app.retries[key]?.timer); // sent now - a scheduled retry is no longer needed
                 window.app.askedElsewhere.delete(key);
-                const gen = { text: '', background };
+                const before = rewrite ? currentLesson.contentData.content : null;
+                const gen = { text: '', background, rewrite: before };
                 window.app.generations[key] = gen;
                 // False once a newer generation of the same lesson took over (see startLesson) - this one is then ignored
                 const isCurrent = () => window.app.generations[key] === gen;
@@ -3627,7 +3648,9 @@ ${notes}` : ''}`;
 
                 try {
                     let cut = false; // most of a lesson is better than none: it is kept, marked, and can be written again
-                    const onCut = (text) => { cut = window.app.htmlToText(text).length >= 500; return cut; };
+                    // (a new text cut before the end of the one there is would only be worse)
+                    const enough = rewrite ? Math.max(500, window.app.htmlToText(before).length + 1) : 500;
+                    const onCut = (text) => { cut = window.app.htmlToText(text).length >= enough; return cut; };
                     const raw = await window.app.callGemini(prompt, { maxOutputTokens: 32768, onText, onCut, quiet });
                     window.app.syncCourses(); // another window may have written it first (then it is no longer current)
                     if (!isCurrent()) return;
@@ -3635,7 +3658,7 @@ ${notes}` : ''}`;
                         delete window.app.generations[key];
                         return;
                     }
-                    if (gen.stale || (!window.app.isViewingLesson(course.id, lessonIndex) && (course.notes || []).length > noted)) {
+                    if (!rewrite && (gen.stale || (!window.app.isViewingLesson(course.id, lessonIndex) && (course.notes || []).length > noted))) {
                         // A note was added (here or in another window) while this was written and nobody was reading it -
                         // write it again with the note
                         delete window.app.generations[key];
@@ -3648,6 +3671,10 @@ ${notes}` : ''}`;
 
                     currentLesson.contentData = { content, quiz: null };
                     if (cut) currentLesson.contentData.cut = true;
+                    if (rewrite) { // the place kept in the old text means nothing in this one
+                        window.app.forgetReadingPosition(course.id, lessonIndex);
+                        window.app.restorePending = null;
+                    }
                     delete currentLesson.requested;
                     window.app.clearRetry(key);
                     // Finished while the learner was elsewhere (written ahead, or lesson 1 after approving): it shows as
@@ -3670,6 +3697,11 @@ ${notes}` : ''}`;
                     if (!isCurrent()) return;
                     delete window.app.generations[key];
                     console.error("Lesson generation failed", error);
+                    if (rewrite) { // back to the text there is
+                        if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.renderLesson(course, lessonIndex);
+                        window.app.showToast(`שיעור ${lessonIndex + 1} לא נכתב מחדש, והטקסט הקודם נשאר. ${window.app.errorText(error, 'אפשר לנסות שוב.')}`, 7000);
+                        return;
+                    }
                     if (currentLesson.requested) window.app.scheduleRetry(key, error, () => window.app.retryLesson(course.id, lessonIndex));
                     if (window.app.isViewingLesson(course.id, lessonIndex)) window.app.showLessonError(error, key);
                     else window.app.refreshSyllabusIfOpen(course);
@@ -3717,13 +3749,13 @@ ${notes}` : ''}`;
                 window.app.prefetchNextLesson(course, lessonIndex);
             },
 
-            // The button under a lesson that was cut in the middle
+            // The button under a lesson that was cut in the middle. The text there is stays saved until the new one is
+            // ready, so a failure (or closing the app meanwhile) loses nothing
             rewriteCutLesson: () => {
-                const course = window.app.getCurrentCourse();
                 const index = window.app.state.currentLessonIndex;
-                window.app.forgetReadingPosition(course.id, index);
-                course.syllabus[index].contentData = null;
-                window.app.startLesson(index); // saves, and asks for it like any lesson not written yet
+                window.app.saveReadingPosition(); // to come back to if it fails
+                window.app.generateLesson(index, window.app.getCurrentCourse(), false, true);
+                window.app.startLesson(index); // shows it being written
             },
 
             // While the user reads a lesson, write the next one so it's ready when they get there (one ahead only)
@@ -4313,6 +4345,7 @@ ${lessonText}
                 const blocks = window.app.lessonBlocks();
                 // Only a lesson that is written, shown and not finished (a finished one reopens at its start)
                 if (!lesson || !lesson.contentData || lesson.completed || !blocks.length) return;
+                if (window.app.generations[window.app.lessonKey(course.id, s.currentLessonIndex)]) return; // being written again
                 const area = document.getElementById('lesson-scroll-area');
                 const areaTop = area.getBoundingClientRect().top;
                 let a = blocks.findIndex(el => el.getBoundingClientRect().bottom > areaTop + 8);
@@ -5122,9 +5155,16 @@ ${history ? `השיחה עד עכשיו:\n${history}\n` : ''}${focus ? `הלומ
             // being streamed, with no closing ```, runs to the end. Nothing inside code is read as bold.
             chatFormat: (text) => {
                 const esc = window.app.escapeHtml;
+                const bold = (t) => t
+                    .replace(/\*\*\*(?=[^\s*])([^*\n]+?)\*\*\*(?!\*)/g, '<b>$1</b>')
+                    // The letters of an acronym: **H**yper**T**ext, HTTP**S**
+                    .replace(/(^|[^\w)\]*])\*\*([A-Za-z]{1,3})\*\*(?=[A-Za-z])/g, '$1<b>$2</b>')
+                    .replace(/([A-Za-z])\*\*([A-Z])\*\*(?=[a-z]|[^\w*(]|$)/g, '$1<b>$2</b>')
+                    .replace(/(^|[\sא-ת])\*\*(?=[^\s*])([^*\n]+?)\*\*(?=\()/g, '$1<b>$2</b>') // **DNS**(מערכת שמות)
+                    .replace(/(^|[^\w)\]*]|[\w)\]](?=\*\*[א-ת]))\*\*(?=[^\s*])(.+?)\*\*(?![\w*(])/g, '$1<b>$2</b>'); // (not x**2 + y**2)
                 const inline = (t) => t.split(/(`[^`\n]+`)/).map(part => /^`[^`\n]+`$/.test(part)
                     ? `<code>${esc(part.slice(1, -1))}</code>`
-                    : esc(part).replace(/(^|[^\w)\]*])\*\*(?=[^\s*])(.+?)\*\*(?![\w*(])/g, '$1<b>$2</b>')).join(''); // (not x**2 + y**2)
+                    : bold(esc(part))).join('');
                 return String(text).split(/(```[\s\S]*?(?:```|$))/).map(part => part.startsWith('```')
                     ? `<pre dir="ltr"><code>${esc(part.replace(/^```[\w+.-]*[^\S\n]*\n?/, '').replace(/```$/, '').replace(/\n$/, ''))}</code></pre>`
                     : inline(part)).join('')
