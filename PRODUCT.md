@@ -56,7 +56,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - Optional quiz per lesson that does not affect progress.
 - Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards, written from anywhere in a lesson (a button in the bottom bar), at its end, or from the course map.
-- Full screen while reading: a tap on the lesson hides everything but the lesson, and another tap brings it back.
+- Full screen while reading: a tap on the lesson hides everything but the lesson, and another tap brings it back. The end of the lesson has its own next-lesson button, so moving on doesn't need the bars.
 - Courses can be reordered on the dashboard.
 - Settings hold defaults for new courses, and the look: light, dark, or the device's setting (the default).
 
