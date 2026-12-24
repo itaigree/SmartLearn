@@ -45,7 +45,10 @@ Every request goes through `callGemini(job, prompt, options)`; `jobs` holds, per
 and how much they think. Chat and quizzes run on flash-lite and lessons and the syllabus on flash, because a free key allows
 each flash model only about 20 requests a day (flash-lite: about 500). Pass `system: teacherSystem(course)` for anything a
 learner reads. Always send a thinking level: left out, a model thinks at length and sends nothing meanwhile. Models refuse
-some levels (3.7 flash and later: `minimal`), so check Google's table before changing one. Only `finishReason: STOP` is a whole answer.
+some levels (3.7 flash and later: `minimal`), so check Google's table before changing one. Only `finishReason: STOP` is a whole answer:
+anything else is tried on one more model, and `onCut` then decides whether the longest text is worth keeping (a lesson is
+kept and marked `cut`, with a button to write it again). Pass `quiet` for work the learner didn't ask for, so a missing key
+doesn't open the settings over what they are reading.
 
 ## Fonts
 Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
