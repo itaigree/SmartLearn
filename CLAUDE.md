@@ -61,6 +61,14 @@ On every change, bump the version in **both** places, keeping them equal:
 - `sw.js`: `CACHE_NAME = 'smartlearn-cache-vN'`
 - `index.html` header: `<span ...>vN</span>` next to "SmartLearn"
 
+## Pull requests: where the project stands
+Everything reaches `main` through a pull request, and its description starts with the four Hebrew lines of
+`.github/pull_request_template.md`: `מצב` (where the project stands once this is merged), `ממך` (`כלום`, or one `- [ ]` per
+thing only the owner can do), `החלטה` (`אין`, or the question, the options and your recommendation) and `הצעד הבא`. The
+owner reads them on his phone, so keep them short, plain and true; the repo is public, so no keys or private details.
+`main` requires the `pr-status` check (`.github/workflows/pr-status.yml`), which fails until they are filled in. If it
+fails, fix the description: the check runs again by itself. Never go around it.
+
 ## appdash - the project dashboard
 
 This project has a row on a dashboard in Claude that its owner reads on his
