@@ -33,15 +33,16 @@ jobs:
           const EXAMPLE = [
             '**מצב:** <where the project stands once this is merged, one line in Hebrew>',
             '**ממך:** כלום   (or, on the lines below it, one "- [ ] ..." per thing only the owner can do)',
-            '**החלטה:** אין   (or the question, the options and your recommendation)',
+            '**החלטה:** אין   (or the question, with its question mark, the options and your recommendation)',
             '**הצעד הבא:** <what happens next, one line>',
           ].join('\n');
 
           // The placeholders of the example above, and lines holding nothing but "...", TODO or TBD
-          const PLACEHOLDER = /<where the project stands|<what happens next|\(or, on the lines below|\(or the question, the options|^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s*)?(?:\.{3}|…|TODO|TBD)\s*$/m;
-          const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+          const PLACEHOLDER = /<where the project stands|<what happens next|\(or, on the lines below|\(or the question, with its|^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s*)?(?:\.{3}|…|TODO|TBD)\s*$/m;
+          const LONG = ['ממך', 'החלטה'];
           const BOX = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S/m;
-          const NOTHING = /^(?:[-*+] )?[*_]*(?:כלום|אין)[*_]*\s*(?:[.!,;(–—-].*)?$/;
+          const NOTHING = /^(?:[-*+] )?[*_]*(?:כלום|אין)[*_]*[ \t]*(?:[.!,;(–—-].*)?$/;
+          const DECIDED = /^(?:[-*+] )?[*_]*הוחלט/;
           // "**מצב:** text", "**מצב**: text" or "מצב: text" at the start of a line, also in a list or a quote
           const FIELD = new RegExp('^\\s*(?:[-*+>]\\s+)?(?:\\*\\*)?(' + FIELDS.join('|') + ')(?:\\*\\*)?\\s*:(?:\\*\\*)?[ \\t]*(.*)$');
 
@@ -67,14 +68,13 @@ jobs:
               .replace(/^```[\s\S]*?^```/gm, '').replace(/^(?:🤖 Generated with|https:\/\/claude\.ai\/code\/).*$/gmu, '').split('\n');
             const found = {};
             let current = null;
-            lines.forEach((line, i) => {
+            lines.forEach(line => {
               const m = line.match(FIELD);
               if (m && !(m[1] in found)) { current = m[1]; found[current] = [m[2]]; return; }
-              // A heading or a rule ends the field, and so does a blank line once it has text, unless a list follows
+              // A heading or a rule ends the field. So does a blank line after its text, except in the two fields that can be long
               if (/^\s*(#{1,6}\s|---+\s*$)/.test(line)) current = null;
               else if (current && line.trim()) found[current].push(line);
-              else if (current && found[current].some(l => l.trim())
-                && !LIST_ITEM.test(lines.slice(i).find(l => l.trim()) || '')) current = null;
+              else if (current && !LONG.includes(current) && found[current].some(l => l.trim())) current = null;
             });
             return Object.fromEntries(Object.entries(found).map(([f, text]) => [f, text.join('\n').trim()]));
           }
@@ -87,6 +87,10 @@ jobs:
             if (!/[א-ת]/.test(status['מצב'])) problems.push('"מצב" must be in Hebrew');
             if (!NOTHING.test(status['ממך']) && !BOX.test(status['ממך'])) {
               problems.push('"ממך" must be כלום, or a list with one "- [ ] ..." per thing the owner has to do');
+            }
+            // The page the owner reads has to tell an open question from none
+            if (!NOTHING.test(status['החלטה']) && !DECIDED.test(status['החלטה']) && !status['החלטה'].includes('?')) {
+              problems.push('"החלטה" must be אין, or a question that ends with a question mark, or "הוחלט: ..."');
             }
             return problems;
           }
