@@ -5,3 +5,13 @@ A single-file PWA (`index.html` + `sw.js`) that builds personal courses with the
 Tailwind and the Font Awesome icons are compiled into `index.html`. After changing classes or icons: `npm install` (once), then `npm run build`. `npm run check` fails if the compiled CSS is out of date.
 
 The fonts (Assistant, Rubik, Suez One) are served from `fonts/` under the SIL Open Font License (`fonts/OFL.txt`).
+
+## Visit count
+
+The published site counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/): free, no
+cookies, nothing stored on the device. It uses the Cloudflare site registered for `itaigree.github.io`, which all the
+apps on that address share; Cloudflare tells them apart by path (`/SmartLearn/`). Each visit sends the page address, the
+referrer, the browser and device and the load timings. Nothing about courses, chats or the Gemini key is sent.
+
+The token is at the bottom of `index.html` (it isn't a secret). To turn the count off, set it to `''`. Local runs and
+copies on other sites aren't counted, and ad blockers block the counter, so real visits are somewhat higher.
