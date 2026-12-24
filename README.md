@@ -15,3 +15,7 @@ referrer, the browser and device and the load timings. Nothing about courses, ch
 
 The token is at the bottom of `index.html` (it isn't a secret). To turn the count off, set it to `''`. Local runs and
 copies on other sites aren't counted, and ad blockers block the counter, so real visits are somewhat higher.
+
+## Pull requests
+
+`main` changes only through pull requests. Each description starts with four Hebrew lines that say where the project stands (`.github/pull_request_template.md`), and GitHub refuses the merge until they are filled in.
