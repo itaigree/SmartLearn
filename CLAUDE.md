@@ -30,8 +30,25 @@ English and code inside Hebrew are isolated automatically: `watchDirection` runs
 screen, so text set with `textContent` or `innerHTML` needs no extra call. A paragraph, list item, heading, cell or
 button with no Hebrew reads left to right as a whole; give any other element whose whole text is one unit (a quiz
 option, a chat bubble, a toast) `data-bidi-unit`. Text from Gemini outside lessons marks code with backticks: render it
-with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Don't build markup that splits one English
-or code phrase across elements.
+with `richText` (quiz) or `chatFormat` (tutor), which turn it into `<code>`. Inside one English
+phrase or formula only plain formatting tags without attributes, and links without a class, are safe
+(`CO<sub>2</sub>`, `<b>TCP</b>/<b>IP</b>`); don't build markup that splits it across other elements.
+
+## Several windows at once
+A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
+`state.courses` and call `saveCoursesToStorage()`; it first merges in what another window saved (`mergeCourses`), in
+place, so course and lesson objects held across an `await` stay valid. Never write `smartlearn_courses` directly. A new
+list inside a course or lesson needs its own rule in `mergeCourses`, or one window's list replaces the other's whole.
+
+## Calling Gemini
+Every request goes through `callGemini(job, prompt, options)`; `jobs` holds, per kind of request, which models come first
+and how much they think. Chat and quizzes run on flash-lite and lessons and the syllabus on flash, because a free key allows
+each flash model only about 20 requests a day (flash-lite: about 500). Pass `system: teacherSystem(course)` for anything a
+learner reads. Always send a thinking level: left out, a model thinks at length and sends nothing meanwhile. Models refuse
+some levels (3.7 flash and later: `minimal`), so check Google's table before changing one. Only `finishReason: STOP` is a whole answer:
+anything else is tried on one more model, and `onCut` then decides whether the longest text is worth keeping (a lesson is
+kept and marked `cut`, with a button to write it again). Pass `quiet` for work the learner didn't ask for, so a missing key
+doesn't open the settings over what they are reading.
 
 ## Fonts
 Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
