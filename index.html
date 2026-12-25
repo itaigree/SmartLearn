@@ -121,6 +121,7 @@
         .lesson-content ol { list-style-type: decimal; padding-right: 1.5rem; margin-bottom: 1.1rem; color: var(--trail-ink); font-size: 1.125rem; line-height: 1.7; }
         .lesson-content blockquote { background: var(--slate-100); border: 1px solid var(--slate-200); padding: 0.875rem 1rem; margin-bottom: 1.1rem; border-radius: 0.75rem; }
         .lesson-content blockquote p:last-child { margin-bottom: 0; }
+        #lesson-content { overflow: clip; overflow-clip-margin: 8px; } /* nothing in a lesson lies over the quiz or the buttons after it */
         .lesson-content a[href] { text-decoration: underline; text-underline-offset: 4px; }
         .lesson-content mark { background: var(--slate-200); color: inherit; }
         /* High contrast drops the fill that marks the chosen look in the settings */
@@ -207,11 +208,11 @@
             body > .fixed, #app-header, #lesson-header, #lesson-bar, #lesson-nav, #lesson-streaming, #lesson-cut button, #chat-panel, #selection-bar, #reading-exit, #quiz-reset-btn, .resume-mark { display: none !important; }
             body #reading-title { display: block !important; }
             .lesson-content, #reading-title, #quiz-section, #lesson-cut { max-width: none; }
+            #lesson-content { overflow: visible; }
             .lesson-content pre { background: none !important; color: var(--trail-ink) !important; border: 1px solid var(--slate-300); box-shadow: none !important; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
             .lesson-content table { display: table; overflow: visible; margin-inline: 1px; }
             /* A wide table can't be scrolled here: its cells give way, also the English kept on one line (isolateLatin) */
             .lesson-content th, .lesson-content td { overflow-wrap: anywhere; }
-            .lesson-content .fits-paper :is(th, td) { overflow-wrap: break-word; } /* whole words (fitTables) */
             .lesson-content th bdi, .lesson-content td bdi { white-space: normal !important; }
             .lesson-content h2, .lesson-content h3, #reading-title { break-after: avoid; }
             /* The route is drawn for the screen; from a phone, where the map is longer, it would go on past the flag */
@@ -219,6 +220,7 @@
             [data-trail-point] { print-color-adjust: exact; -webkit-print-color-adjust: exact; } /* the number of a finished lesson is light on colour */
             .lesson-content tr, .lesson-content blockquote, .lesson-content svg, .formula-block, #quiz-container > *, #lessons-list > * { break-inside: avoid; }
         }
+        @media print and (min-width: 600px) { .lesson-content .fits-paper :is(th, td) { overflow-wrap: break-word; } } /* whole words (fitTables) */
     </style>
     <!-- Light or dark, set before the first paint so a dark phone never flashes white: the choice in Settings
          (smartlearn_theme: light or dark), else the device's own setting, followed while the app is open.
@@ -971,8 +973,8 @@
 
                 // A syllabus waiting for approval, and a syllabus request that hasn't succeeded yet, survive the app being closed
                 window.app.storedPending = localStorage.getItem('smartlearn_pending_course');
-                try { window.app.state.pendingCourse = JSON.parse(window.app.storedPending); } catch (e) {}
-                try { window.app.courseRequest = JSON.parse(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
+                try { window.app.state.pendingCourse = window.app.readJson(window.app.storedPending); } catch (e) {}
+                try { window.app.courseRequest = window.app.readJson(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
                 window.app.refused().forEach(key => {
                     if (key !== 'course' && !window.app.state.courses.some(c => key.includes(c.id))) return window.app.setRefused(key, false); // its course was deleted
                     window.app.retries[key] = { fails: 1, wait: 'blocked', hold: { until: Infinity, key: window.app.getApiKey() }, error: new Error('Gemini סירב לטפל בבקשה הזאת.') };
@@ -986,6 +988,7 @@
                 history.replaceState(was || window.app.historyEntry(), '', location.pathname);
                 window.addEventListener('popstate', window.app.onPopState);
                 window.app.syncChatPanel();
+                window.app.phoneLayout = window.app.isPhoneLayout();
                 window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.onLayoutChange);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
@@ -1208,12 +1211,17 @@
             // Ids are written into onclick handlers. The app's own are plain; one from a doctored backup file can be code
             plainId: (id) => String(id).replace(/[^\w-]/g, '_'),
 
+            // For everything that comes from a file or from storage: a key named __proto__ would turn into the object's
+            // hidden parent when it is copied, and what is under it would pass every check that looks at the object itself
+            readJson: (json) => JSON.parse(json, (k, v) => k === '__proto__' ? undefined : v),
+
             parseCourses: (json) => {
-                const courses = JSON.parse(json);
+                const courses = window.app.readJson(json);
                 courses.forEach(course => {
                     course.id = window.app.plainId(course.id);
                     course.syllabus.forEach((l, i) => {
                         if (l.completed === undefined) l.completed = i < (course.progress || 0);
+                        if (Array.isArray(l.chat)) l.chat.forEach(e => { if (e) e.id = window.app.plainId(e.id); });
                     });
                     window.app.updateProgress(course);
                 });
@@ -1448,7 +1456,7 @@
             // One on another topic is that window's own: the one waiting here stays.
             syncPending: (before, after) => {
                 const p = window.app.state.pendingCourse;
-                const pending = JSON.parse(after);
+                const pending = window.app.readJson(after);
                 if (p && (pending ? pending.topic !== p.topic : before !== JSON.stringify(p))) return;
                 window.app.state.pendingCourse = pending;
                 window.app.storedPending = after;
@@ -1658,7 +1666,7 @@
                 if (!file) return;
                 let data;
                 try {
-                    data = JSON.parse(await file.text());
+                    data = window.app.readJson(await file.text());
                 } catch (err) {
                     window.app.showToast('הקובץ הזה לא נראה כמו גיבוי של SmartLearn');
                     return;
@@ -1872,7 +1880,7 @@
 
             downloadReminderIcs: (scope) => {
                 const r = window.app.readReminder(scope);
-                const esc = (t) => t.replace(/[\\,;]/g, c => '\\' + c).replace(/\n/g, '\\n');
+                const esc = (t) => t.replace(/[\\,;]/g, c => '\\' + c).replace(/\r\n?|\n/g, '\\n');
                 // iCalendar lines are limited to 75 bytes; longer ones continue on a line starting with a space
                 const encoder = new TextEncoder();
                 const fold = (line) => {
@@ -3973,13 +3981,13 @@ ${JSON.stringify(p.lessons)}
             // A line that is only the comment also wraps at the block's edge, so the start of the sentence, on its
             // right, is on screen and not past the edge of the sideways scroll.
             isolateCodeComments: (root) => {
-                const nodes = [];
+                const nodes = new Set(); // code inside code comes up twice
                 [...(root.matches('pre') ? [root] : []), ...root.querySelectorAll('pre')].forEach(pre => {
                     const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT, {
                         acceptNode: (n) => (/[א-ת]/.test(n.nodeValue) && !n.parentElement.closest('bdi'))
                             ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
                     });
-                    while (walker.nextNode()) nodes.push(walker.currentNode);
+                    while (walker.nextNode()) nodes.add(walker.currentNode);
                 });
                 nodes.forEach(node => {
                     const frag = document.createDocumentFragment();
@@ -4876,7 +4884,8 @@ ${notes}
                     if (tag === 'CODE') return '`' + code(n) + '`';
                     if (tag === 'BR') return '\n';
                     if (tag === 'A' && n.getAttribute('href')) return `[${inner.trim()}](${n.getAttribute('href')})`;
-                    return isBlock(n) || /^t(ext|span)$/.test(tag) ? ` ${inner} ` : inner; // paragraphs in a table cell, labels in a drawing
+                    // Paragraphs in a table cell, labels in a drawing (a tspan with a place of its own is another line, not an index)
+                    return isBlock(n) || tag === 'text' || (tag === 'tspan' && (n.hasAttribute('x') || n.hasAttribute('y'))) ? ` ${inner} ` : inner;
                 }).join('');
                 const indent = (text, width) => text.replace(/\n/g, `\n${' '.repeat(width)}`);
                 // A list item can hold a list, code or paragraphs of its own: those go under it, indented
@@ -4899,7 +4908,8 @@ ${notes}
                     let run = []; // text and formatting between two blocks: one paragraph
                     const flush = () => { out.push(inline({ childNodes: run }).trim()); run = []; };
                     for (const n of node.childNodes) {
-                        if (!isBlock(n) && !(n.nodeType === Node.ELEMENT_NODE && n.querySelector(blockTags))) { run.push(n); continue; }
+                        // (a link around a paragraph stays a link)
+                        if (!isBlock(n) && !(n.nodeType === Node.ELEMENT_NODE && n.tagName !== 'A' && n.querySelector(blockTags))) { run.push(n); continue; }
                         flush();
                         const tag = n.tagName;
                         if (/^H[1-6]$/.test(tag)) out.push('#'.repeat(Math.min(6, Math.max(2, +tag[1]) + lower)) + ' ' + inline(n).trim());
@@ -5302,7 +5312,11 @@ ${notes}
                     inside.selectNodeContents(pre);
                     if (range.compareBoundaryPoints(Range.START_TO_START, inside) > 0) inside.setStart(range.startContainer, range.startOffset);
                     if (range.compareBoundaryPoints(Range.END_TO_END, inside) < 0) inside.setEnd(range.endContainer, range.endOffset);
-                    if (words(inside) && words(inside) === words(range)) return inside.toString().replace(/^(\s*\n)+|\s+$/g, '');
+                    if (words(inside) && words(inside) === words(range)) {
+                        const part = inside.cloneContents();
+                        part.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+                        return part.textContent.replace(/^(\s*\n)+|\s+$/g, '');
+                    }
                 }
                 let text = sel.toString();
                 if (before || after) {
@@ -5476,7 +5490,9 @@ ${notes}
             // Turned to a width with the sidebar, or back: an open sheet closes, and its history entry goes with it
             // (under a dialog, once that closes: see onPopState)
             onLayoutChange: () => {
-                if (window.matchMedia('print').matches) return; // a page is wider than a phone, but the screen didn't change
+                const phone = window.app.isPhoneLayout();
+                if (window.matchMedia('print').matches || phone === window.app.phoneLayout) return; // to a page and back: the screen didn't change
+                window.app.phoneLayout = phone;
                 document.getElementById('chat-panel').classList.add('translate-y-full');
                 window.app.syncChatPanel();
                 if (history.state?.modal === 'sheet') history.back();
@@ -5924,11 +5940,11 @@ ${focus}
 
             // The dots while an answer is on its way. typingId: for the bubble the answer streams into
             chatTypingHtml: (id, typingId = '') => `
-                <div ${typingId ? `id="${typingId}" ` : ''}data-answer="${window.app.escapeHtml(id)}" data-waiting class="flex items-start gap-2">
+                <div ${typingId ? `id="${window.app.escapeHtml(typingId)}" ` : ''}data-answer="${window.app.escapeHtml(id)}" data-waiting class="flex items-start gap-2">
                     <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                     </div>
-                    <div ${typingId ? `id="${typingId}-body" ` : ''}class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1" role="img" aria-label="המורה כותב תשובה">
+                    <div ${typingId ? `id="${window.app.escapeHtml(typingId)}-body" ` : ''}class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1" role="img" aria-label="המורה כותב תשובה">
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce"></div>
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.1s"></div>
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.2s"></div>
