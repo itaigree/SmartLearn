@@ -258,7 +258,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v88</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v89</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -354,6 +354,15 @@
                     <p id="syllabus-meta" class="relative mt-2 font-num text-sm font-medium text-trail-moss"></p>
                     <!-- Back to where the learner stopped in this course (renderCourseContinue) -->
                     <div id="course-continue" class="hidden relative mt-4 max-w-md"></div>
+                    <!-- Notes for the rest of the course, as at the end of a lesson; it shows the latest one (updateNotesCount) -->
+                    <button id="course-notes-btn" onclick="app.openNotesModal()" class="relative mt-3 w-full max-w-md min-h-[44px] px-5 py-3 flex items-center gap-3 text-right rounded-2xl bg-paper border border-trail-ink text-trail-ink hover:bg-brand-50 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">
+                        <i class="fa-solid fa-pen-to-square text-lg shrink-0" aria-hidden="true"></i>
+                        <span class="flex-1 min-w-0">
+                            <span class="block font-semibold leading-snug">הערות להמשך הקורס</span>
+                            <span id="syllabus-notes-latest" data-bidi-unit class="mt-0.5 text-sm text-trail-moss leading-snug line-clamp-2"></span>
+                        </span>
+                        <span id="syllabus-notes-count" class="hidden text-xs font-bold bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 shrink-0"></span>
+                    </button>
                     <!-- The trail's info board: what the course knows about the learner; every lesson is written from this -->
                     <section class="relative mt-4 max-w-md rounded-xl overflow-hidden bg-paper shadow-sm ring-1 ring-brand-100">
                         <h3 class="bg-trail-board text-white font-num text-xs font-semibold px-3 py-1.5">על המסלול</h3>
@@ -364,13 +373,6 @@
                             <dd id="syllabus-persona" class="font-semibold text-trail-ink"></dd>
                             <dt class="text-trail-moss">התקדמות</dt>
                             <dd id="syllabus-progress-text" class="font-semibold text-trail-ink"></dd>
-                            <dt id="syllabus-notes-term" class="text-trail-moss pt-2.5">הערות</dt>
-                            <dd>
-                                <button onclick="app.openNotesModal()" class="w-full min-h-[44px] -my-0.5 py-2 text-right rounded-lg hover:bg-brand-50 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue">
-                                    <span id="syllabus-notes-latest" class="block text-trail-ink line-clamp-2"></span>
-                                    <span id="syllabus-notes-label" class="block mt-0.5 font-semibold text-trail-ink underline underline-offset-4 decoration-trail-sage"></span>
-                                </button>
-                            </dd>
                             <dt id="syllabus-questions-term" class="hidden text-trail-moss pt-2.5">שאלות</dt>
                             <dd id="syllabus-questions-row" class="hidden">
                                 <button onclick="app.openQuestionsModal()" class="w-full min-h-[44px] -my-0.5 py-2 text-right rounded-lg hover:bg-brand-50 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue">
@@ -2023,17 +2025,13 @@
             updateNotesCount: (course) => {
                 const notes = course.notes || [];
                 const n = notes.length;
-                // The course page shows the latest note itself: proof that the course listens
-                const latest = document.getElementById('syllabus-notes-latest');
-                latest.textContent = n ? `"${notes[n - 1].text}"` : 'אין הערות עדיין. אפשר להוסיף בכל שלב, והשיעורים הבאים יתחשבו בהן.';
-                latest.classList.toggle('text-slate-900', n > 0);
-                latest.classList.toggle('text-slate-600', n === 0);
-                window.app.isolateLatin(latest);
-                document.getElementById('syllabus-notes-term').textContent = n ? `הערות (${n})` : 'הערות';
-                document.getElementById('syllabus-notes-label').textContent = 'הוספת הערה';
-                const badge = document.getElementById('lesson-notes-count');
-                badge.textContent = n;
-                badge.classList.toggle('hidden', n === 0);
+                // The button on the course page shows the latest note itself: proof that the course listens
+                document.getElementById('syllabus-notes-latest').textContent = n ? `"${notes[n - 1].text}"` : 'מה לשנות בשיעורים הבאים? כותבים כאן.';
+                ['syllabus-notes-count', 'lesson-notes-count'].forEach(id => {
+                    const badge = document.getElementById(id);
+                    badge.textContent = n;
+                    badge.classList.toggle('hidden', n === 0);
+                });
             },
 
             saveCourseNote: (e) => {
