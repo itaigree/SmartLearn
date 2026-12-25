@@ -1,7 +1,8 @@
 name: CSS check
 
-# index.html carries generated CSS (the Tailwind classes and icons it uses). This fails when classes or
-# icons changed without running npm run build, which would leave them unstyled on the live site.
+# index.html carries generated parts: the CSS of the classes and icons it uses, and the list of scripts the browser may
+# run. This fails when index.html changed without running npm run build, which would leave things unstyled on the live
+# site, or the app blank.
 on:
   push:
   pull_request:

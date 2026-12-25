@@ -2,17 +2,19 @@
 
 Single-file PWA (`index.html` + `sw.js`) that builds personal courses with the Google Gemini API.
 
-## Building the CSS
-Two generated blocks in `index.html`'s head hold all the CSS the page doesn't write by hand; nothing is
-compiled in the browser and no CSS framework is fetched. `build.js` fills them:
+## Building the page
+Three generated parts of `index.html`'s head are filled by `build.js`; nothing is compiled in the browser and no CSS framework
+is fetched:
 - `<style id="tailwind">`: the Tailwind classes used in `index.html`, compiled with `tailwind.config.js`.
 - `<style id="icons">`: the Font Awesome Free icons used in `index.html`, as CSS masks from the package's SVGs.
+- The `Content-Security-Policy` tag: what the page may run and contact (see below).
 
 Rules:
 - Once per checkout: `npm install`
-- After adding or changing classes or icons in `index.html`, or editing `tailwind.config.js`: `npm run build`
-- Before every commit: `npm run check` (fails if a block is out of date). Never edit the blocks by hand.
-  GitHub runs the same check on every push and pull request (`.github/workflows/css-check.yml`).
+- After **any** change in `index.html` or `tailwind.config.js`: `npm run build`. A script that was changed without it does not run
+  at all, and the app opens blank.
+- Before every commit: `npm run check` (fails if a part is out of date). Never edit them by hand.
+  GitHub runs the same check on every push and pull request (`.github/workflows/css-check.yml`). Never merge while it is red.
 - Class names must appear whole in the source (no `'bg-' + color`), or the build can't see them.
 - Colours live only in `tailwind.config.js`. Use utilities in markup (`fill-trail-orange`, `stroke-trail-sage` on SVG,
   also in SVG built by JS) and `var(--trail-*)` / `var(--slate-*)` in the hand-written CSS. No hex or rgb() literals except
@@ -24,6 +26,15 @@ Rules:
   stay dark at night (`trail-deep`, `trail-board`). Check a change in both themes (Settings > מראה, or the device's mode).
 - Write each icon as its style and name together, `<i class="fa-solid fa-xmark">` (or `fa-regular` /
   `fa-brands`), so the build finds the pair. Any icon in Font Awesome Free 6.4.0 works, including old alias names.
+
+## What the page may run and contact
+Text from Gemini and from backup files goes on screen as HTML, and twice something in it could run code. So the browser runs only the
+scripts and the `on...=""` handlers written in `index.html`, which the build lists by fingerprint (`pageRules` in `build.js`).
+- A handler is the same text every time. A value goes in a `data-` attribute: `data-index="${i}" onclick="app.startLesson(+this.dataset.index)"`.
+  The build stops at a handler with `${...}` in it. No attributes on `<script>`, no `eval`, no `javascript:` links.
+- The page contacts only Gemini's models and the visit counter, and shows images only from its own site. A new address goes in `pageRules`.
+- This is the second line of defence. Cleaning (`cleanTree`, `escapeHtml`, `readJson`) stays the first: browsers from before 2022
+  get only the list of addresses, and code that does run could still open another page.
 
 ## Hebrew with English and code
 English and code inside Hebrew are isolated automatically: `watchDirection` runs `isolateLatin` on everything put on

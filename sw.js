@@ -1,14 +1,16 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v87';
+const CACHE_NAME = 'smartlearn-cache-v88';
 // The Hebrew and Latin fonts are cached on install, so lessons read offline keep their type from the first launch.
 // The Latin Extended files are cached the first time a page needs them, by the same-origin handler below.
 const fontsToCache = ['assistant', 'rubik', 'suez-one'].flatMap(f => [`./fonts/${f}-hebrew.woff2`, `./fonts/${f}-latin.woff2`]);
+const NETWORK_WAIT = 3000; // milliseconds
 const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.png', './icon-trail-512.png', './icon-trail-badge.png', ...fontsToCache];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+    // 'reload': from the site itself, not from the browser's own cache, which may still hold the version before
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache.map(url => new Request(url, { cache: 'reload' }))))
   );
 });
 
@@ -31,19 +33,30 @@ self.addEventListener('fetch', event => {
 
   // Let API calls (e.g. Gemini) and anything else from other origins go straight to the network
   if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response && response.status === 200 && response.type === 'basic') {
-            const responseToCache = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseToCache));
-        }
-        return response;
-      })
-      // Offline, a link into the app (a reminder's or a notification's ?open=...) gets the page itself, which reads the link
-      .catch(() => caches.match(event.request).then(cached => cached
-        || (event.request.mode === 'navigate' ? caches.match('./') : undefined) || Response.error()))
-  );
+  const request = event.request;
+  // Offline, a link into the app (a reminder's or a notification's ?open=...) gets the page itself, which reads the link
+  const saved = async () => {
+    const cache = await caches.open(CACHE_NAME);
+    return await cache.match(request) || (request.mode === 'navigate' ? await cache.match('./') : undefined);
+  };
+  const load = async () => {
+    const response = await fetch(request);
+    if (response && response.status === 200 && response.type === 'basic') {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {}));
+    }
+    return response;
+  };
+  event.respondWith((async () => {
+    // A font file never changes under the same name, so the saved one will do
+    if (url.pathname.endsWith('.woff2')) return await saved() || load();
+    // From the network, so that an update shows at once. A connection can also be up and answer nothing: after a while
+    // the saved copy opens, and an answer that still comes is saved for the next time
+    const loading = load().catch(() => null);
+    event.waitUntil(loading);
+    const answer = await Promise.race([loading, new Promise(resolve => setTimeout(resolve, NETWORK_WAIT))]);
+    return answer || await saved() || await loading || Response.error();
+  })());
 });
 
 // Clicking a "ready" notification brings the app to the front and opens the syllabus / lesson
