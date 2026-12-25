@@ -40,9 +40,20 @@ HTML when text goes on screen (`putLessonHtml`, `richText`, `chatFormat`), so te
 stays as Gemini wrote it. It takes HTML that is already safe, and leaves alone dollars that aren't a formula (`$5`, `df$Age`)
 and code. A command that comes out as its bare name is added to the tables in `tex`.
 
+## What a lesson may contain
+Lesson HTML comes from Gemini or from a backup file, which anyone can write, so `sanitizeHtml` keeps only the tags in `lessonTags`,
+the attributes `lessonAttr` allows, and drawings (`cleanDrawings`). A tag the prompts start asking for is added there. Don't turn
+it back into a list of what to remove: the clean HTML is parsed again on its way to the screen, and that is how a hidden tag once ran code.
+
 ## Where the learner is on the route
 "You are here" on the course map and the small routes is `nextLessonIndex`: the stop after the furthest finished lesson. Opening
 a lesson never moves it. The continue card opens `continueLessonIndex`: the last lesson opened, while it is unfinished.
+
+## The back button
+Each screen, dialog and the tutor's sheet on a phone has a history entry (`historyEntry`, `pushModalState`), so back closes what is
+on top. To go elsewhere from under a dialog use `leaveDialog`, and to the course list `leaveToDashboard`: they step back over the
+entries first. `navigate('dashboard')` alone leaves old entries behind it, and back then seems dead or reopens them. After a
+reload `restoreScreen` opens the screen of the entry that is there, but never sends Gemini a lesson it refused.
 
 ## Several windows at once
 A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
