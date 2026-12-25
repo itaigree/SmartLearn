@@ -1,5 +1,5 @@
 // Keep in sync with the version shown in the header of index.html
-const CACHE_NAME = 'smartlearn-cache-v88';
+const CACHE_NAME = 'smartlearn-cache-v90';
 // The Hebrew and Latin fonts are cached on install, so lessons read offline keep their type from the first launch.
 // The Latin Extended files are cached the first time a page needs them, by the same-origin handler below.
 const fontsToCache = ['assistant', 'rubik', 'suez-one'].flatMap(f => [`./fonts/${f}-hebrew.woff2`, `./fonts/${f}-latin.woff2`]);
@@ -9,8 +9,8 @@ const urlsToCache = ['./', './index.html', './manifest.json', './icon-trail-192.
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    // 'reload': from the site itself, not from the browser's own cache, which may still hold the version before
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache.map(url => new Request(url, { cache: 'reload' }))))
+    // 'no-cache': the site is asked about each file, since the browser's own cache may still hold the version before
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache.map(url => new Request(url, { cache: 'no-cache' }))))
   );
 });
 
@@ -55,7 +55,9 @@ self.addEventListener('fetch', event => {
     const loading = load().catch(() => null);
     event.waitUntil(loading);
     const answer = await Promise.race([loading, new Promise(resolve => setTimeout(resolve, NETWORK_WAIT))]);
-    return answer || await saved() || await loading || Response.error();
+    // An error page from the site (it is down, or being updated): the saved app is better
+    if (answer && !(answer.status >= 400 && request.mode === 'navigate')) return answer;
+    return await saved() || await loading || Response.error();
   })());
 });
 
