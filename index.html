@@ -110,7 +110,8 @@
         /* "המשכתם מכאן": where a reopened lesson resumes - a blue you-are-here mark with a dashed line across the column */
         .resume-mark { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1.1rem; outline: none; transition: opacity 300ms ease-out; }
         .resume-mark::after { content: ''; flex: 1; border-top: 1.5px dashed color-mix(in srgb, var(--trail-blue) 45%, transparent); }
-        h1, h2, h3 { overflow-wrap: break-word; } /* a long word, wider than a phone's line */
+        h1, h2, h3, #lesson-next-btn { overflow-wrap: break-word; } /* a long word, wider than a phone's line */
+        .stretched-target { max-width: 100%; } /* a button grows to its longest word, and then nothing breaks it */
         .lesson-content h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--trail-ink); margin-top: 2rem; margin-bottom: 0.75rem; }
         .lesson-content h3 { font-size: 1.125rem; font-weight: 700; color: var(--trail-ink); margin-top: 1.5rem; margin-bottom: 0.5rem; }
         .lesson-content p { font-size: 1.125rem; color: var(--trail-ink); line-height: 1.75; margin-bottom: 1.1rem; }
@@ -120,7 +121,8 @@
         .lesson-content ol { list-style-type: decimal; padding-right: 1.5rem; margin-bottom: 1.1rem; color: var(--trail-ink); font-size: 1.125rem; line-height: 1.7; }
         .lesson-content blockquote { background: var(--slate-100); border: 1px solid var(--slate-200); padding: 0.875rem 1rem; margin-bottom: 1.1rem; border-radius: 0.75rem; }
         .lesson-content blockquote p:last-child { margin-bottom: 0; }
-        .lesson-content a { text-decoration: underline; text-underline-offset: 4px; }
+        #lesson-content { overflow: clip; overflow-clip-margin: 8px; } /* nothing in a lesson lies over the quiz or the buttons after it */
+        .lesson-content a[href] { text-decoration: underline; text-underline-offset: 4px; }
         .lesson-content mark { background: var(--slate-200); color: inherit; }
         /* High contrast drops the fill that marks the chosen look in the settings */
         @media (forced-colors: active) { [role="radiogroup"] label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; } }
@@ -198,20 +200,27 @@
         /* On paper: the whole lesson (or map), not the part that is on screen. The frame lets go of its height, what
            only works on a screen steps aside, and the colours are the day ones (tailwind.config.js: night is for screens).
            Browsers don't print backgrounds, so code gets dark text and a frame, and its long lines wrap. */
+        .lesson-content table.measure-words { display: table; width: min-content; }
+        .lesson-content table.measure-words bdi { white-space: normal !important; }
         @media print {
             html, body, main, main > div, #view-lesson > div:not(#chat-panel), #lesson-scroll-area { display: block !important; height: auto !important; overflow: visible !important; }
             #lesson-scroll-area { padding: 0 !important; }
             body > .fixed, #app-header, #lesson-header, #lesson-bar, #lesson-nav, #lesson-streaming, #lesson-cut button, #chat-panel, #selection-bar, #reading-exit, #quiz-reset-btn, .resume-mark { display: none !important; }
             body #reading-title { display: block !important; }
             .lesson-content, #reading-title, #quiz-section, #lesson-cut { max-width: none; }
+            #lesson-content { overflow: visible; }
             .lesson-content pre { background: none !important; color: var(--trail-ink) !important; border: 1px solid var(--slate-300); box-shadow: none !important; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
             .lesson-content table { display: table; overflow: visible; margin-inline: 1px; }
             /* A wide table can't be scrolled here: its cells give way, also the English kept on one line (isolateLatin) */
             .lesson-content th, .lesson-content td { overflow-wrap: anywhere; }
             .lesson-content th bdi, .lesson-content td bdi { white-space: normal !important; }
             .lesson-content h2, .lesson-content h3, #reading-title { break-after: avoid; }
+            /* The route is drawn for the screen; from a phone, where the map is longer, it would go on past the flag */
+            #trail-map { overflow: hidden; padding-bottom: 0; }
+            [data-trail-point] { print-color-adjust: exact; -webkit-print-color-adjust: exact; } /* the number of a finished lesson is light on colour */
             .lesson-content tr, .lesson-content blockquote, .lesson-content svg, .formula-block, #quiz-container > *, #lessons-list > * { break-inside: avoid; }
         }
+        @media print and (min-width: 600px) { .lesson-content .fits-paper :is(th, td) { overflow-wrap: break-word; } } /* whole words (fitTables) */
     </style>
     <!-- Light or dark, set before the first paint so a dark phone never flashes white: the choice in Settings
          (smartlearn_theme: light or dark), else the device's own setting, followed while the app is open.
@@ -249,7 +258,7 @@
                 <h1 class="brand-name font-display text-xl text-trail-ink">Smart<span class="text-trail-ember">Learn</span></h1>
                 </a>
                 <!-- The build number sits beside the name, not in the page heading a screen reader announces -->
-                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v86</span>
+                <span class="brand-version text-xs text-slate-500 font-normal" aria-hidden="true">v87</span>
             </div>
             
             <div id="nav-actions" class="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -964,8 +973,8 @@
 
                 // A syllabus waiting for approval, and a syllabus request that hasn't succeeded yet, survive the app being closed
                 window.app.storedPending = localStorage.getItem('smartlearn_pending_course');
-                try { window.app.state.pendingCourse = JSON.parse(window.app.storedPending); } catch (e) {}
-                try { window.app.courseRequest = JSON.parse(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
+                try { window.app.state.pendingCourse = window.app.readJson(window.app.storedPending); } catch (e) {}
+                try { window.app.courseRequest = window.app.readJson(localStorage.getItem('smartlearn_course_request')); } catch (e) {}
                 window.app.refused().forEach(key => {
                     if (key !== 'course' && !window.app.state.courses.some(c => key.includes(c.id))) return window.app.setRefused(key, false); // its course was deleted
                     window.app.retries[key] = { fails: 1, wait: 'blocked', hold: { until: Infinity, key: window.app.getApiKey() }, error: new Error('Gemini סירב לטפל בבקשה הזאת.') };
@@ -979,10 +988,12 @@
                 history.replaceState(was || window.app.historyEntry(), '', location.pathname);
                 window.addEventListener('popstate', window.app.onPopState);
                 window.app.syncChatPanel();
+                window.app.phoneLayout = window.app.isPhoneLayout();
                 window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.onLayoutChange);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
                 window.addEventListener('resize', () => { window.app.drawTrail(); window.app.fitHeader(); });
+                window.addEventListener('beforeprint', window.app.fitTables);
                 if (document.fonts) document.fonts.ready.then(() => { window.app.drawTrail(); window.app.fitHeader(); });
                 window.app.fitHeader();
                 document.addEventListener('touchstart', window.app.onTouchStart, { passive: true });
@@ -1200,12 +1211,17 @@
             // Ids are written into onclick handlers. The app's own are plain; one from a doctored backup file can be code
             plainId: (id) => String(id).replace(/[^\w-]/g, '_'),
 
+            // For everything that comes from a file or from storage: a key named __proto__ would turn into the object's
+            // hidden parent when it is copied, and what is under it would pass every check that looks at the object itself
+            readJson: (json) => JSON.parse(json, (k, v) => k === '__proto__' ? undefined : v),
+
             parseCourses: (json) => {
-                const courses = JSON.parse(json);
+                const courses = window.app.readJson(json);
                 courses.forEach(course => {
                     course.id = window.app.plainId(course.id);
                     course.syllabus.forEach((l, i) => {
                         if (l.completed === undefined) l.completed = i < (course.progress || 0);
+                        if (Array.isArray(l.chat)) l.chat.forEach(e => { if (e) e.id = window.app.plainId(e.id); });
                     });
                     window.app.updateProgress(course);
                 });
@@ -1440,7 +1456,7 @@
             // One on another topic is that window's own: the one waiting here stays.
             syncPending: (before, after) => {
                 const p = window.app.state.pendingCourse;
-                const pending = JSON.parse(after);
+                const pending = window.app.readJson(after);
                 if (p && (pending ? pending.topic !== p.topic : before !== JSON.stringify(p))) return;
                 window.app.state.pendingCourse = pending;
                 window.app.storedPending = after;
@@ -1515,8 +1531,13 @@
                 const r = window.app.getReminderPrefs();
                 document.getElementById('reminder-days').value = r.days;
                 document.getElementById('reminder-time').value = r.time;
+                window.app.reminderBaseline = window.app.reminderFields();
                 window.app.updateReminderNote('general');
             },
+
+            reminderBaseline: '',
+
+            reminderFields: () => `${parseInt(document.getElementById('reminder-days').value) || ''} ${document.getElementById('reminder-time').value}`,
 
             // Closing keeps what was typed: a pasted key or a changed default is saved, not silently dropped.
             closeSettingsModal: (fromHistory = false) => {
@@ -1562,9 +1583,10 @@
                 }
                 if (f.notify !== window.app.getNotifyPref()) store('smartlearn_notify', f.notify ? '1' : '0');
                 // Only the calendar buttons make a reminder, and "saved" would sound as if there is one now
-                const r = window.app.getReminderPrefs();
-                const typed = [parseInt(document.getElementById('reminder-days').value) || r.days, document.getElementById('reminder-time').value || r.time];
-                if (explicit && `${typed}` !== `${[r.days, r.time]}`) said.push('תזכורת עוד לא נוצרה: זה בכפתורי היומן שמתחת לשעה');
+                if (explicit && window.app.reminderFields() !== window.app.reminderBaseline) {
+                    said.push(localStorage.getItem('smartlearn_reminder') ? 'התזכורת ביומן לא השתנתה: תזכורת חדשה יוצרים בכפתורי היומן שמתחת לשעה'
+                        : 'תזכורת עוד לא נוצרה: זה בכפתורי היומן שמתחת לשעה');
+                }
                 window.app.settingsBaseline = window.app.settingsSnapshot();
                 window.app.applyCourseDefaults();
                 if (saved) window.app.showToast(said.length > 1 ? `${said.join('. ')}.` : said[0], said.length > 1 ? 6000 : 3000); // otherwise the one about the full storage stays
@@ -1644,7 +1666,7 @@
                 if (!file) return;
                 let data;
                 try {
-                    data = JSON.parse(await file.text());
+                    data = window.app.readJson(await file.text());
                 } catch (err) {
                     window.app.showToast('הקובץ הזה לא נראה כמו גיבוי של SmartLearn');
                     return;
@@ -1831,6 +1853,7 @@
                     };
                 }
                 const saved = window.app.store('smartlearn_reminder', JSON.stringify({ days, time }));
+                window.app.reminderBaseline = window.app.reminderFields();
                 return { saved, days, start, end, title: 'רוצים ללמוד משהו? 📚', url: window.app.appUrl(), details: 'ממשיכים ללמוד ב-SmartLearn' };
             },
 
@@ -1857,7 +1880,7 @@
 
             downloadReminderIcs: (scope) => {
                 const r = window.app.readReminder(scope);
-                const esc = (t) => t.replace(/[\\,;]/g, c => '\\' + c).replace(/\n/g, '\\n');
+                const esc = (t) => t.replace(/[\\,;]/g, c => '\\' + c).replace(/\r\n?|\n/g, '\\n');
                 // iCalendar lines are limited to 75 bytes; longer ones continue on a line starting with a space
                 const encoder = new TextEncoder();
                 const fold = (line) => {
@@ -3869,49 +3892,66 @@ ${JSON.stringify(p.lessons)}
                 }, 2000);
             },
 
+            // Lesson HTML comes from the model, or from a backup file that anyone can write. Only the formatting listed here,
+            // links and drawings stay (cleanTree). Listing what to remove isn't enough: one tag missing from such a list could
+            // hide an element that comes alive when the HTML is parsed again.
             // Drawings (SVG) and formulas (MathML) keep only shapes, text and maths: nothing in them can load, link, run or
             // animate, and no HTML can hide inside. A formula runs left to right.
             drawingTags: /^(svg|g|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|math|mrow|mi|mn|mo|ms|mtext|mspace|msup|msub|msubsup|mfrac|msqrt|mroot|mover|munder|munderover|mtable|mtr|mtd|mpadded|mphantom|menclose|mfenced|mstyle|semantics)$/,
             drawingAttrs: /^(d|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|dx|dy|points|width|height|viewbox|preserveaspectratio|transform|fill|fill-opacity|fill-rule|stroke|stroke-(width|opacity|dasharray|dashoffset|linecap|linejoin)|opacity|color|direction|font-(size|weight|family|style)|text-anchor|dominant-baseline|alignment-baseline|dir|role|aria-label|aria-hidden|display|mathvariant|open|close|separators|columnalign|rowalign|linethickness|notation|stretchy|fence|accent)$/,
-            cleanDrawings: (root) => root.querySelectorAll('svg, math').forEach(drawing => {
-                [drawing, ...drawing.querySelectorAll('*')].forEach(el => {
-                    if (!/svg|MathML/i.test(el.namespaceURI) || !window.app.drawingTags.test(el.localName)) return el.remove();
-                    for (const attr of [...el.attributes]) {
-                        if (!window.app.drawingAttrs.test(attr.name.toLowerCase()) || /url\s*\(|[\\<>]/i.test(attr.value)) el.removeAttribute(attr.name);
-                    }
-                });
-                if (drawing.localName === 'math') drawing.setAttribute('dir', 'ltr');
-            }),
-
-            // Lesson HTML comes from the model, or from a backup file that anyone can write. Only the formatting listed here,
-            // links and drawings stay. Listing what to remove isn't enough: the clean HTML is parsed again when it is shown, and
-            // one tag missing from such a list (<template>) could hide an element that comes alive only then.
             lessonTags: /^(h[1-6]|p|br|hr|wbr|ul|ol|li|dl|dt|dd|b|strong|i|em|u|s|strike|del|ins|mark|small|big|sub|sup|q|cite|abbr|dfn|bdi|blockquote|pre|code|kbd|samp|var|tt|table|caption|colgroup|col|thead|tbody|tfoot|tr|th|td|a|span|div|section|article|aside|header|footer|main|figure|figcaption|details|summary|ruby|rt|rp|address|center|nav|hgroup|menu|fieldset|legend|search)$/,
             // These go with what is in them. Any other tag leaves its text
             droppedTags: /^(script|style|template|link|meta|base|title|iframe|frame|frameset|noframes|object|embed|applet|param|noembed|noscript|xmp|plaintext|form|input|button|textarea|select|option|datalist|dialog|img|picture|source|video|audio|track|canvas|map|area)$/,
             lessonAttr: (el, { name, value }) => {
                 if (name === 'href') return el.localName === 'a' && /^(https?|mailto):[^<>"]*$/i.test(value.replace(/[\u0000-\u0020]/g, ''));
-                if (/^(colspan|rowspan|start)$/.test(name)) return /^\d{1,3}$/.test(value);
-                return name === 'open' || (name === 'dir' && /^(ltr|rtl|auto)$/i.test(value));
+                if (/^(colspan|rowspan|start|value)$/.test(name)) return /^-?\d{1,3}$/.test(value);
+                if (name === 'title') return el.localName === 'abbr' && !/[<>"$\\`]/.test(value);
+                return /^(open|reversed)$/.test(name) || (name === 'dir' && /^(ltr|rtl|auto)$/i.test(value));
             },
+            // Each element is judged by what it is and by where it really is, from the outside in: the browser moves elements
+            // around while it parses, so one that belongs to a drawing can be outside of it.
+            // shown: the tree goes on screen as it is, with the classes `formulas` gives. Otherwise it becomes text that is
+            // parsed again, so it is also kept far from the depth (512) where the browser starts moving elements.
+            cleanTree: (root, shown = false) => {
+                const page = 'http://www.w3.org/1999/xhtml', levels = new Map([[root, 0]]);
+                const rest = document.createTreeWalker(root, NodeFilter.SHOW_ALL & ~NodeFilter.SHOW_ELEMENT & ~NodeFilter.SHOW_TEXT), found = [];
+                while (rest.nextNode()) found.push(rest.currentNode); // comments
+                found.forEach(n => n.remove());
+                root.querySelectorAll('*').forEach(el => {
+                    const up = el.parentNode, level = levels.get(up);
+                    if (level === undefined) return; // went with the element it was in
+                    const around = up === root ? page : up.namespaceURI, tag = el.localName, deep = !shown && level >= 100;
+                    if (el.namespaceURI !== page) {
+                        const inPlace = around === el.namespaceURI || (around === page && /^(svg|math)$/.test(tag));
+                        if (!inPlace || deep || !window.app.drawingTags.test(tag)) return el.remove();
+                        for (const attr of [...el.attributes]) {
+                            if (!window.app.drawingAttrs.test(attr.name.toLowerCase()) || /url\s*\(|[\\<>]/i.test(attr.value)) el.removeAttribute(attr.name);
+                        }
+                        if (tag === 'math') el.setAttribute('dir', 'ltr');
+                    } else {
+                        if (around !== page || window.app.droppedTags.test(tag)) return el.remove();
+                        if (deep || !window.app.lessonTags.test(tag)) { // leaves what is in it, which gets its turn next
+                            while (el.firstChild) up.insertBefore(el.firstChild, el);
+                            return el.remove();
+                        }
+                        for (const attr of [...el.attributes]) {
+                            if (shown && attr.name === 'class' && /^(bdi|span)$/.test(tag) && window.app.formulaClasses.test(attr.value)) continue;
+                            if (!window.app.lessonAttr(el, attr)) el.removeAttribute(attr.name);
+                            else if (/^(open|reversed)$/.test(attr.name)) el.setAttribute(attr.name, '');
+                        }
+                        if (tag === 'a') { // in a new tab, not in place of the app
+                            el.setAttribute('target', '_blank');
+                            el.setAttribute('rel', 'noopener noreferrer');
+                        }
+                    }
+                    levels.set(el, level + 1);
+                });
+            },
+            formulaClasses: /^((formula(-block|-frac|-grid)?|whitespace-nowrap|is-cases|sr-only)( |$))+$/,
             sanitizeHtml: (html) => {
                 const tpl = document.createElement('template'); // inert: nothing loads or runs while we clean it
                 tpl.innerHTML = html;
-                const comments = document.createTreeWalker(tpl.content, NodeFilter.SHOW_COMMENT), found = [];
-                while (comments.nextNode()) found.push(comments.currentNode);
-                found.forEach(c => c.remove());
-                window.app.cleanDrawings(tpl.content);
-                // From the inside out, so that a tag that leaves its text leaves text that is already clean
-                [...tpl.content.querySelectorAll('*')].reverse().forEach(el => {
-                    if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return; // in a drawing, cleaned above
-                    if (window.app.droppedTags.test(el.localName)) return el.remove();
-                    if (!window.app.lessonTags.test(el.localName)) return el.replaceWith(...el.childNodes);
-                    for (const attr of [...el.attributes]) if (!window.app.lessonAttr(el, attr)) el.removeAttribute(attr.name);
-                    if (el.localName === 'a') { // in a new tab, not in place of the app
-                        el.setAttribute('target', '_blank');
-                        el.setAttribute('rel', 'noopener noreferrer');
-                    }
-                });
+                window.app.cleanTree(tpl.content);
                 return tpl.innerHTML;
             },
 
@@ -3941,13 +3981,13 @@ ${JSON.stringify(p.lessons)}
             // A line that is only the comment also wraps at the block's edge, so the start of the sentence, on its
             // right, is on screen and not past the edge of the sideways scroll.
             isolateCodeComments: (root) => {
-                const nodes = [];
+                const nodes = new Set(); // code inside code comes up twice
                 [...(root.matches('pre') ? [root] : []), ...root.querySelectorAll('pre')].forEach(pre => {
                     const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT, {
                         acceptNode: (n) => (/[א-ת]/.test(n.nodeValue) && !n.parentElement.closest('bdi'))
                             ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
                     });
-                    while (walker.nextNode()) nodes.push(walker.currentNode);
+                    while (walker.nextNode()) nodes.add(walker.currentNode);
                 });
                 nodes.forEach(node => {
                     const frag = document.createDocumentFragment();
@@ -4002,6 +4042,7 @@ ${JSON.stringify(p.lessons)}
                 const content = document.getElementById('lesson-content');
                 const tpl = document.createElement('template');
                 tpl.innerHTML = window.app.formulas(window.app.sanitizeHtml(html.trim()));
+                window.app.cleanTree(tpl.content, true); // the last parsing: what is checked here is what goes on screen
                 const fresh = [...tpl.content.childNodes];
                 const src = (n) => n.nodeType === 1 ? n.outerHTML : n.nodeValue;
                 const old = [...content.childNodes];
@@ -4015,6 +4056,14 @@ ${JSON.stringify(p.lessons)}
                     if (n.nodeType === 1) { window.app.isolateLatin(n); window.app.isolateCodeComments(n); window.app.reachableCode(n); }
                 });
             },
+
+            // Before printing: tables whose longest words fit side by side on a page keep their words whole. In the others,
+            // and where the browser doesn't say that it prints, words may break so that no column is lost
+            fitTables: () => document.querySelectorAll('#lesson-content table').forEach(table => {
+                table.classList.add('measure-words');
+                table.classList.toggle('fits-paper', table.offsetWidth <= 600); // A4 and Letter, with wide margins too
+                table.classList.remove('measure-words');
+            }),
 
             // opened: some of its text was on screen. Finished while the learner is elsewhere, it isn't "never opened"
             showStream: (gen) => {
@@ -4815,9 +4864,14 @@ ${notes}
             },
 
             // --- NotebookLM: it has no public API for personal accounts, so we export Markdown files to upload as sources ---
-            htmlToMarkdown: (html) => {
+            // lower: how many levels down the headings go
+            htmlToMarkdown: (html, lower = 0) => {
                 const doc = new DOMParser().parseFromString(window.app.sanitizeHtml(html), 'text/html');
-                const isBlock = (n) => /^(H[1-6]|P|UL|OL|LI|PRE|BLOCKQUOTE|TABLE|CAPTION|TR|TD|TH|HR|DIV|SECTION|ARTICLE|ASIDE|HEADER|FOOTER|MAIN|FIGURE|FIGCAPTION|DETAILS|SUMMARY|DL|DT|DD|ADDRESS|CENTER|NAV|HGROUP|MENU|FIELDSET|LEGEND|SEARCH)$/.test(n.nodeName);
+                const blockTags = 'h1,h2,h3,h4,h5,h6,p,ul,ol,li,pre,blockquote,table,caption,tr,td,th,hr,div,section,article,aside,header,footer,main,figure,figcaption,details,summary,dl,dt,dd,address,center,nav,hgroup,menu,fieldset,legend,search';
+                const isBlock = (n) => n.nodeType === Node.ELEMENT_NODE && n.matches(blockTags);
+                const power = (t) => t.trim() ? '^' + (/^[\p{L}\p{N}]+$/u.test(t.trim()) ? t.trim() : `(${t.trim()})`) : ''; // 10^6, not 106
+                const code = (node) => [...node.childNodes].map(n => n.nodeType !== Node.ELEMENT_NODE ? n.textContent
+                    : n.tagName === 'SUP' ? power(code(n)) : n.tagName === 'BR' ? '\n' : code(n)).join('');
                 // A mark works only right next to the words: "<b>מונח: </b>הסבר" -> "**מונח:** הסבר"
                 const mark = (m, t) => t.trim() ? t.replace(/^(\s*)([\s\S]*?)(\s*)$/, `$1${m}$2${m}$3`) : t;
                 const inline = (node) => [...node.childNodes].map(n => {
@@ -4826,11 +4880,12 @@ ${notes}
                     const tag = n.tagName, inner = inline(n);
                     if (tag === 'B' || tag === 'STRONG') return mark('**', inner);
                     if (tag === 'EM' || tag === 'I') return mark('*', inner);
-                    if (tag === 'SUP') return inner.trim() ? '^' + (/^[\p{L}\p{N}]+$/u.test(inner.trim()) ? inner.trim() : `(${inner.trim()})`) : ''; // 10^6, not 106
-                    if (tag === 'CODE') return '`' + n.textContent + '`';
+                    if (tag === 'SUP') return power(inner);
+                    if (tag === 'CODE') return '`' + code(n) + '`';
                     if (tag === 'BR') return '\n';
                     if (tag === 'A' && n.getAttribute('href')) return `[${inner.trim()}](${n.getAttribute('href')})`;
-                    return isBlock(n) ? ` ${inner} ` : inner; // paragraphs in a table cell
+                    // Paragraphs in a table cell, labels in a drawing (a tspan with a place of its own is another line, not an index)
+                    return isBlock(n) || tag === 'text' || (tag === 'tspan' && (n.hasAttribute('x') || n.hasAttribute('y'))) ? ` ${inner} ` : inner;
                 }).join('');
                 const indent = (text, width) => text.replace(/\n/g, `\n${' '.repeat(width)}`);
                 // A list item can hold a list, code or paragraphs of its own: those go under it, indented
@@ -4853,12 +4908,13 @@ ${notes}
                     let run = []; // text and formatting between two blocks: one paragraph
                     const flush = () => { out.push(inline({ childNodes: run }).trim()); run = []; };
                     for (const n of node.childNodes) {
-                        if (!isBlock(n)) { run.push(n); continue; }
+                        // (a link around a paragraph stays a link)
+                        if (!isBlock(n) && !(n.nodeType === Node.ELEMENT_NODE && n.tagName !== 'A' && n.querySelector(blockTags))) { run.push(n); continue; }
                         flush();
                         const tag = n.tagName;
-                        if (/^H[1-6]$/.test(tag)) out.push('#'.repeat(Math.max(2, +tag[1])) + ' ' + inline(n).trim());
+                        if (/^H[1-6]$/.test(tag)) out.push('#'.repeat(Math.min(6, Math.max(2, +tag[1]) + lower)) + ' ' + inline(n).trim());
                         else if (tag === 'UL' || tag === 'OL') out.push(list(n));
-                        else if (tag === 'PRE') out.push('```\n' + n.textContent.replace(/\n$/, '') + '\n```');
+                        else if (tag === 'PRE') out.push('```\n' + code(n).replace(/\n$/, '') + '\n```');
                         else if (tag === 'BLOCKQUOTE') {
                             const inner = [];
                             blocks(n, inner);
@@ -4879,12 +4935,13 @@ ${notes}
                 return out.filter(Boolean).join('\n\n');
             },
 
-            lessonMarkdown: (course, index) => {
-                const lesson = course.syllabus[index];
-                const parts = [`# ${course.topic} - שיעור ${index + 1}: ${lesson.title}`, window.app.htmlToMarkdown(lesson.contentData.content)];
+            // lower: how many levels down its headings go
+            lessonMarkdown: (course, index, lower = 0) => {
+                const lesson = course.syllabus[index], down = '#'.repeat(lower);
+                const parts = [`${down}# ${course.topic} - שיעור ${index + 1}: ${lesson.title}`, window.app.htmlToMarkdown(lesson.contentData.content, lower)];
                 const quiz = window.app.validQuiz(lesson.contentData.quiz);
                 if (quiz.length) {
-                    parts.push('## בוחן', quiz.map((q, i) => [
+                    parts.push(`${down}## בוחן`, quiz.map((q, i) => [
                         `${i + 1}. ${q.question}`,
                         ...q.options.map((o, j) => `   - ${o}`),
                         `   - **תשובה נכונה:** ${q.options[q.correctIndex]}${q.explanation ? ` (${q.explanation})` : ''}`
@@ -4913,9 +4970,7 @@ ${notes}
                 }
                 const outline = course.syllabus.map((l, i) => `${i + 1}. ${l.title}${course.syllabus[i].contentData ? '' : ' (עוד לא נכתב)'}`).join('\n');
                 const md = [`# ${course.topic}`, `רמת יעד: ${course.targetLevel}`, '## סילבוס', outline,
-                    // One level down, under the course's title; a # at the start of a line of code isn't a heading
-                    ...written.map(i => window.app.lessonMarkdown(course, i).split(/(^[ \t]*```[\s\S]*?^[ \t]*```[ \t]*$)/m)
-                        .map((part, k) => k % 2 ? part : part.replace(/^#{1,5} /gm, '#$&')).join(''))].join('\n\n');
+                    ...written.map(i => window.app.lessonMarkdown(course, i, 1))].join('\n\n'); // under the course's title
                 window.app.downloadFile(`${window.app.safeFilename(course.topic)} - קורס.md`, md, 'text/markdown;charset=utf-8');
                 window.app.showToast(`ירד קובץ עם ${written.length} שיעורים. ב-NotebookLM: הוספת מקור ← העלאת קובץ`, 5000);
             },
@@ -5249,12 +5304,25 @@ ${notes}
                 const before = !content.contains(range.startContainer), after = !content.contains(range.endContainer);
                 if (before) range.setStart(content, 0);
                 if (after) range.setEnd(content, content.childNodes.length);
-                const at = range.commonAncestorContainer;
-                if ((at.nodeType === 1 ? at : at.parentElement).closest('pre')) return range.toString().replace(/^(\s*\n)+|\s+$/g, ''); // code keeps its lines
+                // Only code is marked (perhaps a little past it): it keeps its lines
+                const block = (n) => (n.nodeType === 1 ? n : n.parentElement).closest('#lesson-content pre');
+                const pre = block(range.startContainer) || block(range.endContainer), words = (r) => r.toString().replace(/\s/g, '');
+                if (pre) {
+                    const inside = document.createRange();
+                    inside.selectNodeContents(pre);
+                    if (range.compareBoundaryPoints(Range.START_TO_START, inside) > 0) inside.setStart(range.startContainer, range.startOffset);
+                    if (range.compareBoundaryPoints(Range.END_TO_END, inside) < 0) inside.setEnd(range.endContainer, range.endOffset);
+                    if (words(inside) && words(inside) === words(range)) {
+                        const part = inside.cloneContents();
+                        part.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+                        return part.textContent.replace(/^(\s*\n)+|\s+$/g, '');
+                    }
+                }
                 let text = sel.toString();
                 if (before || after) {
                     const part = range.cloneContents();
-                    part.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, tr, th, td, pre, blockquote, div, dt, dd').forEach(el => el.append(' '));
+                    part.querySelectorAll('br, p, ul, ol, li, dl, dt, dd, h1, h2, h3, h4, h5, h6, table, caption, tr, th, td, pre, blockquote, div, figure, figcaption, summary, hr')
+                        .forEach(el => { el.before(' '); el.after(' '); });
                     text = part.textContent;
                 }
                 return text.replace(/\s+/g, ' ').trim();
@@ -5422,6 +5490,9 @@ ${notes}
             // Turned to a width with the sidebar, or back: an open sheet closes, and its history entry goes with it
             // (under a dialog, once that closes: see onPopState)
             onLayoutChange: () => {
+                const phone = window.app.isPhoneLayout();
+                if (window.matchMedia('print').matches || phone === window.app.phoneLayout) return; // to a page and back: the screen didn't change
+                window.app.phoneLayout = phone;
                 document.getElementById('chat-panel').classList.add('translate-y-full');
                 window.app.syncChatPanel();
                 if (history.state?.modal === 'sheet') history.back();
@@ -5869,11 +5940,11 @@ ${focus}
 
             // The dots while an answer is on its way. typingId: for the bubble the answer streams into
             chatTypingHtml: (id, typingId = '') => `
-                <div ${typingId ? `id="${typingId}" ` : ''}data-answer="${window.app.escapeHtml(id)}" data-waiting class="flex items-start gap-2">
+                <div ${typingId ? `id="${window.app.escapeHtml(typingId)}" ` : ''}data-answer="${window.app.escapeHtml(id)}" data-waiting class="flex items-start gap-2">
                     <div class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-compass text-xs text-trail-moss"></i>
                     </div>
-                    <div ${typingId ? `id="${typingId}-body" ` : ''}class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1" role="img" aria-label="המורה כותב תשובה">
+                    <div ${typingId ? `id="${window.app.escapeHtml(typingId)}-body" ` : ''}class="bg-paper border border-slate-200 rounded-2xl rounded-tr-none p-3 text-sm text-slate-500 shadow-sm flex gap-1" role="img" aria-label="המורה כותב תשובה">
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce"></div>
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.1s"></div>
                         <div class="w-2 h-2 bg-slate-300 rounded-full motion-safe:animate-bounce" style="animation-delay: 0.2s"></div>
