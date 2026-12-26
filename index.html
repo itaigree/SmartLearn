@@ -340,7 +340,7 @@
         </div>
 
         <!-- SYLLABUS VIEW -->
-        <div id="view-syllabus" class="hidden-view flex-1 overflow-y-auto">
+        <div id="view-syllabus" role="region" aria-labelledby="syllabus-title" tabindex="-1" class="hidden-view flex-1 overflow-y-auto outline-none">
             <div class="max-w-3xl mx-auto">
                 <!-- The course is a trail map: header on map ground, an info board, then the route -->
                 <header class="relative px-5 sm:px-8 pt-5 pb-5 overflow-hidden">
@@ -608,7 +608,7 @@
     <div id="create-modal" class="fixed inset-0 bg-scrim/50 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
         <div class="relative bg-paper rounded-2xl shadow-xl w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="create-modal-content" role="dialog" aria-modal="true" aria-labelledby="create-modal-title" tabindex="-1">
             <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
-                <h3 id="create-modal-title" class="font-display text-xl text-trail-ink">קורס חדש</h3>
+                <h3 id="create-modal-title" tabindex="-1" class="outline-none font-display text-xl text-trail-ink">קורס חדש</h3>
                 <button onclick="app.closeCreateModal()" aria-label="סגירה" class="w-11 h-11 -my-2 -ml-3 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-trail-blue">
                     <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                 </button>
@@ -673,7 +673,7 @@
                  settings it was planned from (level, number of lessons, style) are shown and can be changed -->
             <div id="syllabus-review" class="hidden flex-1 min-h-0 flex flex-col">
                 <div class="flex-1 min-h-0 overflow-y-auto px-6 pt-5 pb-5">
-                    <h4 id="review-topic" class="font-display text-2xl text-trail-ink leading-tight text-balance"></h4>
+                    <h4 id="review-topic" tabindex="-1" class="outline-none font-display text-2xl text-trail-ink leading-tight text-balance"></h4>
                     <div class="mt-1 flex flex-wrap items-center gap-x-3">
                         <p id="review-meta" class="font-num text-xs font-medium text-trail-moss"></p>
                         <button type="button" onclick="app.backToCourseForm()" class="-my-2 min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-trail-moss hover:text-trail-ink underline underline-offset-4 decoration-trail-sage rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue">שינוי ההגדרות</button>
@@ -769,7 +769,7 @@
                 <div class="m-auto flex flex-col items-center">
                     <div id="modal-spinner" class="loader mb-4"></div>
                     <div id="modal-error-icon" class="text-amber-700 text-4xl mb-4 hidden" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                    <h4 id="modal-title" class="font-bold text-slate-800">הבינה המלאכותית מתכננת את הקורס...</h4>
+                    <h4 id="modal-title" tabindex="-1" class="outline-none font-bold text-slate-800">הבינה המלאכותית מתכננת את הקורס...</h4>
                     <p id="modal-subtitle" class="text-sm text-slate-600 text-center mt-2 max-w-sm text-pretty"></p>
                     <a id="modal-verify-link" target="_blank" rel="noopener" class="hidden mt-4 inline-flex items-center gap-2 min-h-[2.75rem] py-1 px-4 rounded-full border border-slate-300 bg-paper text-brand-700 font-medium hover:border-brand-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"><span>לדף האימות של Google</span> <i class="fa-solid fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i></a>
                     <p id="modal-retry-note" class="hidden text-sm text-brand-700 text-center mt-3"></p>
@@ -1210,7 +1210,7 @@
                     return window.app.askedElsewhere.has(key) || now - last < minIdle || (!!hold && hold.until > now && hold.key === window.app.getApiKey());
                 };
                 const req = window.app.courseRequest;
-                if (req && !req.running && !recent('course')) window.app.runCourseRequest();
+                if (req && !req.running && !recent('course')) window.app.runCourseRequest(true);
                 window.app.state.courses.forEach(course => course.syllabus.forEach((lesson, i) => {
                     if (lesson.requested) window.app.retryLesson(course.id, i, recent(window.app.lessonKey(course.id, i)));
                     (lesson.chat || []).forEach(e => {
@@ -1243,6 +1243,7 @@
             setCourseRequest: (req, keep = false) => {
                 const before = window.app.courseRequest && window.app.requestJson(window.app.courseRequest);
                 window.app.courseRequest = req;
+                window.app.failureSaid = null;
                 window.app.clearRetry('course');
                 const mine = !!before && localStorage.getItem('smartlearn_course_request') === before;
                 if (keep && mine) window.app.keptRequest = before;
@@ -2190,10 +2191,14 @@ ${learner.join('\n')}
 
             // --- UI Navigation ---
             // A short message at the bottom. With an action ({ label, run }, e.g. undo) it can be tapped.
-            showToast: (msg, duration = 3000, action = null) => {
+            // said: what a screen reader hears in place of the toast's own words, when it needs to know more than they say
+            showToast: (msg, duration = 3000, action = null, said = null) => {
                 const t = document.getElementById('toast');
                 const btn = document.getElementById('toast-action');
-                document.getElementById('toast-text').textContent = msg;
+                const words = document.getElementById('toast-text');
+                words.setAttribute('aria-hidden', !!said);
+                words.textContent = msg;
+                if (said) window.app.announce(said);
                 btn.textContent = action ? action.label : '';
                 btn.classList.toggle('hidden', !action);
                 btn.onclick = action ? () => { window.app.hideToast(); action.run(); } : null;
@@ -2415,12 +2420,14 @@ ${learner.join('\n')}
                 setTimeout(() => { if (!content.contains(document.activeElement)) content.focus({ preventScroll: true }); }, 50);
             },
 
-            dialogClosed: () => {
-                const back = window.app.dialogReturnFocus;
+            // otherwise: finds where the focus goes when the control that opened the dialog is gone or hidden by now
+            dialogClosed: (otherwise = null) => {
+                const opener = window.app.dialogReturnFocus;
                 window.app.dialogReturnFocus = null;
-                if (back && document.contains(back)) setTimeout(() => {
+                if (opener) setTimeout(() => {
+                    const back = opener.getClientRects().length ? opener : otherwise?.();
                     const sheet = window.app.openSheet(); // the chat can have opened as the dialog closed (see openQuestion)
-                    if (!window.app.openDialog() && (!sheet || sheet.contains(back))) back.focus({ preventScroll: true });
+                    if (back && !window.app.openDialog() && (!sheet || sheet.contains(back))) back.focus({ preventScroll: true });
                 }, 320);
             },
 
@@ -2472,6 +2479,7 @@ ${learner.join('\n')}
                 if (req && req.type === 'create') window.app.fillCourseForm(req); // what was asked, under the request's status
                 window.app.showCreateStep(window.app.stepUnder(req));
                 window.app.renderCourseRequest();
+                window.app.stepShown = window.app.createStep === 'key' ? null : window.app.shownStep(); // (see settleStep)
             },
 
             // Closing doesn't stop a syllabus request - it carries on (and is retried) in the background
@@ -2484,7 +2492,8 @@ ${learner.join('\n')}
                 m.classList.add('opacity-0');
                 c.classList.add('scale-95');
                 setTimeout(() => m.classList.add('hidden'), 300);
-                window.app.dialogClosed();
+                // The card that opened it is drawn again with every change, and the first screen's field gives way to the card
+                window.app.dialogClosed(() => document.querySelector('#course-request-card button'));
             },
 
             // What a syllabus request was made from, and lies under its status: the form, or for a change in words the review.
@@ -2503,7 +2512,23 @@ ${learner.join('\n')}
                 window.app.nameCreateStep();
                 if (step === 'review') window.app.renderSyllabusReview();
                 if (step === 'key') window.app.renderKeyStep();
+                window.app.settleStep();
             },
+
+            // What was pressed is gone with the step it was in, so the focus goes to the heading of the new one (not to a
+            // field, which would pop up the phone keyboard). Not away from a field that is still there, and on opening the
+            // dialog itself has the focus (except with the key step, which explains why it came up)
+            stepShown: null,
+            shownStep: () => document.getElementById('modal-loading').classList.contains('hidden') ? window.app.createStep : 'status',
+            settleStep: () => queueMicrotask(() => { // one press can go through several steps on its way
+                const before = window.app.stepShown, step = window.app.stepShown = window.app.shownStep();
+                if (window.app.openDialog()?.id !== 'create-modal') return;
+                const at = document.activeElement, inside = document.getElementById('create-modal-content').contains(at);
+                const there = inside && at.getClientRects().length > 0 && !at.closest('[inert]');
+                if (step === before ? there || !inside : there && at.matches('input, select, textarea')) return;
+                const heading = { form: 'create-modal-title', key: 'key-step-title', review: 'review-topic', status: 'modal-title' }[step];
+                document.getElementById(heading).focus({ preventScroll: true });
+            }),
 
             // The dialog's title, and what the form's buttons do: over a syllabus that waits for approval it changes the
             // settings, and its way out leads back to that syllabus
@@ -2570,8 +2595,6 @@ ${learner.join('\n')}
                 document.getElementById('key-paste-btn').classList.toggle('hidden', !(navigator.clipboard && navigator.clipboard.readText));
                 window.app.setKeyStatus('');
                 document.getElementById('key-step-scroll').scrollTop = 0;
-                // The button that brought us here is gone; land on the heading (not the field, which would pop up the phone keyboard)
-                title.focus({ preventScroll: true });
             },
 
             setKeyStatus: (text, tone) => {
@@ -2616,7 +2639,7 @@ ${learner.join('\n')}
                     return;
                 }
                 window.app.ensureNotifyPermission(); // still inside the tap, the only time a browser asks; we notify when the syllabus is ready
-                const btn = document.getElementById('key-check-btn');
+                const btn = document.getElementById('key-check-btn'), pressed = document.activeElement === btn;
                 window.app.keyChecking = true;
                 btn.disabled = true;
                 btn.textContent = 'בודקים...';
@@ -2625,6 +2648,7 @@ ${learner.join('\n')}
                 window.app.keyChecking = false;
                 btn.disabled = false;
                 btn.textContent = 'בדיקה והמשך';
+                if (pressed && document.activeElement === document.body) btn.focus({ preventScroll: true }); // it was lost while the button was off
                 if (result === 'invalid') {
                     input.focus();
                     input.select();
@@ -2671,6 +2695,7 @@ ${learner.join('\n')}
                 window.app.showToast(result === 'ok' ? 'המפתח עובד ונשמר' : 'המפתח נשמר');
                 window.app.resumePending();
                 window.app.renderCourseRequest(); // in case nothing was waiting: leave the key step
+                if (window.app.courseRequest?.running) window.app.announceWriting();
             },
 
             pasteKey: async () => {
@@ -2706,9 +2731,7 @@ ${learner.join('\n')}
                 const needsKey = window.app.needsKey();
                 // The status covers these; so that a keyboard doesn't reach them under it either, they are inert meanwhile
                 const covered = ['create-course-form', 'syllabus-review'].map(id => document.getElementById(id));
-                const hadFocus = covered.some(el => el.contains(document.activeElement));
                 covered.forEach(el => { el.inert = !!req && !needsKey; });
-                if (hadFocus && req) document.getElementById('create-modal-content').focus({ preventScroll: true });
                 if (needsKey) {
                     document.getElementById('modal-loading').classList.add('hidden');
                     if (!keyStepOpen) window.app.showCreateStep('key');
@@ -2717,6 +2740,7 @@ ${learner.join('\n')}
                 if (keyStepOpen) window.app.showCreateStep(window.app.stepUnder(req));
                 else window.app.nameCreateStep();
                 document.getElementById('modal-loading').classList.toggle('hidden', !req);
+                window.app.settleStep();
                 if (!req) return;
                 const revise = req.type === 'revise';
                 const failed = !req.running;
@@ -2737,6 +2761,9 @@ ${learner.join('\n')}
                         + ' ' + window.app.syllabusWait;
                 }
             },
+
+            // Spoken when the learner sends it; the dialog's heading, which gets the focus, says the rest
+            announceWriting: () => window.app.announce(document.getElementById('modal-subtitle').textContent),
 
             // The same words in the dialog and on the dashboard card. No promise of a notification:
             // a phone usually stops an app soon after it leaves the screen, so the promise is "kept and resumed"
@@ -3305,7 +3332,8 @@ ${learner.join('\n')}
             },
 
             // Sends the saved syllabus request; on failure it stays saved and is tried again (see scheduleRetry)
-            // quiet: tried again by itself (see generateLesson)
+            // quiet: tried again by itself (see generateLesson). Then a failure is spoken only when its reason is a new one
+            failureSaid: null,
             runCourseRequest: async (quiet = false) => {
                 const req = window.app.courseRequest;
                 if (!req || req.running) return;
@@ -3321,6 +3349,7 @@ ${learner.join('\n')}
                 req.running = true;
                 req.error = null;
                 window.app.renderCourseRequest();
+                if (!quiet) window.app.announceWriting();
 
                 try {
                     const syllabusData = req.type === 'revise'
@@ -3339,17 +3368,22 @@ ${learner.join('\n')}
                     window.app.setCourseRequest(null, !saved);
                     window.app.renderCourseRequest();
                     const dialogOpen = !document.getElementById('create-modal').classList.contains('opacity-0'); // 'hidden' lags 300ms behind closing
+                    const count = syllabusData.lessons.length;
+                    const said = `הסילבוס לקורס "${topic}" ${req.type === 'revise' ? 'עודכן ומחכה' : 'מוכן ומחכה'} לאישור שלכם, ${count === 1 ? 'שיעור אחד' : `${count} שיעורים`}.`;
+                    let toast = '';
                     if (req.type === 'revise') {
                         document.getElementById('review-feedback').value = '';
                         window.app.renderSyllabusReview();
-                        if (saved) window.app.showToast('הסילבוס עודכן!');
+                        toast = 'הסילבוס עודכן!';
                         window.app.notify('הסילבוס עודכן! 📚', `הסילבוס לקורס "${topic}" עודכן ומחכה לאישור שלכם.`, 'syllabus');
                     } else {
                         document.getElementById('review-feedback').value = ''; // it was about the syllabus this one replaced
                         window.app.showCreateStep('review');
-                        if (!dialogOpen && saved) window.app.showToast(`הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלכם`, 4000);
+                        if (!dialogOpen) toast = `הסילבוס לקורס "${topic}" מוכן ומחכה לאישור שלכם`;
                         window.app.notify('הסילבוס מוכן! 📚', `הסילבוס לקורס "${topic}" מחכה לאישור שלכם.`, 'syllabus');
                     }
+                    if (toast && saved) window.app.showToast(toast, req.type === 'revise' ? 3000 : 4000, null, said);
+                    else window.app.announce(said);
                 } catch (error) {
                     if (window.app.courseRequest !== req) return;
                     console.error("Syllabus request failed", error);
@@ -3357,6 +3391,12 @@ ${learner.join('\n')}
                     req.error = error;
                     window.app.scheduleRetry('course', error, () => window.app.runCourseRequest(true));
                     window.app.renderCourseRequest();
+                    const why = window.app.errorText(error, 'משהו השתבש בכתיבת הסילבוס.');
+                    if (quiet && why === window.app.failureSaid) return;
+                    window.app.failureSaid = why;
+                    // (the key step that opened instead gets the focus, and says it in its heading)
+                    const asking = window.app.needsKey() && window.app.openDialog()?.id === 'create-modal';
+                    if (!asking) window.app.announce(`${req.type === 'revise' ? 'עדכון הסילבוס עוד לא הצליח' : 'יצירת הסילבוס עוד לא הצליחה'}. ${why} ${window.app.retryNote('course')}`);
                 }
             },
 
@@ -3465,11 +3505,15 @@ ${JSON.stringify(p.lessons)}
                 document.getElementById('create-course-form').reset();
                 window.app.applyCourseDefaults();
                 document.getElementById('review-feedback').value = '';
+                window.app.dialogReturnFocus = null; // it goes to the course's screen, not back to what opened the dialog
                 window.app.closeCreateModal(true); // the course screen replaces the dialog's history entry
                 
                 window.app.showToast('הקורס נוצר בהצלחה!');
                 // (over the course list, the usual case, this is right away)
-                window.app.leaveToDashboard(() => window.app.openCourse(newCourse.id));
+                window.app.leaveToDashboard(() => {
+                    window.app.openCourse(newCourse.id);
+                    document.getElementById('view-syllabus').focus({ preventScroll: true });
+                });
                 // Lesson 1 is written right away, as a saved request: leaving the app doesn't lose it,
                 // and the learner never comes back to an empty course
                 window.app.generateLesson(0, newCourse);
