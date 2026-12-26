@@ -191,6 +191,10 @@
            step aside, and a tap on the lesson brings them back. #reading-exit is for the keyboard and screen readers. */
         body.is-reading #app-header, body.is-reading #lesson-header, body.is-reading #lesson-bar, body.is-reading #chat-panel { display: none; }
         body:not(.is-reading) #reading-exit, body:not(.is-reading) #reading-title { display: none; }
+        /* The lesson and the course map scroll inside the screen, so they take the focus when they open (focusRegion) and the
+           scroll keys work. A tap or a click leaves no mark on them; the ring is for whoever uses the keyboard, not for paper */
+        #lesson-scroll-area, #view-syllabus { outline: none; }
+        @media screen { body.by-keyboard :is(#lesson-scroll-area, #view-syllabus):focus-visible { outline: 2px solid var(--trail-blue); outline-offset: -2px; } }
         /* Wide screens ask about selected text in the tutor's sidebar; in full screen the phones' selection bar stands in */
         @media (min-width: 768px) { body.is-reading #selection-bar:not(.hidden) { display: block; max-width: 40rem; margin-inline: auto; } }
         .create-field { width: 100%; height: 2.75rem; background: var(--paper); border: 1px solid var(--slate-300); border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: var(--trail-ink); outline: none; transition: border-color 150ms, box-shadow 150ms; }
@@ -350,7 +354,7 @@
         </div>
 
         <!-- SYLLABUS VIEW -->
-        <div id="view-syllabus" role="region" aria-labelledby="syllabus-title" tabindex="-1" class="hidden-view flex-1 overflow-y-auto outline-none">
+        <div id="view-syllabus" role="region" aria-labelledby="syllabus-title" tabindex="0" class="hidden-view flex-1 overflow-y-auto">
             <div class="max-w-3xl mx-auto">
                 <!-- The course is a trail map: header on map ground, an info board, then the route -->
                 <header class="relative px-5 sm:px-8 pt-5 pb-5 overflow-hidden">
@@ -472,7 +476,7 @@
                 </div>
                 
                 <!-- Scrollable Content -->
-                <div class="flex-1 overflow-y-auto px-5 pt-6 pb-10 sm:px-8 md:p-10 relative" id="lesson-scroll-area">
+                <div class="flex-1 overflow-y-auto px-5 pt-6 pb-10 sm:px-8 md:p-10 relative" id="lesson-scroll-area" role="region" aria-labelledby="lesson-current-title" tabindex="0">
                     
                     <div id="lesson-loading" class="absolute inset-x-0 top-0 min-h-full px-5 py-6 bg-paper flex flex-col items-center justify-center z-10 hidden">
                         <div id="lesson-loading-spinner" class="loader mb-4"></div>
@@ -486,7 +490,7 @@
                     </div>
 
                     <!-- In full screen only: the header that names the lesson is hidden, and the lesson's text doesn't -->
-                    <div id="reading-title" tabindex="-1" class="max-w-[40rem] mx-auto mb-6 outline-none">
+                    <div id="reading-title" class="max-w-[40rem] mx-auto mb-6">
                         <p id="reading-counter" class="font-num text-[13px] font-medium text-trail-moss mb-1"></p>
                         <h2 id="reading-lesson-title" class="font-display text-[1.625rem] sm:text-[1.75rem] leading-snug text-trail-ink"></h2>
                     </div>
@@ -1043,6 +1047,7 @@
                 window.matchMedia('(max-width: 767px)').addEventListener('change', window.app.onLayoutChange);
                 document.addEventListener('selectionchange', window.app.onSelectionChange);
                 document.addEventListener('keydown', window.app.onKeyDown);
+                document.addEventListener('pointerdown', () => document.body.classList.remove('by-keyboard'), { passive: true, capture: true });
                 window.addEventListener('resize', () => { window.app.drawTrail(); window.app.fitHeader(); });
                 window.addEventListener('beforeprint', window.app.fitTables);
                 if (document.fonts) document.fonts.ready.then(() => { window.app.drawTrail(); window.app.fitHeader(); });
@@ -1457,12 +1462,19 @@
             showSynced: () => {
                 if (!window.app.redrawDue || document.visibilityState !== 'visible') return;
                 window.app.redrawDue = false;
-                // The redraw replaces buttons: focus goes to the new one that does the same
+                const back = window.app.keepFocus();
+                window.app.redrawSynced();
+                back();
+            },
+
+            // A redraw replaces buttons: what this returns puts the focus on the new one that does the same
+            keepFocus: () => {
                 const focused = document.activeElement;
                 const twins = () => [...document.querySelectorAll('[onclick]')].filter(el => el.getAttribute('onclick') === focused?.getAttribute('onclick'));
                 const place = twins().indexOf(focused);
-                window.app.redrawSynced();
-                if (place >= 0 && !focused.isConnected && document.activeElement === document.body) twins()[place]?.focus({ preventScroll: true });
+                return () => {
+                    if (place >= 0 && !focused.isConnected && document.activeElement === document.body) twins()[place]?.focus({ preventScroll: true });
+                };
             },
 
             redrawSynced: () => {
@@ -2423,6 +2435,14 @@ ${learner.join('\n')}
                 window.app.fitHeader();
             },
             
+            // A lesson or a course map that opens: its scrolling part takes the focus, so that PageDown, Space, the arrows, Home and
+            // End scroll it. Not from under a dialog or the tutor's sheet, and not from a field someone is typing in
+            focusRegion: (id) => {
+                const at = document.activeElement;
+                if (window.app.openDialog() || window.app.openSheet() || (at?.matches('input, textarea') && at.getClientRects().length)) return;
+                document.getElementById(id).focus({ preventScroll: true });
+            },
+
             // The header is one row; with large text it gives way step by step (CSS .is-tight / .is-tighter):
             // the name and build number first (the mark stays, and the link keeps its name), then the back words
             fitHeader: () => {
@@ -2474,11 +2494,14 @@ ${learner.join('\n')}
                 if (opener) setTimeout(() => {
                     const back = opener.getClientRects().length ? opener : otherwise?.();
                     const sheet = window.app.openSheet(); // the chat can have opened as the dialog closed (see openQuestion)
+                    const at = document.activeElement; // or a screen that opened meanwhile has the focus already
+                    if (at && at !== document.body && !at.closest('[role="dialog"]')) return;
                     if (back && !window.app.openDialog() && (!sheet || sheet.contains(back))) back.focus({ preventScroll: true });
                 }, 320);
             },
 
             onKeyDown: (e) => {
+                if (/^(Tab|Arrow|Page|Home|End)/.test(e.key)) document.body.classList.add('by-keyboard'); // see focusRegion's ring
                 const dialog = window.app.openDialog();
                 const modal = dialog || window.app.openSheet();
                 if (e.key === 'Escape') {
@@ -3557,10 +3580,7 @@ ${JSON.stringify(p.lessons)}
                 
                 window.app.showToast('הקורס נוצר בהצלחה!');
                 // (over the course list, the usual case, this is right away)
-                window.app.leaveToDashboard(() => {
-                    window.app.openCourse(newCourse.id);
-                    document.getElementById('view-syllabus').focus({ preventScroll: true });
-                });
+                window.app.leaveToDashboard(() => window.app.openCourse(newCourse.id));
                 // Lesson 1 is written right away, as a saved request: leaving the app doesn't lose it,
                 // and the learner never comes back to an empty course
                 window.app.generateLesson(0, newCourse);
@@ -3855,6 +3875,8 @@ ${JSON.stringify(p.lessons)}
 
             // keepScroll: re-render in place (e.g. back from a lesson) instead of starting at the top
             openCourse: (courseId, keepScroll = false, fromHistory = false) => {
+                const redraw = window.app.state.view === 'syllabus' && window.app.state.currentCourseId === courseId; // it is on screen already
+                const back = window.app.keepFocus();
                 window.app.state.currentCourseId = courseId;
                 const course = window.app.getCurrentCourse();
                 if (!course) return;
@@ -3941,6 +3963,8 @@ ${JSON.stringify(p.lessons)}
                     document.getElementById('view-syllabus').scrollTop = 0;
                     window.scrollTo(0, 0);
                 }
+                if (redraw) back();
+                else window.app.focusRegion('view-syllabus');
             },
 
             // The route on the course map: a path through the start dot, every stop and the finish flag,
@@ -4052,9 +4076,8 @@ ${JSON.stringify(p.lessons)}
                 window.app.navigate('lesson', fromHistory, keepReading);
                 window.app.updateChatBadge();
                 if (window.app.chatVisible()) window.app.markChatRead(); // the sidebar on a wide screen
-                // Still in full screen: the button that was pressed is gone with the lesson it ended, so focus goes to the new title
-                if (window.app.isReading()) document.getElementById('reading-title').focus({ preventScroll: true });
                 document.getElementById('lesson-scroll-area').scrollTop = 0; // only works once the view is visible
+                window.app.focusRegion('lesson-scroll-area');
                 window.app.showLessonLoading();
 
                 const gen = window.app.generations[window.app.lessonKey(course.id, lessonIndex)];
@@ -5272,8 +5295,9 @@ ${notes}
                 window.app.placeToast();
                 if (quiet) return;
                 if (!on && window.app.chatVisible()) window.app.markChatRead(); // the sidebar is back
-                // Focus that was on a control now hidden (the header button) goes to the exit, and back from it
-                if (on && hadFocus && hadFocus.closest('#app-header, #lesson-header, #lesson-bar, #chat-panel')) document.getElementById('reading-exit').focus({ preventScroll: true });
+                // Focus that was on a control now hidden (the header button) goes to the lesson, so the scroll keys work; Esc or
+                // the exit button leaves, and from that button it goes back to the header's
+                if (on && (hadFocus === document.body || hadFocus?.closest('#app-header, #lesson-header, #lesson-bar, #chat-panel'))) window.app.focusRegion('lesson-scroll-area');
                 if (!on && hadFocus === document.getElementById('reading-exit')) document.getElementById('reading-btn').focus({ preventScroll: true });
                 // Until the learner has brought the bars back with a tap once, say how
                 let learned = false;
