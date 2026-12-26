@@ -50,6 +50,7 @@ Success means learners keep coming back to a course and work through it. A cours
 
 - Create a course: topic, current level, target level, 1–30 lessons, learning style.
 - Review the syllabus and ask for revisions in free text before the course is created.
+- A finished course offers a follow-up course on the same topic, one step up. Its syllabus is written from what the finished course taught, and builds on it instead of repeating it.
 - Lessons stream in as they are written, and the next lesson is written ahead of time.
 - A lesson left partway reopens where the learner stopped, also after the app was closed; the continue card names the section.
 - All lessons are unlocked. Moving on with "לשיעור הבא" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
@@ -62,7 +63,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - The dashboard offers to save a backup after two finished lessons, and again after five more, because the courses live only in this browser.
 - Settings hold defaults for new courses, and the look: light, dark, or the device's setting (the default).
 
-**Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
+**Terminology:** קורס (course), קורס המשך (follow-up course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
 
 **Known tension (open):** the app is aimed at the general public, but every learner must create a Gemini API key before anything works. For a curious, non-technical adult this is the biggest barrier to a first lesson. Future work has to treat getting the key as part of the product, not as a settings detail.
 
