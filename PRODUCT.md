@@ -59,6 +59,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - Course notes that steer every lesson written afterwards, written from anywhere in a lesson (a button in the bottom bar), at its end, or from the course map.
 - Full screen while reading: a tap on the lesson hides everything but the lesson, and another tap brings it back. The end of the lesson has its own next-lesson button, so moving on doesn't need the bars, and the next lesson opens in full screen too.
 - Courses can be reordered on the dashboard.
+- The dashboard offers to save a backup after two finished lessons, and again after five more, because the courses live only in this browser.
 - Settings hold defaults for new courses, and the look: light, dark, or the device's setting (the default).
 
 **Terminology:** קורס (course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
