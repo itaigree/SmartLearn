@@ -200,8 +200,9 @@
         .create-field { width: 100%; height: 2.75rem; background: var(--paper); border: 1px solid var(--slate-300); border-radius: 0.5rem; padding: 0 0.75rem; font-size: 1rem; color: var(--trail-ink); outline: none; transition: border-color 150ms, box-shadow 150ms; }
         .create-field:focus { border-color: var(--trail-blue); box-shadow: 0 0 0 1px var(--trail-blue); }
         @media (min-width: 640px) { .create-field { font-size: 0.875rem; } }
-        /* A name in English moves whole to the next line, and wraps only when it is wider than a line (large text) */
-        #key-step :is(p, a, dt, dd) bdi { display: inline-block; max-width: 100%; white-space: normal !important; }
+        /* With large text a name in English (isolateLatin keeps it on one line) can be wider than its whole line here */
+        #key-step { container-type: inline-size; }
+        @container (max-width: 17em) { #key-step bdi { white-space: normal !important; } }
         .key-step-num { flex-shrink: 0; width: 1.75rem; height: 1.75rem; margin-top: -0.0625rem; border-radius: 9999px; background: var(--slate-100); color: var(--trail-ink); font-size: 0.875rem; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
         /* On paper: the whole lesson (or map), not the part that is on screen. The frame lets go of its height, what
            only works on a screen steps aside, and the colours are the day ones (tailwind.config.js: night is for screens).
@@ -1146,7 +1147,8 @@
             // when the app was closed is sent again the next time it opens.
             // hold: { until, key } keeps it from being sent when the app comes back to the front: Gemini refused it, or the
             // key is out of quota until then. The learner's own "try again now" still sends it.
-            retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'verify' | 'manual' | 'blocked', at, last, timer, hold }
+            retries: {}, // 'course' or lessonKey -> { fails, wait: 'time' | 'online' | 'key' | 'verify' | 'manual' | 'blocked', at, last, timer, hold,
+            // early: how many times in a row a new key was refused, which is said out loud only once }
             retryDelays: [15, 30, 60, 120, 300, 300], // seconds; after these it waits for the app to open again, or a tap
 
             // The keys of requests Gemini refused. Kept, so that opening the app again doesn't send them again either
@@ -1165,9 +1167,10 @@
                     return;
                 }
                 if (error.newKey) { // it starts working within a minute or so; until then nothing has failed yet
-                    Object.assign(r, { last: Date.now(), wait: 'time', at: Date.now() + 15000, hold: null, timer: setTimeout(run, 15000) });
+                    Object.assign(r, { early: (r.early || 0) + 1, last: Date.now(), wait: 'time', at: Date.now() + 15000, hold: null, timer: setTimeout(run, 15000) });
                     return;
                 }
+                r.early = 0;
                 r.fails++;
                 r.last = Date.now();
                 r.hold = error.blocked || error.retryAt ? { until: error.blocked ? Infinity : error.retryAt, key: window.app.getApiKey() } : null;
@@ -4137,7 +4140,7 @@ ${JSON.stringify(p.lessons)}
                     ? () => { window.app.openSettingsModal(); setTimeout(() => document.getElementById('input-api-key').select(), 350); }
                     : () => window.app.startLesson(window.app.state.currentLessonIndex);
                 btn.classList.remove('hidden');
-                window.app.announce(`השיעור עוד לא נכתב. ${document.getElementById('lesson-loading-text').textContent} ${note.textContent}`);
+                if (!(window.app.retries[key]?.early > 1)) window.app.announce(`השיעור עוד לא נכתב. ${document.getElementById('lesson-loading-text').textContent} ${note.textContent}`);
             },
 
             // An error for people: our own (Hebrew) messages as they are; a raw technical one (English, from the API)
@@ -5916,7 +5919,7 @@ ${focus}
                 } catch (error) {
                     console.error("Chat error", error);
                     window.app.questionFailed(courseId, id, error);
-                    if (document.querySelector(`#chat-messages [data-answer="${id}"]`)) {
+                    if (document.querySelector(`#chat-messages [data-answer="${id}"]`) && !(window.app.retries[key]?.early > 1)) {
                         window.app.announce(`${window.app.errorText(error, 'התשובה לא הגיעה הפעם.')} ${window.app.retryNote(key, 'השאלה')}`);
                     }
                 } finally {
