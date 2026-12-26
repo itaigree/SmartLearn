@@ -213,7 +213,7 @@ A muted forest palette on pale map paper, lit by two trail-marking accents: oran
 - **Hairline** (hairline): card rings, header and bar borders, table and blockquote rules.
 - **Field Line** (field-line): field and chip borders.
 - **Contour** (trail-topo): contour strokes drawn into the course-map header, the lesson header and the first-run trailhead. The tiled pattern under the course-map route uses the lighter trail-contour so it stays texture behind the stop rows.
-- **Sage** (trail-sage): the route ahead (dashed), rings of stops not yet reached, scrollbar thumb, underline decoration on the notes link. Graphic only (2.2:1), never text.
+- **Sage** (trail-sage): the route ahead (dashed), rings of stops not yet reached, scrollbar thumb, underline decoration on the questions link. Graphic only (2.2:1), never text.
 - **Muted Green-Gray** (muted-green-gray): the lightest text colour allowed, used for placeholders, version tag and secondary meta (5.2:1 on white, 4.9:1 on map ground).
 - **Secondary Green-Gray** (secondary-green-gray): supporting copy and quiet text buttons.
 - **Moss** (trail-moss): labels and summaries on the map: course meta line, info-board terms, stop summaries, ahead-stop numerals.
@@ -323,6 +323,7 @@ Confident forest pills, one per view as the way forward.
 - **Course card:** white, 16px corners, hairline ring, resting shadow, 20px padding. Suez One title, a mini route, then a Rubik line "N מתוך M הושלמו" and the target level. The whole card is one stretched button; hover lifts to the hover shadow; keyboard focus draws a 2px trail-blue ring.
 - **Continue card:** trail-deep, 16px corners, white text. Rubik line "<course> · שיעור N מתוך M", Suez One lesson title, a 44px translucent arrow disc, a dark-mode mini route (white ring for the current stop, the same one as on the course map, also when the card reopens another lesson; translucent white for ahead) and a status chip.
 - **Course continue button:** the same card at the top of every course page, between the title and the info board and as wide as the board (max 28rem), for that course only. The action is the headline, in Assistant bold 18px: "המשך מאיפה שהגעתם", or "התחלת הקורס" before any lesson was opened. Under it "שיעור N: <title>" at 14px and the status chip. No mini route, since the whole route is drawn below. Gone once every lesson is done, and in print.
+- **Course notes button:** under the continue button and as wide: white, 1px forest-ink border, 16px corners, so it reads as the second action. A pen icon (the one in the lesson bar), "הערות להמשך הקורס" in Assistant semibold, and under it the latest note in quotes, up to two lines, or "מה לשנות בשיעורים הבאים? כותבים כאן." The number of notes sits in a mist pill at the left end.
 - **Lesson blockquote and tables:** mist fill, hairline rules, 12px corners on blockquotes.
 - **Code:** forest-ink ground with mist text, 8px corners, left-to-right inside the right-to-left page.
 
@@ -346,7 +347,7 @@ The course page drawn as a trail. The route is measured, not drawn by hand: afte
 - **Each row:** title in Assistant bold as a stretched button, summary in moss, and an inline "סימון כהושלם" / "ביטול הסימון" text button.
 
 ### Info Board "על המסלול"
-A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and the latest course note as a 44px button with a sage underline. Each fact is said once: the Rubik line under the course title gives the size ("6 שיעורים"), the board gives progress ("2 הושלמו, 4 שיעורים לפניכם", "עוד לא הושלם אף שיעור" once a lesson was opened, "עוד לא התחלתם" before that).
+A trailhead sign: white card, 12px corners, hairline ring, resting shadow, max 28rem, with a forest board-green header strip in Rubik white. Inside, a two-column term list (moss terms, ink semibold values): level, style, progress, and once something was asked in the course, its questions as a 44px button with a sage underline. Each fact is said once: the Rubik line under the course title gives the size ("6 שיעורים"), the board gives progress ("2 הושלמו, 4 שיעורים לפניכם", "עוד לא הושלם אף שיעור" once a lesson was opened, "עוד לא התחלתם" before that).
 
 ### Lesson Route Strip
 The route in the lesson header, 74px tall. Up to 7 stops are shown; in longer courses a window of 7 centred on the current lesson, with short dotted sage stubs at either end showing the trail continues. Stops sit on a two-height wave from right to left, with a solid orange leg into each finished lesson's stop (the leg into the first shown stop is not drawn): done stops 26px ember, current 32px white with blue ring and halo and "אתם כאן" beneath (once that lesson is done, a 28px ember fill with a white numeral, 2px of paper between it and the same ring), ahead 26px white with sage ring. Each stop is a 44px button that opens that lesson; the current one is `aria-current="step"`. The strip is 58px plus one line of label text tall, so "אתם כאן" keeps its room under the stops as the text grows.
