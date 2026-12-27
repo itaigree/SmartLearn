@@ -802,7 +802,7 @@
                     <a id="modal-verify-link" target="_blank" rel="noopener" class="hidden mt-4 max-w-full inline-flex flex-wrap items-center justify-center text-center gap-x-2 min-h-[2.75rem] py-1 px-[16px] rounded-full border border-slate-300 bg-paper text-brand-700 font-medium hover:border-brand-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trail-blue"><span>לדף האימות של Google</span> <i class="fa-solid fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i></a>
                     <p id="modal-retry-note" class="hidden text-sm text-brand-700 text-center text-pretty mt-3"></p>
                     <div class="mt-6 flex flex-wrap justify-center gap-2">
-                        <button id="modal-retry-btn" onclick="app.runCourseRequest()" class="hidden min-h-[2.75rem] py-1 bg-brand-700 hover:bg-brand-900 text-paper px-5 rounded-full font-medium shadow-sm transition-colors">לנסות שוב עכשיו</button>
+                        <button id="modal-retry-btn" onclick="app.runCourseRequest(); app.restDialog()" class="hidden min-h-[2.75rem] py-1 bg-brand-700 hover:bg-brand-900 text-paper px-5 rounded-full font-medium shadow-sm transition-colors">לנסות שוב עכשיו</button>
                         <button onclick="app.closeCreateModal()" class="min-h-[2.75rem] py-1 px-5 rounded-full border border-slate-300 bg-paper text-slate-700 hover:bg-slate-50 font-medium transition-colors">סגירה</button>
                         <button onclick="app.cancelCourseRequest()" class="min-h-[2.75rem] py-1 px-4 rounded-full text-red-700 hover:bg-red-50 font-medium transition-colors">ביטול הבקשה</button>
                     </div>
@@ -1118,6 +1118,7 @@
             },
 
             storedPending: null, // the syllabus waiting for approval as this window last read or wrote it in storage
+            askedOver: null, // ...as it was when a request made in another window was taken over (see openFollowUp)
             // The stored request whose syllabus came and couldn't be saved. It stays there until the syllabus is saved or dropped,
             // also while a change to it is asked for: without the syllabus, the change alone would be worth nothing.
             keptRequest: null,
@@ -1545,7 +1546,7 @@
                 const req = window.app.courseRequest;
                 if (e.key === 'smartlearn_course_request' && !e.newValue && req && e.oldValue === window.app.requestJson(req)) {
                     // Dropped there, not written: then its syllabus would be here already (see syncPending)
-                    const dropped = window.app.askedElsewhere.has('course') && req.type === 'create' && window.app.state.pendingCourse?.topic !== req.topic;
+                    const dropped = window.app.askedElsewhere.has('course') && window.app.storedPending === window.app.askedOver;
                     if (dropped && window.app.openDialog()?.id === 'create-modal') window.app.showToast('הבקשה בוטלה בחלון אחר של האפליקציה.');
                     window.app.setCourseRequest(null);
                     if (window.app.state.pendingCourse) window.app.showCreateStep('review');
@@ -2888,27 +2889,40 @@ ${learner.join('\n')}
                 };
             },
 
-            openFollowUp: () => {
-                if (Date.now() - window.app.movedAt < 500) return; // a double tap on "סיום המסלול": the second one lands here
-                // ...and on "קורס המשך" itself: the second one would land on a button of the dialog, which opens over it
+            // For the time of a double tap the dialog takes no presses: its buttons have just come, or moved, under the finger
+            restDialog: () => {
                 const dialog = document.getElementById('create-modal-content');
                 dialog.style.pointerEvents = 'none';
                 setTimeout(() => { dialog.style.pointerEvents = ''; }, 350);
+            },
+
+            // What was typed for a new course and not sent waits while a follow-up has the form
+            keepDraft: () => {
+                const typed = window.app.courseForm();
+                if (typed.topic && !typed.follows && !window.app.courseRequest && !window.app.state.pendingCourse) window.app.courseDraft = typed;
+            },
+
+            openFollowUp: () => {
+                if (Date.now() - window.app.movedAt < 500) return; // a double tap on "סיום המסלול": the second one lands here
+                // ...and on "קורס המשך" itself: the second one would land on a button of the dialog, which opens over it
+                window.app.restDialog();
                 // A request made in another window counts too (but the kept one is of the syllabus that is here already). It goes with the
                 // syllabus that is saved: taken over by a window with another one, it would change that one, or take its place
                 const stored = localStorage.getItem('smartlearn_course_request');
                 const other = !window.app.courseRequest && !!stored && stored !== window.app.keptRequest;
+                const p = window.app.state.pendingCourse;
+                const settings = window.app.followUpSettings(window.app.getCurrentCourse());
                 if (other && localStorage.getItem('smartlearn_pending_course') !== window.app.storedPending) {
+                    if (p && window.app.isSame(p.follows, settings.follows)) return window.app.openCreateModal(); // this one is here already, to approve
                     return window.app.showToast('יש סילבוס בעבודה בחלון אחר של האפליקציה. קודם מסיימים איתו, ואחריו אפשר לבקש קורס המשך.', 5000);
                 }
-                const typed = window.app.courseForm();
-                if (typed.topic && !typed.follows && !window.app.courseRequest && !window.app.state.pendingCourse) window.app.courseDraft = typed;
+                window.app.keepDraft();
                 if (other) try {
                     window.app.courseRequest = window.app.readJson(stored);
+                    window.app.askedOver = window.app.storedPending;
                     if (window.app.getApiKey()) window.app.askedElsewhere.add('course'); // without a key that window can't send it either
                 } catch (e) {}
-                const req = window.app.courseRequest, p = window.app.state.pendingCourse;
-                const settings = window.app.followUpSettings(window.app.getCurrentCourse());
+                const req = window.app.courseRequest;
                 const asked = req?.type === 'create' ? req : p; // what the dialog is busy with, when it is
                 const mine = !!asked && window.app.isSame(asked.follows, settings.follows);
                 if (window.app.toastAction?.unmarks) window.app.hideToast(); // under the open form its undo would take back what the form is for
@@ -3706,6 +3720,7 @@ ${JSON.stringify(p.lessons)}
                     label: 'ביטול',
                     run: () => {
                         if (window.app.state.pendingCourse) return; // another one has come since
+                        if (!window.app.openDialog()) window.app.keepDraft(); // it went back to the form when the syllabus was deleted
                         window.app.setPendingCourse(p);
                         window.app.renderCourseRequestCard();
                         if (window.app.openDialog()) return window.app.nameCreateStep(); // the form is open again, and it is over this one now
