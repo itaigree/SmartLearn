@@ -93,13 +93,27 @@ list inside a course or lesson needs its own rule in `mergeCourses`, or one wind
 ## Calling Gemini
 Every request goes through `callGemini(job, prompt, options)`; `jobs` holds, per kind of request, which models come first
 and how much they think. Chat and quizzes run on flash-lite and lessons and the syllabus on flash, because a free key allows
-each flash model only about 20 requests a day (flash-lite: about 500). Pass `system: teacherSystem(course)` for anything a
-learner reads. Always send a thinking level: left out, a model thinks at length and sends nothing meanwhile. Models refuse
-some levels (3.7 flash and later: `minimal`), so check Google's table before changing one. Only `finishReason: STOP` is a whole answer:
+each flash model only about 20 requests a day (flash-lite: about 500). `gemini-helium`, the flash of Google's newest generation, has no
+"flash" in its name and is listed in `elements`; its free quota isn't published. Pass `system: teacherSystem(course)` for anything a
+learner reads. Always send a thinking level: left out, a model thinks at length. What someone is waiting for is `low`; a lesson
+written ahead (`ahead`) is `medium`, until it is opened. Models refuse some levels (3.7 flash and later: `minimal`), so check Google's
+table before changing one. Only `finishReason: STOP` is a whole answer:
 anything else is tried on one more model, and `onCut` then decides whether the longest text is worth keeping (a lesson is
 kept and marked `cut`, with a button to write it again). Pass `quiet` for work the learner didn't ask for, so a missing key
 doesn't open the settings over what they are reading. An error's text and attempt log are
 shown for copying into a report, so nothing in them may hold the key (`callGemini` blanks it).
+
+The names Google listed are kept in `smartlearn_models` and used at once; the list is asked for again beside the first request of a visit.
+A new key drops it (`saveKey`).
+
+**Everything shows while it is written.** Every request streams, and a new one passes `onText` and draws what has come: `listSoFar` reads a
+list out of half a JSON, `eachFrame` keeps it to one drawing a frame. A model that failed in the middle is followed by one that
+starts over, so draw from the whole text each time and never add to what is there. What the learner can already touch (a question
+they answered, a list they scrolled) must not be redrawn under them.
+
+**Whoever waits more than a minute gets the button "מה קורה ברקע?".** Each wait has a key and an entry in `work` (`startWork`, or `sending` for what
+is retried by itself), passed to `callGemini` as `work`, which writes there what it asked and how it ended. A new place where someone waits puts the
+button with `placeWork` or `workHtml`, and ends the wait with `endWork` (`clearRetry` does). `showWork` does the rest, once a second.
 
 ## Fonts
 Assistant, Rubik and Suez One are served from `fonts/` (the Hebrew, Latin and Latin Extended woff2 files from Google Fonts,
