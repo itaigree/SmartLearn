@@ -51,7 +51,8 @@ Success means learners keep coming back to a course and work through it. A cours
 - Create a course: topic, current level, target level, 1–30 lessons, learning style.
 - Review the syllabus and ask for revisions in free text before the course is created.
 - A finished course offers a follow-up course on the same topic, one step up. Its syllabus is written from what the finished course taught, and builds on it instead of repeating it.
-- Lessons stream in as they are written, and the next lesson is written ahead of time.
+- Lessons, the syllabus, the quiz and the tutor's answers show while they are written, and a quiz question can be answered while the next ones are on their way. The next lesson is written ahead of time.
+- Whoever waits more than a minute gets a button, "מה קורה ברקע?", that says what was tried, why it failed and what comes next.
 - A lesson left partway reopens where the learner stopped, also after the app was closed; the continue card names the section.
 - All lessons are unlocked. Moving on with "לשיעור הבא" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
 - "You are here" on the course map is the lesson after the furthest finished one: opening a lesson doesn't move it, and skipping ahead and finishing does.
