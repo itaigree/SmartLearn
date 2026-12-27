@@ -59,11 +59,12 @@ Success means learners keep coming back to a course and work through it. A cours
 - Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards, written from anywhere in a lesson (a button in the bottom bar), at its end, or from the course map.
 - Full screen while reading: a tap on the lesson hides everything but the lesson, and another tap brings it back. The end of the lesson has its own next-lesson button, so moving on doesn't need the bars, and the next lesson opens in full screen too.
+- Listening: the device's own voice reads the lesson aloud, from the paragraph on screen, at 0.75 to 2 times the usual speed (remembered). The sentence being read is marked and stays on screen, also in full screen; paragraphs can be skipped, and the next lesson goes on being read. It is free and works offline, but needs a Hebrew voice on the device, and a phone may stop it when its screen is off (the app keeps the screen on meanwhile). Code blocks and drawings are only mentioned.
 - Courses can be reordered on the dashboard.
 - The dashboard offers to save a backup after two finished lessons, and again after five more, because the courses live only in this browser.
 - Settings hold defaults for new courses, and the look: light, dark, or the device's setting (the default).
 
-**Terminology:** קורס (course), קורס המשך (follow-up course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), תזכורת (reminder), גיבוי (backup).
+**Terminology:** קורס (course), קורס המשך (follow-up course), סילבוס (syllabus), שיעור (lesson), בוחן (quiz), המורה הפרטי (tutor), הערות להמשך הקורס (course notes), האזנה (listening), תזכורת (reminder), גיבוי (backup).
 
 **Known tension (open):** the app is aimed at the general public, but every learner must create a Gemini API key before anything works. For a curious, non-technical adult this is the biggest barrier to a first lesson. Future work has to treat getting the key as part of the product, not as a settings detail.
 

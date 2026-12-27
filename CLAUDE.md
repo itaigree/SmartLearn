@@ -59,6 +59,17 @@ on top. To go elsewhere from under a dialog use `leaveDialog`, and to the course
 entries first. `navigate('dashboard')` alone leaves old entries behind it, and back then seems dead or reopens them. After a
 reload `restoreScreen` opens the screen of the entry that is there, but never sends Gemini a lesson it refused.
 
+## Listening to a lesson
+The headphones in the lesson's header open a player (`#listen-bar`), and the device's own voice reads the lesson: Web Speech, so it is
+free, works offline and asks Gemini for nothing (its speech models are reported to give a free key about 10 requests a day). `lessonParts` turns the
+lesson on screen into sentences, each with the text nodes it came from; it changes nothing in the page, and the sentence being read
+is marked with a CSS highlight. A tag that `lessonTags` gains and that holds a paragraph of its own goes into `blockTags` too. How signs
+are said is in `spokenSigns`. Every utterance goes through `sayPart`: a pause or a new speed stops it and says the same sentence again,
+because `speechSynthesis.pause()` doesn't work on Android and the speed of one being said can't change. `turn` tells an utterance that was
+stopped from the one being said. What covers the player (`pushModalState`) pauses it, and leaving the lesson closes it. There is
+no speech in a plain headless Chromium: test with a stand-in for `speechSynthesis`, or for real with `speech-dispatcher` and
+`espeak-ng` installed and Chromium started with `--enable-speech-dispatcher`.
+
 ## Several windows at once
 A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
 `state.courses` and call `saveCoursesToStorage()`; it first merges in what another window saved (`mergeCourses`), in
