@@ -61,7 +61,7 @@ reload `restoreScreen` opens the screen of the entry that is there, but never se
 
 ## Listening to a lesson
 The headphones in the lesson's header open a player (`#listen-bar`), and the device's own voice reads the lesson: Web Speech, so it is
-free, works offline and asks Gemini for nothing (its speech models are reported to give a free key about 10 requests a day). `lessonParts` turns the
+free, works offline and asks Gemini for nothing. Settings > קול ההקראה can choose a voice of Gemini instead (below). `lessonParts` turns the
 lesson on screen into sentences, each with the text nodes it came from; it changes nothing in the page, and the sentence being read
 is marked with a CSS highlight. A tag that `lessonTags` gains and that holds a paragraph of its own goes into `blockTags` too. How signs
 are said is in `spokenSigns`. Every utterance goes through `sayPart`: a pause or a new speed stops it and says the same sentence again,
@@ -69,6 +69,20 @@ because `speechSynthesis.pause()` doesn't work on Android and the speed of one b
 stopped from the one being said. What covers the player (`pushModalState`) pauses it, and leaving the lesson closes it. There is
 no speech in a plain headless Chromium: test with a stand-in for `speechSynthesis`, or for real with `speech-dispatcher` and
 `espeak-ng` installed and Chromium started with `--enable-speech-dispatcher`.
+
+**Gemini's voice** (`playSpeech`, `listening.voice === 'gemini'`) is for listening with the screen off, which the device's voice can't
+do: it is a sound file in one `<audio>` element, with Media Session buttons, and no screen lock. A free key is reported to allow about
+10 speech requests a day for each model, so `speechPieces` cuts a lesson into two or three long requests and never one per paragraph.
+- The speech models (3.8 and later, `isSpeechModel`) read the text word for word: no instructions in it. They don't think, so the
+  `speech` job sends no thinking level. The sound is streamed as bare 16 bit samples, `hearSpeech` takes them in as they come, and it plays
+  as soon as whole sentences are there. `heardAll` catches a sound that ends too early.
+- Google sends no times, so `placeSentences` works out when each sentence begins from the pauses. The mark, skipping and passing from one
+  file to the next all depend on it. `takes` tells a sound from one made again, where nothing is at the same moment.
+- A locked phone may not let the app start another file, so there are as few as possible: `gatherSpeech` joins all that is ready, and
+  `speechHidden` does it again when the screen goes off. While it waits it plays silence, which keeps the app awake.
+- The sound is kept in the cache `smartlearn-audio` by its text, at most 150MB, and isn't in a backup. Its name must not start with
+  `smartlearn-cache-`, or `sw.js` clears it with every version. It is cleared at a start with the device's voice chosen.
+- To test, stand in for `streamGenerateContent` with 24kHz samples; made with `espeak-ng -v he`, the true times are known.
 
 ## Several windows at once
 A browser tab and the installed app share `localStorage`, and each keeps all the courses in memory. Change
