@@ -49,7 +49,8 @@ Files and storage are read with `readJson`, not `JSON.parse`, and every value wr
 
 ## Where the learner is on the route
 "You are here" on the course map and the small routes is `nextLessonIndex`: the stop after the furthest finished lesson. Opening
-a lesson never moves it. The continue card opens `continueLessonIndex`: the last lesson opened, while it is unfinished.
+a lesson never moves it. Only the strip in the lesson's header (`renderLessonRoute`) shows the open lesson: the leg into it is orange, and its
+stop fills as far as `readShare` says the text was scrolled. That fill isn't saved and doesn't mark the lesson done. The continue card opens `continueLessonIndex`: the last lesson opened, while it is unfinished.
 The dashboard's card (`renderContinueCard`) is for the course studied last; every course page has its own at the top
 (`renderCourseContinue`). Both are drawn by `continueButton`.
 
