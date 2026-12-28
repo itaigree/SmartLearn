@@ -56,6 +56,7 @@ Success means learners keep coming back to a course and work through it. A cours
 - A lesson left partway reopens where the learner stopped, also after the app was closed; the continue card names the section.
 - All lessons are unlocked. Moving on with "לשיעור הבא" marks the lesson done (with an undo); a lesson can also be marked done, or unmarked, on its own and from the course map.
 - "You are here" on the course map is the lesson after the furthest finished one: opening a lesson doesn't move it, and skipping ahead and finishing does.
+- Inside a lesson, its stop in the header's route fills from right to left as the learner scrolls through the text, and the leg leading into it is already orange.
 - Optional quiz per lesson that does not affect progress.
 - Personal tutor chat (המורה הפרטי). The learner can select text in a lesson and ask about it ("תסביר לי" explain, "תרחיב על זה" expand, or another question).
 - Course notes that steer every lesson written afterwards, written from anywhere in a lesson (a button in the bottom bar), at its end, or from the course map.
