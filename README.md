@@ -16,6 +16,11 @@ referrer, the browser and device and the load timings. Nothing about courses, ch
 The token is at the bottom of `index.html` (it isn't a secret). To turn the count off, set it to `''`. Local runs and
 copies on other sites aren't counted, and ad blockers block the counter, so real visits are somewhat higher.
 
+Browsers run by a program (`navigator.webdriver`), like the ones that check the app during development, aren't counted
+either. To leave out your own phone or computer, open
+[this link](https://itaigree.github.io/Animalstoothbrush/?count=off) on it once. The mark it saves in the browser
+(`noVisitCount`) covers all the apps on `itaigree.github.io`; the same link with `count=on` removes it.
+
 ## Pull requests
 
 `main` changes only through pull requests. Each description starts with four Hebrew lines that say where the project stands (`.github/pull_request_template.md`), and GitHub refuses the merge until they are filled in.
